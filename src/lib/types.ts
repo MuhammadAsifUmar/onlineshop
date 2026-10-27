@@ -1,0 +1,122 @@
+// Shared TypeScript types for the multi-shop ecommerce platform
+// These mirror the Prisma models and are used by both frontend & API.
+
+export type Shop = {
+  id: string
+  name: string
+  slug: string
+  description: string
+  logo: string
+  banner: string
+  color: string
+  tagline: string | null
+  isActive: boolean
+  featured: boolean
+  createdAt: string
+  productCount?: number
+}
+
+export type Product = {
+  id: string
+  name: string
+  slug: string
+  description: string
+  price: number
+  compareAtPrice: number | null
+  image: string
+  stock: number
+  category: string | null
+  tags: string[]
+  rating: number
+  reviewsCount: number
+  isActive: boolean
+  featured: boolean
+  shopId: string
+  createdAt: string
+  shop?: Shop
+}
+
+export type Category = {
+  id: string
+  name: string
+  slug: string
+  icon: string | null
+  shopId: string | null
+}
+
+export type HeroSlide = {
+  id: string
+  title: string
+  subtitle: string
+  image: string
+  ctaText: string
+  ctaLink: string
+  order: number
+  isActive: boolean
+  bgColor: string
+}
+
+export type Setting = {
+  id: string
+  key: string
+  value: string
+}
+
+export type SettingsMap = Record<string, string>
+
+export type OrderItem = {
+  productId: string
+  name: string
+  image: string
+  price: number
+  qty: number
+  shopId: string
+  shopName: string
+}
+
+export type Order = {
+  id: string
+  orderNumber: string
+  customerName: string
+  customerEmail: string
+  customerPhone: string
+  address: string
+  city: string
+  zip: string
+  notes: string | null
+  subtotal: number
+  shipping: number
+  total: number
+  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
+  itemsJson: string
+  items?: OrderItem[]
+  shopId: string | null
+  createdAt: string
+}
+
+export type CartItem = {
+  productId: string
+  name: string
+  image: string
+  price: number
+  qty: number
+  shopId: string
+  shopName: string
+  stock: number
+}
+
+export type DashboardStats = {
+  totalRevenue: number
+  totalOrders: number
+  totalProducts: number
+  totalShops: number
+  totalCustomers: number
+  revenueByShop: { shopId: string; shopName: string; revenue: number; color: string }[]
+  ordersByStatus: { status: string; count: number }[]
+  recentOrders: Order[]
+  revenueTrend: { date: string; revenue: number }[]
+  topProducts: { name: string; count: number; image: string }[]
+}
+
+// API response wrappers
+export type ApiResponse<T> = { data: T } | { error: string }

@@ -1,0 +1,63 @@
+'use client'
+
+import { useState } from 'react'
+import { Sheet, SheetContent } from '@/components/ui/sheet'
+import { Sidebar } from './sidebar'
+import { Topbar } from './topbar'
+import { Dashboard } from './dashboard'
+import { ShopsManager } from './shops-manager'
+import { ProductsManager } from './products-manager'
+import { OrdersManager } from './orders-manager'
+import { HeroManager } from './hero-manager'
+import { SettingsManager } from './settings-manager'
+
+export type AdminSection =
+  | 'dashboard'
+  | 'shops'
+  | 'products'
+  | 'orders'
+  | 'hero'
+  | 'settings'
+
+/**
+ * MallMart admin control panel.
+ * Self-contained client component tree. Mount with <AdminApp /> in page.tsx.
+ */
+export function AdminApp() {
+  const [section, setSection] = useState<AdminSection>('dashboard')
+  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+
+  const navigate = (s: AdminSection) => {
+    setSection(s)
+    setMobileNavOpen(false)
+  }
+
+  return (
+    <div className="min-h-screen flex bg-background text-foreground">
+      {/* Desktop sidebar — fixed left column */}
+      <div className="hidden md:flex">
+        <Sidebar section={section} onNavigate={navigate} />
+      </div>
+
+      {/* Mobile sidebar — Sheet drawer */}
+      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+        <SheetContent side="left" className="w-72 p-0">
+          <Sidebar section={section} onNavigate={navigate} />
+        </SheetContent>
+      </Sheet>
+
+      {/* Main app column */}
+      <div className="flex-1 flex flex-col min-w-0">
+        <Topbar section={section} onMenuClick={() => setMobileNavOpen(true)} />
+        <main className="flex-1 p-4 md:p-6">
+          {section === 'dashboard' && <Dashboard onNavigate={setSection} />}
+          {section === 'shops' && <ShopsManager />}
+          {section === 'products' && <ProductsManager />}
+          {section === 'orders' && <OrdersManager />}
+          {section === 'hero' && <HeroManager />}
+          {section === 'settings' && <SettingsManager />}
+        </main>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { db } from '@/lib/db'
+
+// GET /api/orders — list orders. Query: status, shopId, search
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url)
+  const where: any = {}
+  const status = searchParams.get('status')
+  if (status && status !== 'all') where.status = status
+  const shopId = searchParams.get('shopId')
+  if (shopId) where.shopId = shopId
+  const search = searchParams.get('search')
+  if (search) {
+    where.OR = [
+      { orderNumber: { contains: search } },
+      { customerName: { contains: search } },
+      { customerEmail: { contains: search } },
+    ]
+  }
+  const orders = await db.order.findMany({
+    where,
+    orderBy: { createdAt: 'desc' },
+  })
+  return NextResponse.json(
+    orders.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() }))
+  )
+}
+
+// POST /api/orders — create an order (storefront checkout)
+export async function POST(req: NextRequest) {
+  const body = await req.json()
+  const { customerName, customerEmail, customerPhone, address, city, zip, notes, items } = body
+  if (!customerName || !customerEmail || !address || !city || !zip || !Array.isArray(items) || items.length === 0) {
+    return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+  }
+  const subtotal = items.reduce((s: number, i: any) => s + i.price * i.qty, 0)
+  const settings = await db.setting.findMany()
+  const smap: Record<string, string> = {}
+  for (const s of settings) smap[s.key] = s.value
+  const flat = Number(smap.shippingFlatRate || '5.99')
+  const freeThreshold = Number(smap.shippingFreeThreshold || '50')
+  const shipping = subtotal >= freeThreshold ? 0 : flat
+  const total = subtotal + shipping
+
+  // Determine primary shop: if all items belong to one shop, set shopId; otherwise null (multi-shop)
+  const shopIds = new Set(items.map((i: any) => i.shopId))
+  const primaryShopId = shopIds.size === 1 ? items[0].shopId : null
+
+  const orderNumber = `MM-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000)}`
+  const order = await db.order.create({
+    data: {
+      orderNumber,
+      customerName,
+      customerEmail,
+      customerPhone: customerPhone || '',
+      address,
+      city,
+      zip,
+      notes: notes || null,
+      subtotal,
+      shipping,
+      total,
+      status: 'pending',
+      itemsJson: JSON.stringify(items),
+      shopId: primaryShopId,
+    },
+  })
+
+  // Reduce product stock
+  for (const item of items) {
+    await db.product.update({
+      where: { id: item.productId },
+      data: { stock: { decrement: item.qty } },
+    }).catch(() => {})
+  }
+
+  return NextResponse.json({ ...order, createdAt: order.createdAt.toISOString() }, { status: 201 })
+}

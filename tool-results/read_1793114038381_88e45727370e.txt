@@ -1,0 +1,299 @@
+     1→▲ Next.js 16.1.3 (Turbopack)
+     2→- Local:         http://localhost:3000
+     3→- Network:       http://21.0.6.13:3000
+     4→- Environments: .env
+     5→
+     6→✓ Starting...
+     7→Attention: Next.js now collects completely anonymous telemetry regarding usage.
+     8→This information is used to shape Next.js' roadmap and prioritize features.
+     9→You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+    10→https://nextjs.org/telemetry
+    11→
+    12→
+    13→  We detected TypeScript in your project and reconfigured your tsconfig.json file for you.
+    14→  The following suggested values were added to your tsconfig.json. These values can be changed to fit your project's needs:
+    15→
+    16→        - include was updated to add '.next/dev/types/**/*.ts'
+    17→
+    18→  The following mandatory changes were made to your tsconfig.json:
+    19→
+    20→        - jsx was set to react-jsx (next.js uses the React automatic runtime)
+    21→
+    22→✓ Ready in 576ms
+    23→○ Compiling / ...
+    24→ GET / 200 in 3.7s (compile: 3.5s, render: 139ms)
+    25→ GET / 200 in 2.3s (compile: 2.3s, render: 47ms)
+    26→ GET / 200 in 28ms (compile: 3ms, render: 25ms)
+    27→⚠ Cross origin request detected from preview-chat-8a814e08-4879-45b2-9d01-28b6dc69973e.space-z.ai to /_next/* resource. In a future major version of Next.js, you will need to explicitly configure "allowedDevOrigins" in next.config to allow this.
+    28→Read more: https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins
+    29→ GET / 200 in 32ms (compile: 3ms, render: 28ms)
+    30→ GET / 200 in 28ms (compile: 2ms, render: 25ms)
+    31→ GET / 200 in 30ms (compile: 3ms, render: 26ms)
+    32→ GET / 200 in 46ms (compile: 14ms, render: 32ms)
+    33→ GET / 200 in 17ms (compile: 3ms, render: 14ms)
+    34→ GET / 200 in 17ms (compile: 3ms, render: 14ms)
+    35→ GET / 200 in 16ms (compile: 3ms, render: 13ms)
+    36→ GET / 200 in 22ms (compile: 3ms, render: 18ms)
+    37→ GET / 200 in 16ms (compile: 3ms, render: 13ms)
+    38→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+    39→ GET / 200 in 17ms (compile: 2ms, render: 14ms)
+    40→✓ Compiled in 184ms
+    41→ GET / 200 in 30ms (compile: 14ms, render: 15ms)
+    42→ GET / 200 in 26ms (compile: 2ms, render: 24ms)
+    43→ GET / 200 in 15ms (compile: 3ms, render: 12ms)
+    44→ GET / 200 in 15ms (compile: 2ms, render: 13ms)
+    45→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+    46→ GET / 200 in 17ms (compile: 2ms, render: 15ms)
+    47→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+    48→ GET / 200 in 14ms (compile: 3ms, render: 12ms)
+    49→ GET / 200 in 17ms (compile: 2ms, render: 15ms)
+    50→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+    51→ GET / 200 in 27ms (compile: 11ms, render: 16ms)
+    52→ GET / 200 in 14ms (compile: 3ms, render: 11ms)
+    53→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    54→ GET / 200 in 22ms (compile: 1959µs, render: 20ms)
+    55→ GET / 200 in 12ms (compile: 1985µs, render: 10ms)
+    56→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    57→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+    58→ GET / 200 in 17ms (compile: 2ms, render: 14ms)
+    59→ GET / 200 in 13ms (compile: 1942µs, render: 11ms)
+    60→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+    61→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    62→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    63→ GET / 200 in 30ms (compile: 11ms, render: 18ms)
+    64→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    65→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    66→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    67→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+    68→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    69→ GET / 200 in 27ms (compile: 2ms, render: 24ms)
+    70→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    71→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    72→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+    73→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    74→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    75→ GET / 200 in 12ms (compile: 1962µs, render: 11ms)
+    76→ GET / 200 in 18ms (compile: 2ms, render: 16ms)
+    77→ GET / 200 in 28ms (compile: 13ms, render: 15ms)
+    78→ GET / 200 in 13ms (compile: 1900µs, render: 11ms)
+    79→ GET / 200 in 15ms (compile: 2ms, render: 13ms)
+    80→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+    81→ GET / 200 in 16ms (compile: 2ms, render: 13ms)
+    82→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+    83→ GET / 200 in 16ms (compile: 4ms, render: 12ms)
+    84→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    85→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+    86→ GET / 200 in 12ms (compile: 1919µs, render: 10ms)
+    87→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+    88→ GET / 200 in 17ms (compile: 2ms, render: 14ms)
+    89→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+    90→ GET / 200 in 13ms (compile: 1946µs, render: 11ms)
+    91→ GET / 200 in 17ms (compile: 2ms, render: 15ms)
+    92→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+    93→ GET / 200 in 27ms (compile: 11ms, render: 16ms)
+    94→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+    95→ GET / 200 in 15ms (compile: 2ms, render: 13ms)
+    96→ GET / 200 in 37ms (compile: 2ms, render: 35ms)
+    97→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+    98→ GET / 200 in 15ms (compile: 4ms, render: 11ms)
+    99→ GET / 200 in 14ms (compile: 3ms, render: 11ms)
+   100→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+   101→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   102→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   103→ GET / 200 in 19ms (compile: 4ms, render: 15ms)
+   104→ GET / 200 in 16ms (compile: 3ms, render: 13ms)
+   105→ GET / 200 in 121ms (compile: 110ms, render: 11ms)
+   106→ GET / 200 in 14ms (compile: 1984µs, render: 12ms)
+   107→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   108→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   109→ GET / 200 in 21ms (compile: 2ms, render: 18ms)
+   110→ GET / 200 in 14ms (compile: 3ms, render: 11ms)
+   111→ GET / 200 in 29ms (compile: 13ms, render: 15ms)
+   112→ GET / 200 in 16ms (compile: 3ms, render: 13ms)
+   113→ GET / 200 in 25ms (compile: 2ms, render: 23ms)
+   114→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   115→ GET / 200 in 15ms (compile: 2ms, render: 13ms)
+   116→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   117→ GET / 200 in 19ms (compile: 3ms, render: 16ms)
+   118→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   119→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   120→ GET / 200 in 20ms (compile: 1934µs, render: 19ms)
+   121→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+   122→ GET / 200 in 13ms (compile: 1958µs, render: 11ms)
+   123→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   124→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   125→ GET / 200 in 13ms (compile: 2ms, render: 10ms)
+   126→ GET / 200 in 13ms (compile: 1968µs, render: 11ms)
+   127→ GET / 200 in 16ms (compile: 1980µs, render: 14ms)
+   128→ GET / 200 in 13ms (compile: 1899µs, render: 11ms)
+   129→ GET / 200 in 12ms (compile: 1936µs, render: 10ms)
+   130→ GET / 200 in 15ms (compile: 1932µs, render: 13ms)
+   131→ GET / 200 in 45ms (compile: 11ms, render: 34ms)
+   132→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   133→ GET / 200 in 14ms (compile: 3ms, render: 11ms)
+   134→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   135→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   136→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+   137→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+   138→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   139→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   140→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   141→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   142→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   143→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   144→ GET / 200 in 22ms (compile: 2ms, render: 19ms)
+   145→ GET / 200 in 13ms (compile: 1955µs, render: 11ms)
+   146→ GET / 200 in 14ms (compile: 4ms, render: 10ms)
+   147→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   148→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+   149→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   150→ GET / 200 in 19ms (compile: 2ms, render: 17ms)
+   151→ GET / 200 in 14ms (compile: 2ms, render: 11ms)
+   152→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   153→ GET / 200 in 24ms (compile: 11ms, render: 13ms)
+   154→ GET / 200 in 26ms (compile: 3ms, render: 23ms)
+   155→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   156→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   157→ GET / 200 in 13ms (compile: 1953µs, render: 11ms)
+   158→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   159→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   160→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   161→ GET / 200 in 18ms (compile: 1945µs, render: 16ms)
+   162→ GET / 200 in 13ms (compile: 3ms, render: 10ms)
+   163→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   164→ GET / 200 in 14ms (compile: 1923µs, render: 12ms)
+   165→ GET / 200 in 13ms (compile: 2ms, render: 10ms)
+   166→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   167→ GET / 200 in 21ms (compile: 1931µs, render: 19ms)
+   168→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   169→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   170→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   171→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   172→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   173→ GET / 200 in 20ms (compile: 2ms, render: 18ms)
+   174→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   175→ GET / 200 in 13ms (compile: 1998µs, render: 11ms)
+   176→ GET / 200 in 12ms (compile: 2ms, render: 10ms)
+   177→ GET / 200 in 12ms (compile: 1967µs, render: 10ms)
+   178→ GET / 200 in 18ms (compile: 3ms, render: 15ms)
+   179→ GET / 200 in 35ms (compile: 16ms, render: 19ms)
+   180→ GET / 200 in 18ms (compile: 2ms, render: 16ms)
+   181→ GET / 200 in 22ms (compile: 2ms, render: 19ms)
+   182→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   183→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   184→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   185→ GET / 200 in 17ms (compile: 2ms, render: 15ms)
+   186→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   187→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   188→ GET / 200 in 24ms (compile: 2ms, render: 22ms)
+   189→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   190→ GET / 200 in 15ms (compile: 3ms, render: 12ms)
+   191→ GET / 200 in 15ms (compile: 2ms, render: 12ms)
+   192→ GET / 200 in 18ms (compile: 3ms, render: 14ms)
+   193→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   194→ GET / 200 in 14ms (compile: 2ms, render: 12ms)
+   195→ GET / 200 in 19ms (compile: 2ms, render: 17ms)
+   196→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   197→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   198→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   199→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   200→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   201→ GET / 200 in 57ms (compile: 1914µs, render: 55ms)
+   202→ GET /api/shops 404 in 558ms (compile: 497ms, render: 61ms)
+   203→prisma:query SELECT `main`.`Product`.`id`, `main`.`Product`.`name`, `main`.`Product`.`slug`, `main`.`Product`.`description`, `main`.`Product`.`price`, `main`.`Product`.`compareAtPrice`, `main`.`Product`.`image`, `main`.`Product`.`stock`, `main`.`Product`.`category`, `main`.`Product`.`tags`, `main`.`Product`.`rating`, `main`.`Product`.`reviewsCount`, `main`.`Product`.`isActive`, `main`.`Product`.`featured`, `main`.`Product`.`shopId`, `main`.`Product`.`createdAt`, `main`.`Product`.`updatedAt` FROM `main`.`Product` WHERE 1=1 LIMIT ? OFFSET ?
+   204→prisma:query SELECT `main`.`Shop`.`id`, `main`.`Shop`.`name`, `main`.`Shop`.`slug`, `main`.`Shop`.`description`, `main`.`Shop`.`logo`, `main`.`Shop`.`banner`, `main`.`Shop`.`color`, `main`.`Shop`.`tagline`, `main`.`Shop`.`isActive`, `main`.`Shop`.`featured`, `main`.`Shop`.`createdAt`, `main`.`Shop`.`updatedAt` FROM `main`.`Shop` WHERE 1=1 LIMIT ? OFFSET ?
+   205→prisma:query SELECT `main`.`Order`.`id`, `main`.`Order`.`orderNumber`, `main`.`Order`.`customerName`, `main`.`Order`.`customerEmail`, `main`.`Order`.`customerPhone`, `main`.`Order`.`address`, `main`.`Order`.`city`, `main`.`Order`.`zip`, `main`.`Order`.`notes`, `main`.`Order`.`subtotal`, `main`.`Order`.`shipping`, `main`.`Order`.`total`, `main`.`Order`.`status`, `main`.`Order`.`itemsJson`, `main`.`Order`.`shopId`, `main`.`Order`.`createdAt`, `main`.`Order`.`updatedAt` FROM `main`.`Order` WHERE 1=1 LIMIT ? OFFSET ?
+   206→ GET /api/stats 200 in 478ms (compile: 453ms, render: 25ms)
+   207→ GET / 200 in 15ms (compile: 3ms, render: 12ms)
+   208→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   209→ GET / 200 in 18ms (compile: 2ms, render: 16ms)
+   210→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   211→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   212→ GET /api/shops 404 in 30ms (compile: 6ms, render: 25ms)
+   213→prisma:query SELECT 1
+   214→prisma:query SELECT `main`.`HeroSlide`.`id`, `main`.`HeroSlide`.`title`, `main`.`HeroSlide`.`subtitle`, `main`.`HeroSlide`.`image`, `main`.`HeroSlide`.`ctaText`, `main`.`HeroSlide`.`ctaLink`, `main`.`HeroSlide`.`order`, `main`.`HeroSlide`.`isActive`, `main`.`HeroSlide`.`bgColor` FROM `main`.`HeroSlide` WHERE `main`.`HeroSlide`.`isActive` = ? ORDER BY `main`.`HeroSlide`.`order` ASC LIMIT ? OFFSET ?
+   215→ GET /api/hero 200 in 137ms (compile: 130ms, render: 8ms)
+   216→ GET /api/shops 404 in 36ms (compile: 7ms, render: 29ms)
+   217→ GET / 200 in 59ms (compile: 34ms, render: 25ms)
+   218→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   219→ GET / 200 in 22ms (compile: 2ms, render: 20ms)
+   220→ GET / 200 in 15ms (compile: 2ms, render: 13ms)
+   221→ GET / 200 in 15ms (compile: 2ms, render: 13ms)
+   222→ GET / 200 in 13ms (compile: 1942µs, render: 11ms)
+   223→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   224→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   225→ GET / 200 in 18ms (compile: 4ms, render: 14ms)
+   226→ GET / 200 in 24ms (compile: 2ms, render: 22ms)
+   227→ GET / 200 in 15ms (compile: 2ms, render: 13ms)
+   228→ GET / 200 in 13ms (compile: 1904µs, render: 11ms)
+   229→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   230→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   231→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   232→ GET / 200 in 21ms (compile: 3ms, render: 18ms)
+   233→ GET / 200 in 17ms (compile: 2ms, render: 15ms)
+   234→ GET / 200 in 15ms (compile: 5ms, render: 10ms)
+   235→ GET / 200 in 19ms (compile: 3ms, render: 16ms)
+   236→ GET / 200 in 16ms (compile: 2ms, render: 14ms)
+   237→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   238→ GET / 200 in 17ms (compile: 2ms, render: 15ms)
+   239→ GET / 200 in 25ms (compile: 2ms, render: 23ms)
+   240→prisma:query SELECT 1
+   241→prisma:query SELECT `main`.`Shop`.`id`, `main`.`Shop`.`name`, `main`.`Shop`.`slug`, `main`.`Shop`.`description`, `main`.`Shop`.`logo`, `main`.`Shop`.`banner`, `main`.`Shop`.`color`, `main`.`Shop`.`tagline`, `main`.`Shop`.`isActive`, `main`.`Shop`.`featured`, `main`.`Shop`.`createdAt`, `main`.`Shop`.`updatedAt`, COALESCE(`aggr_selection_0_Product`.`_aggr_count_products`, 0) AS `_aggr_count_products` FROM `main`.`Shop` LEFT JOIN (SELECT `main`.`Product`.`shopId`, COUNT(*) AS `_aggr_count_products` FROM `main`.`Product` WHERE 1=1 GROUP BY `main`.`Product`.`shopId`) AS `aggr_selection_0_Product` ON (`main`.`Shop`.`id` = `aggr_selection_0_Product`.`shopId`) WHERE 1=1 ORDER BY `main`.`Shop`.`createdAt` ASC LIMIT ? OFFSET ?
+   242→ GET /api/shops 200 in 122ms (compile: 113ms, render: 9ms)
+   243→ GET / 200 in 51ms (compile: 6ms, render: 45ms)
+   244→prisma:query SELECT `main`.`Product`.`id`, `main`.`Product`.`name`, `main`.`Product`.`slug`, `main`.`Product`.`description`, `main`.`Product`.`price`, `main`.`Product`.`compareAtPrice`, `main`.`Product`.`image`, `main`.`Product`.`stock`, `main`.`Product`.`category`, `main`.`Product`.`tags`, `main`.`Product`.`rating`, `main`.`Product`.`reviewsCount`, `main`.`Product`.`isActive`, `main`.`Product`.`featured`, `main`.`Product`.`shopId`, `main`.`Product`.`createdAt`, `main`.`Product`.`updatedAt` FROM `main`.`Product` WHERE (`main`.`Product`.`featured` = ? AND `main`.`Product`.`isActive` = ?) ORDER BY `main`.`Product`.`createdAt` DESC LIMIT ? OFFSET ?
+   245→prisma:query SELECT `main`.`Shop`.`id`, `main`.`Shop`.`name`, `main`.`Shop`.`slug`, `main`.`Shop`.`description`, `main`.`Shop`.`logo`, `main`.`Shop`.`banner`, `main`.`Shop`.`color`, `main`.`Shop`.`tagline`, `main`.`Shop`.`isActive`, `main`.`Shop`.`featured`, `main`.`Shop`.`createdAt`, `main`.`Shop`.`updatedAt` FROM `main`.`Shop` WHERE `main`.`Shop`.`id` IN (?,?,?,?,?,?) LIMIT ? OFFSET ?
+   246→ GET /api/products?featured=true 200 in 89ms (compile: 82ms, render: 7ms)
+   247→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   248→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   249→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   250→ GET / 200 in 13ms (compile: 2ms, render: 11ms)
+   251→ GET / 200 in 22ms (compile: 2ms, render: 20ms)
+   252→ GET / 200 in 12ms (compile: 1975µs, render: 10ms)
+   253→prisma:query SELECT `main`.`Product`.`id`, `main`.`Product`.`name`, `main`.`Product`.`slug`, `main`.`Product`.`description`, `main`.`Product`.`price`, `main`.`Product`.`compareAtPrice`, `main`.`Product`.`image`, `main`.`Product`.`stock`, `main`.`Product`.`category`, `main`.`Product`.`tags`, `main`.`Product`.`rating`, `main`.`Product`.`reviewsCount`, `main`.`Product`.`isActive`, `main`.`Product`.`featured`, `main`.`Product`.`shopId`, `main`.`Product`.`createdAt`, `main`.`Product`.`updatedAt` FROM `main`.`Product` WHERE 1=1 ORDER BY `main`.`Product`.`id` ASC LIMIT ? OFFSET ?
+   254→prisma:query SELECT `main`.`Shop`.`id`, `main`.`Shop`.`name`, `main`.`Shop`.`slug`, `main`.`Shop`.`description`, `main`.`Shop`.`logo`, `main`.`Shop`.`banner`, `main`.`Shop`.`color`, `main`.`Shop`.`tagline`, `main`.`Shop`.`isActive`, `main`.`Shop`.`featured`, `main`.`Shop`.`createdAt`, `main`.`Shop`.`updatedAt` FROM `main`.`Shop` WHERE `main`.`Shop`.`id` IN (?,?,?) LIMIT ? OFFSET ?
+   255→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   256→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   257→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   258→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   259→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   260→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   261→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   262→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   263→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   264→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   265→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   266→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   267→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   268→prisma:query INSERT INTO `main`.`Order` (`id`, `orderNumber`, `customerName`, `customerEmail`, `customerPhone`, `address`, `city`, `zip`, `notes`, `subtotal`, `shipping`, `total`, `status`, `itemsJson`, `shopId`, `createdAt`, `updatedAt`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING `id` AS `id`, `orderNumber` AS `orderNumber`, `customerName` AS `customerName`, `customerEmail` AS `customerEmail`, `customerPhone` AS `customerPhone`, `address` AS `address`, `city` AS `city`, `zip` AS `zip`, `notes` AS `notes`, `subtotal` AS `subtotal`, `shipping` AS `shipping`, `total` AS `total`, `status` AS `status`, `itemsJson` AS `itemsJson`, `shopId` AS `shopId`, `createdAt` AS `createdAt`, `updatedAt` AS `updatedAt`
+   269→ POST /api/seed 200 in 108ms (compile: 84ms, render: 24ms)
+   270→prisma:query SELECT `main`.`Order`.`id`, `main`.`Order`.`orderNumber`, `main`.`Order`.`customerName`, `main`.`Order`.`customerEmail`, `main`.`Order`.`customerPhone`, `main`.`Order`.`address`, `main`.`Order`.`city`, `main`.`Order`.`zip`, `main`.`Order`.`notes`, `main`.`Order`.`subtotal`, `main`.`Order`.`shipping`, `main`.`Order`.`total`, `main`.`Order`.`status`, `main`.`Order`.`itemsJson`, `main`.`Order`.`shopId`, `main`.`Order`.`createdAt`, `main`.`Order`.`updatedAt` FROM `main`.`Order` WHERE 1=1 LIMIT ? OFFSET ?
+   271→prisma:query SELECT `main`.`Product`.`id`, `main`.`Product`.`name`, `main`.`Product`.`slug`, `main`.`Product`.`description`, `main`.`Product`.`price`, `main`.`Product`.`compareAtPrice`, `main`.`Product`.`image`, `main`.`Product`.`stock`, `main`.`Product`.`category`, `main`.`Product`.`tags`, `main`.`Product`.`rating`, `main`.`Product`.`reviewsCount`, `main`.`Product`.`isActive`, `main`.`Product`.`featured`, `main`.`Product`.`shopId`, `main`.`Product`.`createdAt`, `main`.`Product`.`updatedAt` FROM `main`.`Product` WHERE 1=1 LIMIT ? OFFSET ?
+   272→prisma:query SELECT `main`.`Shop`.`id`, `main`.`Shop`.`name`, `main`.`Shop`.`slug`, `main`.`Shop`.`description`, `main`.`Shop`.`logo`, `main`.`Shop`.`banner`, `main`.`Shop`.`color`, `main`.`Shop`.`tagline`, `main`.`Shop`.`isActive`, `main`.`Shop`.`featured`, `main`.`Shop`.`createdAt`, `main`.`Shop`.`updatedAt` FROM `main`.`Shop` WHERE 1=1 LIMIT ? OFFSET ?
+   273→ GET /api/stats 200 in 21ms (compile: 14ms, render: 7ms)
+   274→✓ Compiled in 241ms
+   275→✓ Compiled in 178ms
+   276→✓ Compiled in 173ms
+   277→✓ Compiled in 206ms
+   278→✓ Compiled in 179ms
+   279→✓ Compiled in 187ms
+   280→✓ Compiled in 185ms
+   281→✓ Compiled in 173ms
+   282→✓ Compiled in 163ms
+   283→✓ Compiled in 173ms
+   284→✓ Compiled in 175ms
+   285→✓ Compiled in 172ms
+   286→✓ Compiled in 200ms
+   287→✓ Compiled in 157ms
+   288→✓ Compiled in 171ms
+   289→✓ Compiled in 153ms
+   290→✓ Compiled in 166ms
+   291→✓ Compiled in 151ms
+   292→✓ Compiled in 160ms
+   293→ GET / 200 in 72ms (compile: 3ms, render: 69ms)
+   294→ GET / 200 in 29ms (compile: 2ms, render: 27ms)
+   295→ GET / 200 in 28ms (compile: 2ms, render: 25ms)
+   296→ GET / 200 in 31ms (compile: 3ms, render: 28ms)
+   297→ GET / 200 in 25ms (compile: 2ms, render: 23ms)
+   298→ GET / 200 in 30ms (compile: 2ms, render: 28ms)
+   299→

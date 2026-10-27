@@ -1,0 +1,233 @@
+'use client'
+
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '@/lib/api'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category } from '@/lib/types'
+
+export const qk = {
+  shops: ['shops'] as const,
+  shop: (slug: string) => ['shop', slug] as const,
+  products: (params?: Record<string, any>) => ['products', params] as const,
+  product: (slug: string) => ['product', slug] as const,
+  categories: ['categories'] as const,
+  hero: ['hero'] as const,
+  settings: ['settings'] as const,
+  orders: (params?: Record<string, any>) => ['orders', params] as const,
+  stats: ['stats'] as const,
+}
+
+// ---------- SHOPS ----------
+export function useShops() {
+  return useQuery<Shop[]>({
+    queryKey: qk.shops,
+    queryFn: () => apiFetch('/api/shops'),
+  })
+}
+
+export function useShop(slug: string) {
+  return useQuery<Shop>({
+    queryKey: qk.shop(slug),
+    queryFn: () => apiFetch(`/api/shops/${slug}`),
+    enabled: !!slug,
+  })
+}
+
+export function useSaveShop() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<Shop> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/shops/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/shops', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.shops })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+export function useDeleteShop() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/shops/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.shops })
+      qc.invalidateQueries({ queryKey: qk.products() })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+// ---------- PRODUCTS ----------
+export function useProducts(params?: Record<string, any>) {
+  return useQuery<Product[]>({
+    queryKey: qk.products(params),
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
+        })
+      }
+      const q = qs.toString()
+      return apiFetch(`/api/products${q ? `?${q}` : ''}`)
+    },
+  })
+}
+
+export function useProduct(slug: string) {
+  return useQuery<Product>({
+    queryKey: qk.product(slug),
+    queryFn: () => apiFetch(`/api/products/${slug}`),
+    enabled: !!slug,
+  })
+}
+
+export function useSaveProduct() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<Product> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/products/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/products', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['products'] })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+export function useDeleteProduct() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/products/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['products'] })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+// ---------- CATEGORIES ----------
+export function useCategories(shopId?: string) {
+  return useQuery<Category[]>({
+    queryKey: shopId ? ['categories', shopId] : qk.categories,
+    queryFn: () =>
+      apiFetch(`/api/categories${shopId ? `?shopId=${shopId}` : ''}`),
+  })
+}
+
+// ---------- HERO ----------
+export function useHeroSlides(all = false) {
+  return useQuery<HeroSlide[]>({
+    queryKey: all ? ['hero', 'all'] : qk.hero,
+    queryFn: () => apiFetch(`/api/hero${all ? '?all=true' : ''}`),
+  })
+}
+
+export function useSaveHeroSlide() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<HeroSlide> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/hero/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/hero', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.hero }),
+  })
+}
+
+export function useDeleteHeroSlide() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/hero/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.hero }),
+  })
+}
+
+// ---------- SETTINGS ----------
+export function useSettings() {
+  return useQuery<SettingsMap>({
+    queryKey: qk.settings,
+    queryFn: () => apiFetch('/api/settings'),
+  })
+}
+
+export function useSaveSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (settings: SettingsMap) =>
+      apiFetch('/api/settings', { method: 'PUT', body: JSON.stringify(settings) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.settings }),
+  })
+}
+
+// ---------- ORDERS ----------
+export function useOrders(params?: Record<string, any>) {
+  return useQuery<Order[]>({
+    queryKey: qk.orders(params),
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
+        })
+      }
+      const q = qs.toString()
+      return apiFetch(`/api/orders${q ? `?${q}` : ''}`)
+    },
+  })
+}
+
+export function useCreateOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: any) =>
+      apiFetch('/api/orders', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+export function useUpdateOrderStatus() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: string }) =>
+      apiFetch(`/api/orders/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+export function useDeleteOrder() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/orders/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+// ---------- DASHBOARD STATS ----------
+export function useStats() {
+  return useQuery<DashboardStats>({
+    queryKey: qk.stats,
+    queryFn: () => apiFetch('/api/stats'),
+  })
+}
+
+// ---------- SEED ----------
+export function useSeed() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => apiFetch('/api/seed', { method: 'POST' }),
+    onSuccess: () => {
+      qc.invalidateQueries()
+    },
+  })
+}
