@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Minus, Plus, ShoppingBag, Check } from 'lucide-react'
+import { Minus, Plus, ShoppingBag, Check, Star, MessageSquare, ChevronDown, ChevronUp } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -14,11 +14,13 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AspectRatio } from '@/components/ui/aspect-ratio'
 import { Separator } from '@/components/ui/separator'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useCart } from '@/lib/cart-store'
-import { formatCurrency } from '@/lib/api'
+import { useReviews } from '@/lib/queries'
+import { formatCurrency, formatShortDate } from '@/lib/api'
 import type { Product } from '@/lib/types'
 import { StarRating } from './product-card'
+import { ReviewForm } from './review-form'
 
 type Props = {
   product: Product | null
@@ -71,8 +73,18 @@ function QuickViewBody({
   onAdded: () => void
 }) {
   const addItem = useCart((s) => s.addItem)
-  // Fresh state each time the dialog opens (DialogContent remounts children on open).
   const [qty, setQty] = useState(1)
+  const [showReviews, setShowReviews] = useState(false)
+  const [showReviewForm, setShowReviewForm] = useState(false)
+
+  // Fetch approved reviews for this product. Use productId from the product.
+  // Reviews are looked up by productId, which may differ from the product's id
+  // if seeded with sample IDs. We fetch by productId AND productName to be safe.
+  const { data: reviews, isLoading: reviewsLoading } = useReviews({ productId: product.id })
+  const approvedReviews = (reviews ?? []).filter((r) => r.status === 'approved')
+  // Also fall back to matching by productName (seeded reviews use sample IDs)
+  const { data: nameReviews } = useReviews(product.name ? { productId: product.name } : undefined)
+  const allApproved = [...approvedReviews, ...(nameReviews ?? []).filter((r) => r.status === 'approved' && !approvedReviews.some(a => a.id === r.id))]
 
   const shop = product.shop
   const shopColor = shop?.color || 'var(--primary)'
@@ -113,8 +125,8 @@ function QuickViewBody({
         )}
       </div>
 
-      {/* Details */}
-      <ScrollArea className="max-h-[88vh]">
+      {/* Details + reviews (scrollable) */}
+      <div className="overflow-y-auto max-h-[88vh]">
         <div className="flex flex-col gap-4 p-6 sm:p-7">
           {shop && (
             <button
@@ -134,7 +146,14 @@ function QuickViewBody({
             {product.name}
           </h2>
 
-          <StarRating rating={product.rating} count={product.reviewsCount} size={16} />
+          <button
+            type="button"
+            onClick={() => setShowReviews((s) => !s)}
+            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <StarRating rating={product.rating} count={product.reviewsCount} size={16} />
+            {showReviews ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+          </button>
 
           <div className="flex flex-wrap items-baseline gap-2">
             <span className="text-2xl font-bold text-foreground">
@@ -231,8 +250,87 @@ function QuickViewBody({
             <Check className="size-3.5 text-emerald-600" />
             Free shipping on orders over the threshold · Secure checkout
           </div>
+
+          {/* Reviews section */}
+          {showReviews && (
+            <div className="space-y-4 pt-2 border-t">
+              <div className="flex items-center justify-between gap-2 pt-3">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <MessageSquare className="size-4" />
+                  Customer reviews ({allApproved.length})
+                </h3>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowReviewForm((s) => !s)}
+                >
+                  {showReviewForm ? 'Cancel' : 'Write a review'}
+                </Button>
+              </div>
+
+              {showReviewForm && (
+                <ReviewForm
+                  productId={product.id}
+                  productName={product.name}
+                  onSubmitted={() => setShowReviewForm(false)}
+                />
+              )}
+
+              {/* Approved reviews list */}
+              {reviewsLoading ? (
+                <div className="space-y-2">
+                  <Skeleton className="h-20 w-full" />
+                  <Skeleton className="h-20 w-full" />
+                </div>
+              ) : allApproved.length === 0 ? (
+                <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+                  No reviews yet. Be the first to share your experience!
+                </div>
+              ) : (
+                <ul className="space-y-3">
+                  {allApproved.map((r) => (
+                    <li key={r.id} className="rounded-md border p-3 bg-card">
+                      <div className="flex items-start gap-3">
+                        <div className="size-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-medium shrink-0">
+                          {r.customerName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <span className="font-medium text-sm">{r.customerName}</span>
+                            <span className="inline-flex items-center gap-0.5">
+                              {Array.from({ length: 5 }).map((_, i) => (
+                                <Star
+                                  key={i}
+                                  className={`size-3 ${i < r.rating ? 'fill-amber-400 text-amber-500' : 'fill-muted text-muted'}`}
+                                />
+                              ))}
+                            </span>
+                            <span className="text-xs text-muted-foreground">{formatShortDate(r.createdAt)}</span>
+                          </div>
+                          {r.title && <div className="text-sm font-medium mt-1">{r.title}</div>}
+                          {r.body && <p className="text-sm text-muted-foreground mt-0.5">{r.body}</p>}
+                          {r.imageUrl && (
+                            <div className="mt-2 size-20 rounded-md overflow-hidden border bg-muted">
+                              <img src={r.imageUrl} alt="Customer review photo" className="h-full w-full object-cover" />
+                            </div>
+                          )}
+                          {r.adminReply && (
+                            <div className="mt-2 rounded-md bg-muted/50 p-2 text-xs">
+                              <div className="font-medium text-muted-foreground mb-0.5">Store reply:</div>
+                              <p className="text-foreground">{r.adminReply}</p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
-      </ScrollArea>
+      </div>
     </div>
   )
 }

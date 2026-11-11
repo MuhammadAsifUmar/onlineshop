@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { ImageUpload } from './image-upload'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
@@ -488,25 +489,14 @@ export function ProductsManager() {
               />
             </div>
 
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="p-image">Image URL</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="p-image"
-                  value={form.image}
-                  onChange={(e) => setForm({ ...form, image: e.target.value })}
-                  placeholder="https://images.unsplash.com/…"
-                />
-                <div className="size-9 rounded-md overflow-hidden border bg-muted shrink-0">
-                  {form.image && (
-                    <img
-                      src={form.image}
-                      alt="Preview"
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
-              </div>
+            <div className="sm:col-span-2">
+              <ImageUpload
+                label="Product image"
+                value={form.image}
+                onChange={(url) => setForm({ ...form, image: url })}
+                size="lg"
+                hint="Drag-and-drop or click to upload. JPG, PNG, WebP — max 10 MB."
+              />
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">

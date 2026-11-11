@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Plus, Pencil, Trash2, Star, Store as StoreIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { ImageUpload } from './image-upload'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -298,39 +299,21 @@ export function ShopsManager() {
               />
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="shop-logo">Logo URL</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="shop-logo"
-                  value={form.logo}
-                  onChange={(e) => setForm({ ...form, logo: e.target.value })}
-                  placeholder="https://…"
-                />
-                <div className="size-9 rounded-md overflow-hidden border bg-muted shrink-0">
-                  {form.logo && (
-                    <img src={form.logo} alt="Logo preview" className="h-full w-full object-cover" />
-                  )}
-                </div>
-              </div>
-            </div>
+            <ImageUpload
+              label="Logo"
+              value={form.logo}
+              onChange={(url) => setForm({ ...form, logo: url })}
+              size="md"
+              hint="Square logo, JPG/PNG/WebP — max 10 MB."
+            />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="shop-banner">Banner URL</Label>
-              <div className="flex items-center gap-2">
-                <Input
-                  id="shop-banner"
-                  value={form.banner}
-                  onChange={(e) => setForm({ ...form, banner: e.target.value })}
-                  placeholder="https://…"
-                />
-                <div className="size-9 rounded-md overflow-hidden border bg-muted shrink-0">
-                  {form.banner && (
-                    <img src={form.banner} alt="Banner preview" className="h-full w-full object-cover" />
-                  )}
-                </div>
-              </div>
-            </div>
+            <ImageUpload
+              label="Banner"
+              value={form.banner}
+              onChange={(url) => setForm({ ...form, banner: url })}
+              size="md"
+              hint="Wide banner image, JPG/PNG/WebP — max 10 MB."
+            />
 
             <div className="space-y-1.5">
               <Label htmlFor="shop-color">Accent Color</Label>

@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Plus, Pencil, Trash2, ImagePlus, ExternalLink, Eye, EyeOff } from 'lucide-react'
+import { ImageUpload } from './image-upload'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -301,13 +302,13 @@ export function HeroManager() {
               />
             </div>
 
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="h-image">Image URL *</Label>
-              <Input
-                id="h-image"
+            <div className="sm:col-span-2">
+              <ImageUpload
+                label="Slide image *"
                 value={form.image}
-                onChange={(e) => setForm({ ...form, image: e.target.value })}
-                placeholder="https://images.unsplash.com/…"
+                onChange={(url) => setForm({ ...form, image: url })}
+                size="lg"
+                hint="Wide hero image, JPG/PNG/WebP — max 10 MB. Recommended 1600×600 or larger."
               />
             </div>
 

@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import { db } from '@/lib/db'
+import { TrackOrderForm } from '@/components/storefront/track-order-form'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -21,6 +22,10 @@ export default async function CustomPageView({ params }: Props) {
   const settings = await db.setting.findMany()
   const smap: Record<string, string> = {}
   for (const s of settings) smap[s.key] = s.value
+
+  // Special-case the "Track Order" page — inject the live tracking form
+  // after the page content so customers can look up their order by number.
+  const isTrackOrderPage = slug === 'track-order'
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -76,6 +81,13 @@ export default async function CustomPageView({ params }: Props) {
             [&_a]:text-primary [&_a]:underline"
           dangerouslySetInnerHTML={{ __html: page.content }}
         />
+
+        {/* Inject live tracking form on the Track Order page */}
+        {isTrackOrderPage && (
+          <div className="mt-8 pt-6 border-t">
+            <TrackOrderForm settings={smap} />
+          </div>
+        )}
       </main>
 
       {/* Minimal footer */}

@@ -26,6 +26,7 @@ import { ShopDetail } from './shop-detail'
 import { ProductQuickView } from './product-quick-view'
 import { CartDrawer } from './cart-drawer'
 import { CheckoutModal } from './checkout-modal'
+import { FloatingWhatsApp } from './floating-whatsapp'
 
 const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: 'newest', label: 'Newest' },
@@ -211,6 +212,7 @@ export function StorefrontApp({
         currency={currency}
         settings={settings}
       />
+      <FloatingWhatsApp />
     </div>
   )
 }

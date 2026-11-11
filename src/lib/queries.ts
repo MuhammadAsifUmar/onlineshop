@@ -415,6 +415,16 @@ export function useSaveReview() {
   })
 }
 
+// Customer-facing: submit a new review (POST). Goes to pending status.
+export function useCreateReview() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: any) =>
+      apiFetch('/api/reviews', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reviews'] }),
+  })
+}
+
 export function useDeleteReview() {
   const qc = useQueryClient()
   return useMutation({

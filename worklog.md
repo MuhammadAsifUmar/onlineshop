@@ -371,3 +371,46 @@ Stage Summary:
 - Renamed middleware.ts→proxy.ts for Next.js 16 proxy convention.
 - Next: still awaiting user's Supabase credentials to activate Phase 2 auth + migrate to Postgres.
 
+
+---
+Task ID: 9
+Agent: main
+Task: Track Order search form, customer reviews with image upload, admin image uploads (products/shops/hero), WhatsApp confirm button on checkout + floating storefront button
+
+Work Log:
+- Created /api/upload route: accepts multipart/form-data `file` field, validates (image MIME only, ≤10 MB), saves to public/uploads/[timestamp]-[sanitized-name], returns { url, filename, size }. Works in dev; for production will swap to Supabase Storage (Phase 3) — the component API stays the same.
+- Created reusable <ImageUpload> component (src/components/admin/image-upload.tsx): drag-and-drop OR click-to-browse, uploads to /api/upload, shows preview thumbnail with remove button, optional "paste URL" fallback for manual entry, three sizes (sm/md/lg), loading spinner during upload, toast feedback.
+- Wired <ImageUpload> into 3 admin managers, replacing the old URL-only text inputs:
+  * Products manager: "Product image" field (size lg) with hint "Drag-and-drop or click to upload. JPG, PNG, WebP — max 10 MB."
+  * Shops manager: "Logo" + "Banner" fields (size md) — both with relevant hints.
+  * Hero manager: "Slide image" field (size lg).
+  Admin can now drag-drop images instead of pasting Unsplash URLs.
+- Created /api/orders/track public endpoint (GET ?orderNumber=MM-XXX): no auth, returns limited public info (orderNumber, status, customerName, city, total, createdAt, items with name/qty/price/image/shopName). 404 if not found, 400 if no orderNumber.
+- Built <TrackOrderForm> component (src/components/storefront/track-order-form.tsx): search input (order number), Track order button, result card with status badge, 4-step visual timeline (Pending → Processing → Shipped → Delivered, with current step highlighted), items list with thumbnails + line totals, order total, and a green WhatsApp confirm card ("Please message us to confirm your order" with prefilled message + "Confirm order on WhatsApp" button). Also shows the WhatsApp card by default (before any search) so customers always see the WhatsApp option.
+- Updated /pages/[slug]/page.tsx to inject <TrackOrderForm> below the page content when slug === 'track-order'. The static HTML content from the CustomPage stays (intro + delivery timeline), and the live form + WhatsApp card appear below it.
+- Added useCreateReview hook to queries.ts (POST /api/reviews, customer-facing).
+- Built <ReviewForm> component (src/components/storefront/review-form.tsx): interactive 5-star rating (hover + click), name (required), email (optional), title, body (required), optional photo upload (uses /api/upload, 5 MB cap), submit button. On submit → POST /api/reviews → status "pending" → toast "Review submitted! Your review will appear once approved."
+- Rewrote product-quick-view.tsx to add a reviews section (toggled by clicking the star rating): shows "Customer reviews (N)" heading + "Write a review" button. Reviews section shows approved reviews (avatar initial, star rating, customer name, date, title, body, optional customer photo, optional store reply). Falls back to matching reviews by productName (seeded reviews use sample IDs). Review form (ReviewForm component) appears when "Write a review" clicked.
+- Added WhatsApp confirm to checkout confirmation: built WhatsAppConfirmCard component inside checkout-modal.tsx. Shows after order placed: green card "Please message us to confirm your order" with instruction + "Confirm order on WhatsApp" button. Pre-filled WhatsApp message includes order number + customer name + total: "Assalamualaikum! I just placed an order... Order number: MM-XXX, Name: X, Total: Rs. X. Please confirm my order. JazakAllah!"
+- Built <FloatingWhatsApp> component (src/components/storefront/floating-whatsapp.tsx): green circular floating button fixed bottom-right of every storefront page, links to settings.socialWhatsapp with prefilled greeting. Shows a small greeting card on first hover/click ("Hi! Need help or want to confirm an order? Message us — we usually reply within minutes"), dismissible (persists in sessionStorage so it doesn't nag every visit). Hidden on admin pages (/?view=admin). Used lazy useState initializers (no useEffect) to avoid setState-in-effect lint error.
+- Mounted <FloatingWhatsApp /> in storefront-app.tsx (after CheckoutModal).
+- Fixed lint error in floating-whatsapp: replaced useEffect-based state init with lazy useState initializers (getInitialIsAdmin, getInitialDismissed) — no setState in effect, no SSR window access, no flash.
+- Agent Browser end-to-end verification:
+  1. Track Order page (/pages/track-order): renders heading + static intro content + live TrackOrderForm (search input + Track order button + WhatsApp confirm card by default). Searched for existing order MM-MWBUF03A-814 → found, shows status "Shipped", 4-step timeline (Pending → Processing → Shipped (current) → Delivered), Items (2), Total, and WhatsApp confirm card with "Confirm order on WhatsApp" button linking to wa.me/923000000000?text=...MM-MWBUF03A-814...
+  2. Admin Products manager → New Product dialog: ImageUpload component renders ("Product image" label, drop zone "Drop / click", Upload button, "Or paste URL" toggle, hint "Drag-and-drop or click to upload. JPG, PNG, WebP — max 10 MB.").
+  3. /api/upload tested with curl: POST a 70-byte PNG → 200, returns { url: "/uploads/1794385799221-test-png.png", filename, size }. File written to public/uploads/, served at HTTP 200.
+  4. Product quick view → click star rating → "Customer reviews (0)" + "Write a review" → click → review form opens (5 star buttons, name, email, title, body, photo upload, Submit review). Filled + submitted → "Review submitted! Thank you! Your review will appear once approved by the store." toast. Verified in admin Reviews panel: shows "Test Customer" / "Great test review" / Pending. Count went All 9 → All 10, Pending 2 → Pending 3. Deleted test review for clean demo.
+  5. Storefront home: floating WhatsApp button present ("Chat with us on WhatsApp" aria-label). Verified href = wa.me/923000000000?text=Assalamualaikum!... 
+  6. Full checkout flow: added item → checkout → filled form (name, email, phone, ZIP, address, city) → "Place order · Rs. 1,099" → "Order confirmed!" with order number MM-MWBV2GW7-6 → WhatsApp confirm card with "Please message us to confirm your order" + "Confirm order on WhatsApp" button. Verified link contains prefilled message: "Assalamualaikum! I just placed an order... Order number: MM-MWBV2GW7-6, Name: Test Buyer, Total: Rs. 1099..."
+- bun run lint → clean. Dev log → zero errors.
+
+Stage Summary:
+- Track Order search: DONE. Live form on /pages/track-order, looks up by order number, shows status + 4-step timeline + items + total + WhatsApp confirm.
+- Customer reviews with image upload: DONE. Review form on product quick view (5-star + name/email/title/body + optional photo upload). Submissions go to pending → admin moderates.
+- Admin image uploads: DONE. Reusable <ImageUpload> (drag-drop + URL fallback) wired into Products (image), Shops (logo + banner), Hero (slide image). /api/upload saves to public/uploads/.
+- WhatsApp button: DONE. (1) Checkout confirmation shows green "Please message us to confirm your order" card with prefilled order details → "Confirm order on WhatsApp". (2) Floating green button on every storefront page (bottom-right, greeting card on first hover, dismissible, hidden on admin). (3) Track Order page also shows WhatsApp confirm card.
+- All WhatsApp links use settings.socialWhatsapp (admin-managed in Social Links or Settings). If admin changes the WhatsApp number, all buttons update automatically.
+- Files added: /api/upload/route.ts, /api/orders/track/route.ts, src/components/admin/image-upload.tsx, src/components/storefront/track-order-form.tsx, src/components/storefront/review-form.tsx, src/components/storefront/floating-whatsapp.tsx.
+- Files updated: products-manager.tsx (ImageUpload for image), shops-manager.tsx (ImageUpload for logo+banner), hero-manager.tsx (ImageUpload for image), pages/[slug]/page.tsx (inject TrackOrderForm), product-quick-view.tsx (reviews section + ReviewForm), checkout-modal.tsx (WhatsAppConfirmCard), storefront-app.tsx (mount FloatingWhatsApp), queries.ts (useCreateReview).
+- Next: still awaiting user's Supabase credentials to activate Phase 2 auth + migrate to Postgres + switch /api/upload to Supabase Storage (Phase 3).
+

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ShoppingBag, Loader2 } from 'lucide-react'
+import { Check, ShoppingBag, Loader2, MessageCircle, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { useCart } from '@/lib/cart-store'
-import { useCreateOrder } from '@/lib/queries'
+import { useCreateOrder, useSettings } from '@/lib/queries'
 import { formatCurrency } from '@/lib/api'
 import type { SettingsMap } from '@/lib/types'
 
@@ -172,6 +172,15 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
                 </span>
               </div>
             </div>
+
+            {/* WhatsApp confirm CTA */}
+            <WhatsAppConfirmCard
+              orderNumber={confirmedOrder.number}
+              customerName={form.customerName}
+              total={confirmedOrder.total}
+              settings={settings}
+            />
+
             <Button
               type="button"
               size="lg"
@@ -394,6 +403,52 @@ function Field({
       </Label>
       {children}
       {error && <p className="text-xs text-destructive">{error}</p>}
+    </div>
+  )
+}
+
+function WhatsAppConfirmCard({
+  orderNumber,
+  customerName,
+  total,
+  settings,
+}: {
+  orderNumber: string
+  customerName: string
+  total: number
+  settings?: SettingsMap
+}) {
+  const whatsapp = settings?.socialWhatsapp || 'https://wa.me/923000000000'
+  const message = `Assalamualaikum! I just placed an order on your website and want to confirm it.
+
+Order number: ${orderNumber}
+Name: ${customerName}
+Total: Rs. ${total.toFixed(0)}
+
+Please confirm my order. JazakAllah!`
+  const url = `${whatsapp}?text=${encodeURIComponent(message)}`
+
+  return (
+    <div className="w-full rounded-lg border-2 border-emerald-300 bg-emerald-50 p-4 text-left">
+      <div className="flex items-start gap-3">
+        <div className="size-10 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+          <MessageCircle className="size-5" />
+        </div>
+        <div className="flex-1">
+          <h3 className="font-medium text-emerald-900">Please message us to confirm your order</h3>
+          <p className="text-sm text-emerald-800 mt-1">
+            Send us your order number on WhatsApp and we&apos;ll confirm it right away. This helps
+            us prevent fake orders and ensures your parcel ships on time.
+          </p>
+          <Button asChild className="mt-3 bg-emerald-600 hover:bg-emerald-700 text-white w-full">
+            <a href={url} target="_blank" rel="noopener noreferrer">
+              <MessageCircle className="size-4" />
+              Confirm order on WhatsApp
+              <ChevronRight className="size-4" />
+            </a>
+          </Button>
+        </div>
+      </div>
     </div>
   )
 }
