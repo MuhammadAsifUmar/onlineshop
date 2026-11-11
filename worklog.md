@@ -331,3 +331,43 @@ Stage Summary:
 - Files updated: src/app/page.tsx (server-side skeleton), src/components/app-router.tsx (cleaned), src/components/admin/topbar.tsx (account dropdown + logout).
 - Next: user provides Supabase credentials → I update .env + run db:push to migrate schema to Postgres + seed the DB + POST /api/admin-setup to create first admin → user logs in. Then Phase 3 (Supabase Storage for image uploads).
 
+
+---
+Task ID: 8
+Agent: main
+Task: Fix checkout Place Order button unreachable (no scroll), replace letter brand with icon, add 5 new admin sections (Inventory, Shipping, Users, Discounts, Reviews)
+
+Work Log:
+- Fixed checkout modal scrolling bug: replaced Radix ScrollArea (whose viewport height wasn't constrained inside Dialog) with a plain <div className="flex-1 overflow-y-auto"> + added shrink-0 to the header and footer so the Place Order button stays pinned at the bottom. Verified: scroll area canScroll=true (669px content in 346px viewport), Place Order button visible and reachable.
+- Replaced "AB" letter brand in admin sidebar with a real Store icon (lucide-react Store SVG). Verified via DOM eval: brand element has empty textContent + an SVG with class "lucide lucide-store". Also replaced shop letter fallback (shop.name.charAt(0)) in shops-manager with a StoreIcon component.
+- Added 3 new Prisma models: ShippingCourier (name, slug, code, trackingUrl with {{tracking}} placeholder, rateFlat, rateFreeThreshold, estimatedDays, isActive, sortOrder), Discount (code, description, type percent/flat, value, minOrder, maxDiscount, usageLimit, usedCount, perCustomerLimit, startsAt, endsAt, isActive, appliesTo, shopId, category), Review (productId, productName, customerName, customerEmail, rating 1-5, title, body, imageUrl, status pending/approved/rejected, adminReply).
+- Pushed schema + regenerated Prisma client + ran seed: 5 couriers (TCS active, Leopards active, CallCourier active, Trax active, Pakistan Post inactive), 5 discounts (WELCOME10 10% cap 500, EID15 15% no cap, FLAT200 Rs.200 off above Rs.3000, FREESHIP inactive, BULK500 Rs.500 off above Rs.10000), 9 reviews (mixed pending/approved/rejected across Sidr Honey, Bilona Ghee, Chappal, Shilajit, Walnuts).
+- Created API routes: /api/couriers (GET ?active, POST), /api/couriers/[id] (PUT, DELETE), /api/discounts (GET ?active, POST), /api/discounts/[id] (PUT, DELETE), /api/reviews (GET ?status ?productId, POST), /api/reviews/[id] (PUT, DELETE). All with proper normalization (ISO dates, optional field handling).
+- Added query hooks: useCouriers/useSaveCourier/useDeleteCourier, useDiscounts/useSaveDiscount/useDeleteDiscount, useReviews/useSaveReview/useDeleteReview.
+- Built 5 admin managers:
+  * inventory-manager.tsx: 4 stat cards (Total/In stock/Low stock ≤10/Out of stock), search + stock filter (all/low/out) + category filter, product table with inline stock editing (click Edit stock → input → Save/Cancel), status badges (In stock/Low/Out).
+  * shipping-manager.tsx: courier card list (TCS/Leopards/etc.) with emoji-free Truck icon, tracking URL pattern with {{tracking}} placeholder, flat rate + free threshold display, inline toggle, Add Courier dialog (name, slug, code, trackingUrl, rateFlat, rateFreeThreshold, estimatedDays, sortOrder, isActive).
+  * users-manager.tsx: demo-mode panel explaining admin users are stored in Supabase Auth (with role explanation: Owner/Editor + invite by email + remove access); live-mode shows signed-in user + "Seed admin" button calling POST /api/admin-setup.
+  * discount-manager.tsx: discount card grid (code in mono badge, type icon Percent/DollarSign, description, value/min/max/usage/expiry info, Active/Expired/Inactive badge, inline toggle), Add Discount dialog (code auto-uppercase, type percent/flat, value, minOrder, maxDiscount, usageLimit, perCustomerLimit, startsAt, endsAt, description, isActive).
+  * reviews-manager.tsx: status filter pills (All/Pending/Approved/Rejected with counts), search, review cards (avatar initial, name, star rating, status badge, date, product name, title, body, optional customer photo, optional store reply), action buttons (Approve/Reject/Reply/Delete), Reply dialog with the review quoted + textarea.
+- Wired all 5 new sections into AdminSection type, admin-app.tsx routing, sidebar NAV_ITEMS (Boxes/Truck/Users/Ticket/Star icons), topbar TITLES.
+- Fixed currency display in new managers: formatCurrency calls in discount/shipping/inventory managers now pass 'Rs. ' explicitly (was defaulting to '$').
+- Renamed src/middleware.ts → src/proxy.ts + renamed function export middleware→proxy + fixed config export (was `export const matcher = { matcher: [...] }` → `export const config = { matcher: [...] }`) per Next.js 16 proxy convention. Fixed the build error "The Proxy file must export a function named `proxy`".
+- Agent Browser end-to-end verification:
+  1. Admin loads with all 14 sidebar sections: Dashboard/Shops/Products/Orders/Inventory/Shipping/Users/Discounts/Reviews/Hero Banners/Payments/Pages/Social Links/Settings. Zero errors.
+  2. Inventory: stat cards (Total products, In stock, Low stock ≤10, Out of stock) + product table with stock + Edit stock buttons.
+  3. Shipping: 5 couriers (TCS, Leopards, CallCourier, Trax, Pakistan Post) with rates, tracking URL, toggle, edit/delete.
+  4. Discounts: 5 coupons (WELCOME10, EID15, FLAT200, FREESHIP, BULK500) with Active/Inactive badges + Rs. pricing.
+  5. Reviews: status pills (All 9 / Pending 2 / Approved 6 / Rejected 1) + review cards with stars, customer names, product names, bodies, action buttons.
+  6. Brand icon: verified SVG (lucide-store) replaces "AB" letters.
+  7. Checkout fix: added item to cart, opened checkout, Place Order button (Rs. 1,099) visible and reachable. Scroll area canScroll=true.
+- bun run lint → clean. Dev log → zero errors.
+
+Stage Summary:
+- Checkout fixed: Place Order button always reachable (plain overflow-y-auto + shrink-0 header/footer).
+- Icons not letters: admin sidebar brand is now a Store SVG icon; shop letter fallbacks replaced with StoreIcon.
+- 5 new admin sections complete: Inventory (stock + low-stock alerts + inline edit), Shipping (5 couriers seeded, tracking URL pattern, rates), Users (Supabase Auth-aware, demo mode + live mode), Discounts (5 coupons seeded, percent/flat, min/max/usage/expiry), Reviews (9 reviews seeded, approve/reject/reply/delete + status filter).
+- Admin now has 14 sections total (was 9). Database: 1 shop, 7 categories, 24 products, 3 hero slides, 19 settings, 6 payment gateways, 11 social links, 8 custom pages, 5 couriers, 5 discounts, 9 reviews.
+- Renamed middleware.ts→proxy.ts for Next.js 16 proxy convention.
+- Next: still awaiting user's Supabase credentials to activate Phase 2 auth + migrate to Postgres.
+

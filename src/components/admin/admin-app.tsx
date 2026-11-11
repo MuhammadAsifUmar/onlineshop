@@ -13,12 +13,22 @@ import { SettingsManager } from './settings-manager'
 import { PaymentManager } from './payment-manager'
 import { SocialLinksManager } from './social-links-manager'
 import { CustomPagesManager } from './custom-pages-manager'
+import { InventoryManager } from './inventory-manager'
+import { ShippingManager } from './shipping-manager'
+import { UsersManager } from './users-manager'
+import { DiscountManager } from './discount-manager'
+import { ReviewsManager } from './reviews-manager'
 
 export type AdminSection =
   | 'dashboard'
   | 'shops'
   | 'products'
   | 'orders'
+  | 'inventory'
+  | 'shipping'
+  | 'users'
+  | 'discounts'
+  | 'reviews'
   | 'hero'
   | 'payments'
   | 'pages'
@@ -60,6 +70,11 @@ export function AdminApp() {
           {section === 'shops' && <ShopsManager />}
           {section === 'products' && <ProductsManager />}
           {section === 'orders' && <OrdersManager />}
+          {section === 'inventory' && <InventoryManager />}
+          {section === 'shipping' && <ShippingManager />}
+          {section === 'users' && <UsersManager />}
+          {section === 'discounts' && <DiscountManager />}
+          {section === 'reviews' && <ReviewsManager />}
           {section === 'hero' && <HeroManager />}
           {section === 'payments' && <PaymentManager />}
           {section === 'pages' && <CustomPagesManager />}

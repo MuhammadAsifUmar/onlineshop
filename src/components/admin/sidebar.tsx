@@ -11,6 +11,11 @@ import {
   Share2,
   Settings as SettingsIcon,
   ExternalLink,
+  Boxes,
+  Truck,
+  Users,
+  Ticket,
+  Star,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AdminSection } from './admin-app'
@@ -26,6 +31,11 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'shops', label: 'Shops', icon: Store },
   { id: 'products', label: 'Products', icon: Package },
   { id: 'orders', label: 'Orders', icon: ShoppingCart },
+  { id: 'inventory', label: 'Inventory', icon: Boxes },
+  { id: 'shipping', label: 'Shipping', icon: Truck },
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'discounts', label: 'Discounts', icon: Ticket },
+  { id: 'reviews', label: 'Reviews', icon: Star },
   { id: 'hero', label: 'Hero Banners', icon: ImagePlus },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'pages', label: 'Pages', icon: FileText },
@@ -48,8 +58,8 @@ export function Sidebar({
     <aside className="w-60 h-screen sticky top-0 bg-sidebar text-sidebar-foreground border-r flex flex-col">
       {/* Brand */}
       <div className="h-16 flex items-center gap-2.5 px-5 border-b shrink-0">
-        <div className="size-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-base shadow-sm">
-          AB
+        <div className="size-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
+          <Store className="size-5" />
         </div>
         <div className="min-w-0">
           <div className="font-semibold leading-tight truncate">Asif's Brothers</div>

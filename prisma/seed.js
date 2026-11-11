@@ -12,6 +12,9 @@ async function main() {
   console.log('Seeding database for Asif\'s Brothers Store...')
 
   // Clear existing data
+  await db.review.deleteMany()
+  await db.discount.deleteMany()
+  await db.shippingCourier.deleteMany()
   await db.order.deleteMany()
   await db.customPage.deleteMany()
   await db.socialLink.deleteMany()
@@ -326,8 +329,48 @@ async function main() {
     await db.customPage.create({ data: p })
   }
 
+  // -------- SHIPPING COURIERS (admin-managed) --------
+  const couriers = [
+    { name: 'TCS', slug: 'tcs', code: 'TCS', trackingUrl: 'https://www.tcsexpress.com/Tracking?{{tracking}}', rateFlat: 200, rateFreeThreshold: 4000, estimatedDays: '1-3 days', isActive: true, sortOrder: 1 },
+    { name: 'Leopards Courier', slug: 'leopards', code: 'LEO', trackingUrl: 'https://www.leopardscourierspk.com/track/?cn={{tracking}}', rateFlat: 180, rateFreeThreshold: 4000, estimatedDays: '2-4 days', isActive: true, sortOrder: 2 },
+    { name: 'CallCourier', slug: 'callcourier', code: 'CC', trackingUrl: 'https://callcourier.com.pk/Tacking/?id={{tracking}}', rateFlat: 200, rateFreeThreshold: 4000, estimatedDays: '2-4 days', isActive: true, sortOrder: 3 },
+    { name: 'Trax Online', slug: 'trax', code: 'TRX', trackingUrl: 'https://sonic.pk/t/{{tracking}}', rateFlat: 220, rateFreeThreshold: 4000, estimatedDays: '2-5 days', isActive: true, sortOrder: 4 },
+    { name: 'Pakistan Post', slug: 'pakistan-post', code: 'PP', trackingUrl: 'https://ep.gov.pk/track/{{tracking}}', rateFlat: 150, rateFreeThreshold: 4000, estimatedDays: '3-7 days', isActive: false, sortOrder: 5 },
+  ]
+  for (const c of couriers) {
+    await db.shippingCourier.create({ data: c })
+  }
+
+  // -------- DISCOUNTS / COUPONS (admin-managed) --------
+  const discounts = [
+    { code: 'WELCOME10', description: '10% off your first order', type: 'percent', value: 10, minOrder: 1000, maxDiscount: 500, isActive: true },
+    { code: 'EID15', description: 'Eid special — 15% off (no cap)', type: 'percent', value: 15, minOrder: 2000, isActive: true },
+    { code: 'FLAT200', description: 'Rs. 200 off orders above Rs. 3,000', type: 'flat', value: 200, minOrder: 3000, isActive: true },
+    { code: 'FREESHIP', description: 'Free shipping on any order', type: 'flat', value: 200, minOrder: 0, isActive: false },
+    { code: 'BULK500', description: 'Rs. 500 off bulk orders above Rs. 10,000', type: 'flat', value: 500, minOrder: 10000, isActive: true },
+  ]
+  for (const d of discounts) {
+    await db.discount.create({ data: d })
+  }
+
+  // -------- REVIEWS (sample, mixed pending/approved/rejected) --------
+  const reviews = [
+    { productId: 'sample-sidr-honey', productName: 'Pure Sidr Honey 250g', customerName: 'Imran Khan', customerEmail: 'imran@example.com', rating: 5, title: 'Best honey I have tasted', body: 'Truly pure — the aroma and taste are amazing. Will order again!', status: 'approved' },
+    { productId: 'sample-sidr-honey', productName: 'Pure Sidr Honey 250g', customerName: 'Fatima A.', customerEmail: 'fatima@example.com', rating: 5, title: 'Lab tested, real deal', body: 'Got it tested at a local lab — 100% pure. Highly recommend.', status: 'approved' },
+    { productId: 'sample-bilona-ghee', productName: 'Cow Desi Ghee (Bilona) 300g', customerName: 'Ayesha M.', customerEmail: 'ayesha@example.com', rating: 5, title: 'Tastes like grandmother\'s ghee', body: 'Aromatic and pure. Reminds me of village ghee. Worth the price.', status: 'approved' },
+    { productId: 'sample-bilona-ghee', productName: 'Cow Desi Ghee (Bilona) 300g', customerName: 'Sajid R.', customerEmail: 'sajid@example.com', rating: 4, title: 'Good but pricey', body: 'Quality is excellent but a bit expensive for daily use.', status: 'pending' },
+    { productId: 'sample-chappal', productName: 'Classic Charsadda Chappal — Brown', customerName: 'Bilal K.', customerEmail: 'bilal@example.com', rating: 5, title: 'Comfortable and durable', body: 'Wore it for 3 months now — still going strong. Stitching is solid.', status: 'approved', imageUrl: '' },
+    { productId: 'sample-chappal', productName: 'Classic Charsadda Chappal — Brown', customerName: 'Anonymous', customerEmail: '', rating: 2, title: 'Size runs small', body: 'Ordered my usual size but it was tight. Quality is good though.', status: 'pending' },
+    { productId: 'sample-shilajit', productName: 'Pure Shilajit (Gold Grade) 20g', customerName: 'Dr. Hassan', customerEmail: 'hassan@example.com', rating: 5, title: 'Genuine product', body: 'Lab-tested for heavy metals as advertised. Good quality shilajit.', status: 'approved' },
+    { productId: 'sample-walnuts', productName: 'Kashmiri Walnuts (Akhrot) 500g', customerName: 'Zainab F.', customerEmail: 'zainab@example.com', rating: 4, title: 'Fresh and buttery', body: 'Good quality walnuts. Some broken pieces but mostly whole.', status: 'approved' },
+    { productId: 'sample-walnuts', productName: 'Kashmiri Walnuts (Akhrot) 500g', customerName: 'Tariq M.', customerEmail: 'tariq@example.com', rating: 1, title: 'Stale batch', body: 'Tasted old and rancid. Disappointed.', status: 'rejected' },
+  ]
+  for (const r of reviews) {
+    await db.review.create({ data: r })
+  }
+
   console.log('Seed complete.')
-  console.log(`Shop: 1, Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6, SocialLinks: ${socialLinks.length}, CustomPages: ${customPages.length}`)
+  console.log(`Shop: 1, Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6, SocialLinks: ${socialLinks.length}, CustomPages: ${customPages.length}, Couriers: ${couriers.length}, Discounts: ${discounts.length}, Reviews: ${reviews.length}`)
 }
 
 main()

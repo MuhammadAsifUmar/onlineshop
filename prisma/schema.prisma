@@ -163,3 +163,61 @@ model CustomPage {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 }
+
+// Shipping couriers managed by admin — used for order tracking + rate display.
+model ShippingCourier {
+  id           String  @id @default(cuid())
+  name         String   // TCS, Leopards, CallCourier, Trax
+  slug         String  @unique
+  code         String?  // short code used in tracking URLs
+  trackingUrl  String   @default("") // base URL with {{tracking}} placeholder, e.g. https://www.tcs.com.pk/tracking/{{tracking}}
+  rateFlat     Float   @default(200) // flat rate in PKR
+  rateFreeThreshold Float @default(4000) // free shipping above this subtotal
+  estimatedDays String  @default("2-4 days")
+  isActive     Boolean @default(true)
+  sortOrder    Int     @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// Discount / coupon codes managed by admin — applied at checkout.
+model Discount {
+  id          String   @id @default(cuid())
+  code        String   @unique // e.g. EID10, WELCOME200
+  description String   @default("")
+  type        String   @default("percent") // percent | flat
+  value       Float    @default(0) // 10 means 10% off, or Rs. 200 off (flat)
+  minOrder    Float    @default(0) // minimum subtotal to apply
+  maxDiscount Float?  // cap for percent type (null = no cap)
+  usageLimit  Int?     // max total uses (null = unlimited)
+  usedCount   Int      @default(0)
+  perCustomerLimit Int @default(1)
+  startsAt   DateTime?
+  endsAt     DateTime?
+  isActive   Boolean  @default(true)
+  appliesTo  String   @default("all") // all | shop | category | product
+  shopId     String?
+  category   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Product reviews — submitted by customers, moderated by admin.
+model Review {
+  id          String   @id @default(cuid())
+  productId   String
+  productName String
+  customerName String
+  customerEmail String
+  rating      Int      // 1-5
+  title       String   @default("")
+  body        String   @default("")
+  imageUrl    String?  // optional customer photo
+  status      String   @default("pending") // pending | approved | rejected
+  adminReply  String?  // admin response shown publicly
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([productId])
+  @@index([status])
+}

@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage } from '@/lib/types'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review } from '@/lib/types'
 
 export const qk = {
   shops: ['shops'] as const,
@@ -20,6 +20,11 @@ export const qk = {
   activeSocial: ['social-links', 'active'] as const,
   pages: ['custom-pages'] as const,
   publishedPages: ['custom-pages', 'published'] as const,
+  couriers: ['couriers'] as const,
+  activeCouriers: ['couriers', 'active'] as const,
+  discounts: ['discounts'] as const,
+  activeDiscounts: ['discounts', 'active'] as const,
+  reviews: (params?: Record<string, any>) => ['reviews', params] as const,
 }
 
 // ---------- SHOPS ----------
@@ -315,6 +320,106 @@ export function useDeleteCustomPage() {
       qc.invalidateQueries({ queryKey: qk.pages })
       qc.invalidateQueries({ queryKey: qk.publishedPages })
     },
+  })
+}
+
+// ---------- COURIERS ----------
+export function useCouriers(activeOnly = false) {
+  return useQuery<ShippingCourier[]>({
+    queryKey: activeOnly ? qk.activeCouriers : qk.couriers,
+    queryFn: () => apiFetch(`/api/couriers${activeOnly ? '?active=true' : ''}`),
+  })
+}
+
+export function useSaveCourier() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<ShippingCourier> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/couriers/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/couriers', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.couriers })
+      qc.invalidateQueries({ queryKey: qk.activeCouriers })
+    },
+  })
+}
+
+export function useDeleteCourier() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/couriers/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.couriers })
+      qc.invalidateQueries({ queryKey: qk.activeCouriers })
+    },
+  })
+}
+
+// ---------- DISCOUNTS ----------
+export function useDiscounts(activeOnly = false) {
+  return useQuery<Discount[]>({
+    queryKey: activeOnly ? qk.activeDiscounts : qk.discounts,
+    queryFn: () => apiFetch(`/api/discounts${activeOnly ? '?active=true' : ''}`),
+  })
+}
+
+export function useSaveDiscount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<Discount> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/discounts/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/discounts', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.discounts })
+      qc.invalidateQueries({ queryKey: qk.activeDiscounts })
+    },
+  })
+}
+
+export function useDeleteDiscount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/discounts/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.discounts })
+      qc.invalidateQueries({ queryKey: qk.activeDiscounts })
+    },
+  })
+}
+
+// ---------- REVIEWS ----------
+export function useReviews(params?: Record<string, any>) {
+  return useQuery<Review[]>({
+    queryKey: qk.reviews(params),
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
+        })
+      }
+      const q = qs.toString()
+      return apiFetch(`/api/reviews${q ? `?${q}` : ''}`)
+    },
+  })
+}
+
+export function useSaveReview() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<Review> & { id?: string }) =>
+      apiFetch(`/api/reviews/${data.id}`, { method: 'PUT', body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reviews'] }),
+  })
+}
+
+export function useDeleteReview() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/reviews/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['reviews'] }),
   })
 }
 

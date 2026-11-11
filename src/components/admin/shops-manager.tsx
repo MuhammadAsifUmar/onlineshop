@@ -180,7 +180,7 @@ export function ShopsManager() {
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <div
-                        className="size-10 rounded-md overflow-hidden border shrink-0 flex items-center justify-center text-white font-semibold"
+                        className="size-10 rounded-md overflow-hidden border shrink-0 flex items-center justify-center text-white"
                         style={{ background: shop.color || 'var(--primary)' }}
                       >
                         {shop.logo ? (
@@ -191,7 +191,7 @@ export function ShopsManager() {
                             loading="lazy"
                           />
                         ) : (
-                          shop.name.charAt(0).toUpperCase()
+                          <StoreIcon className="size-5" />
                         )}
                       </div>
                       <div className="min-w-0">

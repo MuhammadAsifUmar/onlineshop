@@ -22,7 +22,7 @@ const isConfigured =
   SUPABASE_URL !== 'https://your-project.supabase.co' &&
   !SUPABASE_ANON_KEY.startsWith('your-')
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   // If Supabase isn't configured yet, skip all auth (demo mode).
   if (!isConfigured) return NextResponse.next()
 
@@ -70,7 +70,7 @@ export async function middleware(request: NextRequest) {
   return response
 }
 
-export const matcher = {
+export const config = {
   // Run on the home route (storefront + admin share it) and /login.
   // Skip _next/static, _next/image, favicon, and image/file assets.
   matcher: ['/', '/login', '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],

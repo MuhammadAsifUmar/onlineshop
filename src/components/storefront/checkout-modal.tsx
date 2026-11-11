@@ -15,7 +15,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { useCart } from '@/lib/cart-store'
 import { useCreateOrder } from '@/lib/queries'
 import { formatCurrency } from '@/lib/api'
@@ -184,7 +183,7 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex max-h-[88vh] flex-col">
-            <DialogHeader className="border-b p-6 pb-4">
+            <DialogHeader className="border-b p-6 pb-4 shrink-0">
               <DialogTitle className="flex items-center gap-2">
                 <ShoppingBag className="size-5 text-primary" />
                 Checkout
@@ -194,7 +193,7 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
               </DialogDescription>
             </DialogHeader>
 
-            <ScrollArea className="flex-1">
+            <div className="flex-1 overflow-y-auto">
               <div className="grid gap-5 p-6 md:grid-cols-2">
                 <Field
                   label="Full name"
@@ -346,9 +345,9 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
                   </div>
                 </div>
               </div>
-            </ScrollArea>
+            </div>
 
-            <div className="border-t p-4">
+            <div className="border-t p-4 shrink-0 bg-background">
               <Button
                 type="submit"
                 size="lg"

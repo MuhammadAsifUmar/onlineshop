@@ -107,6 +107,55 @@ export type CustomPage = {
   createdAt: string
 }
 
+export type ShippingCourier = {
+  id: string
+  name: string
+  slug: string
+  code: string | null
+  trackingUrl: string
+  rateFlat: number
+  rateFreeThreshold: number
+  estimatedDays: string
+  isActive: boolean
+  sortOrder: number
+  createdAt: string
+}
+
+export type Discount = {
+  id: string
+  code: string
+  description: string
+  type: 'percent' | 'flat'
+  value: number
+  minOrder: number
+  maxDiscount: number | null
+  usageLimit: number | null
+  usedCount: number
+  perCustomerLimit: number
+  startsAt: string | null
+  endsAt: string | null
+  isActive: boolean
+  appliesTo: 'all' | 'shop' | 'category' | 'product'
+  shopId: string | null
+  category: string | null
+  createdAt: string
+}
+
+export type Review = {
+  id: string
+  productId: string
+  productName: string
+  customerName: string
+  customerEmail: string
+  rating: number
+  title: string
+  body: string
+  imageUrl: string | null
+  status: 'pending' | 'approved' | 'rejected'
+  adminReply: string | null
+  createdAt: string
+}
+
 export type SettingsMap = Record<string, string>
 
 export type OrderItem = {
