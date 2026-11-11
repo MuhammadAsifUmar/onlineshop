@@ -7,6 +7,8 @@ import {
   ShoppingCart,
   ImagePlus,
   CreditCard,
+  FileText,
+  Share2,
   Settings as SettingsIcon,
   ExternalLink,
 } from 'lucide-react'
@@ -26,6 +28,8 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'orders', label: 'Orders', icon: ShoppingCart },
   { id: 'hero', label: 'Hero Banners', icon: ImagePlus },
   { id: 'payments', label: 'Payments', icon: CreditCard },
+  { id: 'pages', label: 'Pages', icon: FileText },
+  { id: 'social', label: 'Social Links', icon: Share2 },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ]
 

@@ -231,3 +231,55 @@ Stage Summary:
 - DB state: 1 shop, 7 categories, 24 products, 3 hero slides, 19 settings, 6 payment gateways (1 active: COD).
 - Next: Phase 2 (Supabase Postgres migration + Supabase Auth for admin login) — user creating Supabase project in parallel.
 
+
+---
+Task ID: 6
+Agent: main
+Task: Fix admin white page (Suspense fallback), add admin-managed Social Links (all platforms) + Custom Pages (admin-created page buttons in nav), wire into storefront
+
+Work Log:
+- Diagnosed admin "white page" issue: page.tsx used <Suspense fallback={null}> so during the brief moment useSearchParams resolved (Next.js 16 requires Suspense around useSearchParams), the page showed NOTHING. Fixed by creating src/components/loading-fallbacks.tsx with StorefrontLoadingFallback + AdminLoadingFallback (brand-colored skeletons that match each surface's layout to avoid layout shift), and a SmartLoadingFallback in app-router.tsx that synchronously reads window.location.search to pick the correct skeleton (admin vs storefront) BEFORE useSearchParams resolves.
+- Added SocialLink + CustomPage models to prisma/schema.prisma. SocialLink: platform (unique), displayName, url, icon, isActive, sortOrder. CustomPage: title, slug (unique), content (HTML), excerpt, icon, showInNav, showInFooter, footerSection (company/customer/about), sortOrder, seoTitle, seoDescription, status (draft/published).
+- Ran db:push + regenerated Prisma client.
+- Rewrote prisma/seed.js to seed: 11 social links (WhatsApp active, Facebook active, Instagram active, YouTube active, TikTok active, X/Twitter active, Email active, LinkedIn/Pinterest/Snapchat/Telegram inactive) + 8 custom pages (About Us, Contact Us, Track Order in nav + footer; Shipping & Delivery, Return & Refund, Privacy, Terms, Lifetime Guarantee in footer customer section). Each page has full HTML content (Charsadda story, contact details, shipping rates Rs. 200 / free above Rs. 4,000, return policy, privacy, terms, quality guarantee).
+- Ran node prisma/seed.js → 11 SocialLinks + 8 CustomPages seeded.
+- Added SocialLink + CustomPage types to src/lib/types.ts.
+- Created /api/social-links (GET ?active=true, POST) and /api/social-links/[id] (PUT, DELETE).
+- Created /api/custom-pages (GET ?published=true, POST) and /api/custom-pages/[id] (PUT, DELETE). Slug auto-normalized (lowercase, hyphenated, trimmed).
+- Created /pages/[slug]/page.tsx — server component rendering published CustomPages with: announcement bar (matching storefront), minimal header with store logo + "Back to store" link, page icon + title + excerpt + HTML content (styled via Tailwind arbitrary variant selectors on h2/h3/p/ul/ol/strong/a), minimal footer with copyright + email. generateMetadata uses seoTitle/seoDescription for SEO. notFound() if page missing or draft.
+- Added query hooks: useSocialLinks, useSaveSocialLink, useDeleteSocialLink, useCustomPages, useSaveCustomPage, useDeleteCustomPage.
+- Created src/components/admin/social-links-manager.tsx — admin UI:
+  * Intro card ("Manage your social media links") + Add Link button
+  * Gateway-style list: emoji icon, displayName + platform code badge + Shown/Hidden badge, URL link (with ExternalLink icon, opens new tab), inline toggle Switch per row, edit/delete
+  * Create/Edit Dialog: platform dropdown (12 options: WhatsApp/Facebook/Instagram/YouTube/TikTok/X/LinkedIn/Pinterest/Snapchat/Telegram/Email/Custom) with per-platform default emoji + URL placeholder, display name, URL, custom icon override, sort order, Active toggle
+  * When creating, auto-skips platforms already in use and pre-fills display name + placeholder
+  * URL required to enable; validation prevents empty URLs from being active
+- Created src/components/admin/custom-pages-manager.tsx — admin UI:
+  * Intro card explaining nav vs footer behavior + New Page button
+  * Page list: icon emoji, title, /pages/slug code, Published/Draft badge, Nav badge, Footer · section badge, inline publish/unpublish toggle, view link (opens /pages/slug in new tab), edit, delete
+  * Create/Edit Dialog: title (auto-derives slug on create), slug (with /pages/ prefix shown), icon emoji, sort order, excerpt, HTML content editor with toolbar (H2/H3/paragraph/bulleted list/numbered list/bold/italic/link buttons that insert snippets) + Preview/Edit toggle to see rendered HTML live, visibility grid (Show in header nav + Show in footer + Footer section dropdown), SEO title, SEO description, Status (Published/Draft)
+- Wired 'pages' and 'social' into AdminSection type, admin-app routing, sidebar NAV_ITEMS (FileText + Share2 icons), topbar TITLES.
+- Updated src/components/storefront/header.tsx: fetches useCustomPages(true), filters navPages = showInNav, renders them as ghost Button links (with emoji icon) in the desktop nav after the Shops dropdown, AND as link rows in the mobile Sheet menu under a "Pages" section.
+- Rewrote src/components/storefront/footer.tsx to be fully dynamic: fetches useSocialLinks(true) + useCustomPages(true). Brand column shows storeName + tagline + about + dynamic social icon grid (all active platforms, hover lift to primary color). Shops column (unchanged). Customer Service column lists customer-section footer pages dynamically. Contact column (email/phone/address from settings). Company links row (company + about sections). Copyright + Admin Panel link + "Crafted in Charsadda, KPK".
+- Restarted dev server (pkill old + setsid new) so the new Prisma client (with SocialLink + CustomPage) was loaded into memory.
+- Agent Browser end-to-end verification:
+  1. Admin loads with NO white page (loading skeleton shows briefly, then full admin renders). All 9 nav items present (Dashboard/Shops/Products/Orders/Hero Banners/Payments/Pages/Social Links/Settings). Zero console errors.
+  2. Social Links manager: all 11 platforms rendered (WhatsApp, Facebook, Instagram, YouTube, TikTok, X/Twitter, Email = Shown; LinkedIn/Pinterest/Snapchat/Telegram = Hidden). Each row has emoji icon, platform code, status badge, URL link, toggle switch, edit/delete.
+  3. Custom Pages manager: all 8 seeded pages rendered with Published/Draft + Nav + Footer · section badges, publish toggle, view link, edit, delete.
+  4. Created new "Recipes & Tips" page via admin dialog (title, slug auto-derived to recipes-tips, 🍳 emoji, excerpt, HTML content with 5 honey recipes, Show in header nav ON, Show in footer ON, Footer section Company, Status Published) → "Page created" toast.
+  5. Navigated to storefront: header nav now shows "About Us", "Contact Us", "Track Order", "Recipes & Tips" as buttons (dynamically added, no code change). Mobile menu shows them under a "Pages" section.
+  6. Footer shows 7 dynamic social icons (WhatsApp/Facebook/Instagram/YouTube/TikTok/X/Email), Customer Service section lists Shipping/Returns/Privacy/Terms/Lifetime Guarantee dynamically, Company section lists 🏪 About Us, 📞 Contact Us, 🍳 Recipes & Tips.
+  7. Visited /pages/recipes-tips → page rendered with SEO title "Recipes & Tips — Asif's Brothers Store", 🍳 emoji, H1 title, excerpt, full HTML content (5 recipes), footer with email. Fully admin-created, no developer.
+  8. Deleted test Recipes page via node script (clean demo state).
+  9. bun run lint → clean, no errors, no warnings.
+  10. Dev log: zero runtime errors during the entire session.
+
+Stage Summary:
+- White page bug FIXED: SmartLoadingFallback picks admin vs storefront skeleton synchronously from window.location.search, so users never see a blank page during Suspense.
+- Social Links system COMPLETE: 11 platforms seeded (7 active), admin can add/edit/delete/toggle/reorder any platform, storefront footer renders dynamic social icon grid. No developer needed for any social link change.
+- Custom Pages system COMPLETE: 8 seeded pages (About Us, Contact Us, Track Order, Shipping, Returns, Privacy, Terms, Lifetime Guarantee), admin can create new pages with HTML content + toolbar + live preview, pages auto-appear as header nav buttons AND footer links based on admin toggle. New /pages/[slug] route renders them with SEO metadata. No developer needed for any page.
+- Admin nav now has 9 sections: Dashboard, Shops, Products, Orders, Hero Banners, Payments, Pages, Social Links, Settings.
+- Storefront header nav is now dynamic (Home + Shops dropdown + admin-created page buttons), footer is now fully dynamic (social icons + customer service pages + company pages).
+- DB state: 1 shop, 7 categories, 24 products, 3 hero slides, 19 settings, 6 payment gateways (1 active: COD), 11 social links (7 active), 8 custom pages (8 published, 3 in nav, 8 in footer).
+- Next: Phase 2 (Supabase Postgres + Supabase Auth) — awaiting user's Supabase credentials.
+

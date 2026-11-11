@@ -23,6 +23,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { LocaleSwitcher } from '@/components/locale-switcher'
 import { useT } from '@/lib/i18n'
+import { useCustomPages } from '@/lib/queries'
 import type { Shop, SettingsMap } from '@/lib/types'
 
 type Props = {
@@ -50,10 +51,12 @@ export function Header({
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { t } = useT()
+  const { data: customPages } = useCustomPages(true)
   const storeName = settings?.storeName || "Asif's Brothers Store"
   const announcementActive = settings?.announcementActive === 'true'
   const announcement = settings?.announcement
   const activeShops = (shops ?? []).filter((s) => s.isActive)
+  const navPages = (customPages ?? []).filter((p) => p.showInNav).sort((a,b) => a.sortOrder - b.sortOrder)
 
   const goShop = (slug: string) => {
     onNavigateShop(slug)
@@ -136,6 +139,25 @@ export function Header({
                     )}
                   </div>
                 )}
+                <div className="my-2 h-px bg-border" />
+                <div className="px-3 pb-1 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  Pages
+                </div>
+                <div className="flex flex-col">
+                  {navPages.length === 0 && (
+                    <p className="px-3 py-2 text-xs text-muted-foreground">No pages yet.</p>
+                  )}
+                  {navPages.map((p) => (
+                    <a
+                      key={p.id}
+                      href={`/pages/${p.slug}`}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium hover:bg-accent"
+                    >
+                      {p.icon && <span aria-hidden>{p.icon}</span>}
+                      {p.title}
+                    </a>
+                  ))}
+                </div>
                 <div className="my-2 h-px bg-border" />
                 <button
                   type="button"
@@ -228,6 +250,14 @@ export function Header({
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+            {navPages.map((p) => (
+              <Button key={p.id} variant="ghost" size="sm" asChild>
+                <a href={`/pages/${p.slug}`} className="gap-1.5">
+                  {p.icon && <span className="text-base" aria-hidden>{p.icon}</span>}
+                  {p.title}
+                </a>
+              </Button>
+            ))}
           </nav>
 
           {/* Search (desktop) */}

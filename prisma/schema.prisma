@@ -127,3 +127,39 @@ model PaymentGateway {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
+
+// Social media links managed by admin — appear in the storefront footer.
+// Admin picks a platform (whatsapp, facebook, instagram, youtube, tiktok, twitter/x,
+// linkedin, pinterest, snapchat, telegram, email, etc.) and provides the URL.
+model SocialLink {
+  id          String  @id @default(cuid())
+  platform    String  @unique // whatsapp | facebook | instagram | youtube | tiktok | x | linkedin | pinterest | snapchat | telegram | email | custom
+  displayName String
+  url         String
+  icon        String?  // emoji or icon name (falls back to platform default)
+  isActive    Boolean @default(true)
+  sortOrder   Int     @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Custom pages created by admin — appear as nav buttons in the storefront header.
+// Admin sets title, slug, and content (rich text / HTML). Renders at /pages/[slug].
+// Also used for policy pages (About, Contact, Shipping, Returns, Privacy, Terms).
+model CustomPage {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  content       String   @default("") // rich text / HTML body
+  excerpt       String   @default("") // short description for cards / SEO
+  icon          String?  // emoji shown in nav button
+  showInNav     Boolean  @default(true) // appears as a header button
+  showInFooter  Boolean  @default(true) // appears in footer "Company" or "Customer Service"
+  footerSection String   @default("company") // company | customer | about
+  sortOrder     Int      @default(0)
+  seoTitle      String?
+  seoDescription String?
+  status        String   @default("published") // draft | published
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}

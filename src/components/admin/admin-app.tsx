@@ -11,6 +11,8 @@ import { OrdersManager } from './orders-manager'
 import { HeroManager } from './hero-manager'
 import { SettingsManager } from './settings-manager'
 import { PaymentManager } from './payment-manager'
+import { SocialLinksManager } from './social-links-manager'
+import { CustomPagesManager } from './custom-pages-manager'
 
 export type AdminSection =
   | 'dashboard'
@@ -19,6 +21,8 @@ export type AdminSection =
   | 'orders'
   | 'hero'
   | 'payments'
+  | 'pages'
+  | 'social'
   | 'settings'
 
 /**
@@ -58,6 +62,8 @@ export function AdminApp() {
           {section === 'orders' && <OrdersManager />}
           {section === 'hero' && <HeroManager />}
           {section === 'payments' && <PaymentManager />}
+          {section === 'pages' && <CustomPagesManager />}
+          {section === 'social' && <SocialLinksManager />}
           {section === 'settings' && <SettingsManager />}
         </main>
       </div>

@@ -1,7 +1,8 @@
 'use client'
 
-import { Mail, Phone, MapPin, Twitter, Instagram, Facebook, Store } from 'lucide-react'
+import { Mail, Phone, MapPin, Store } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
+import { useSocialLinks, useCustomPages } from '@/lib/queries'
 
 type Props = {
   settings: SettingsMap | undefined
@@ -16,17 +17,29 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
   const email = settings?.footerEmail
   const phone = settings?.footerPhone
   const address = settings?.footerAddress
-  const twitter = settings?.socialTwitter
-  const instagram = settings?.socialInstagram
-  const facebook = settings?.socialFacebook
   const year = new Date().getFullYear()
   const activeShops = (shops ?? []).filter((s) => s.isActive)
+
+  // Dynamic social links + footer pages from the DB (admin-managed)
+  const { data: socialLinks } = useSocialLinks(true)
+  const { data: customPages } = useCustomPages(true)
+
+  const activeSocial = (socialLinks ?? []).filter((s) => s.url).sort((a, b) => a.sortOrder - b.sortOrder)
+  const companyPages = (customPages ?? [])
+    .filter((p) => p.showInFooter && p.footerSection === 'company')
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+  const customerPages = (customPages ?? [])
+    .filter((p) => p.showInFooter && p.footerSection === 'customer')
+    .sort((a, b) => a.sortOrder - b.sortOrder)
+  const aboutPages = (customPages ?? [])
+    .filter((p) => p.showInFooter && p.footerSection === 'about')
+    .sort((a, b) => a.sortOrder - b.sortOrder)
 
   return (
     <footer className="mt-auto border-t bg-secondary/40">
       <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
         <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {/* Brand + about */}
+          {/* Brand + about + social icons */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
@@ -36,43 +49,25 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
             </div>
             <p className="text-sm font-medium text-foreground">{tagline}</p>
             {about && (
-              <p className="text-sm leading-relaxed text-muted-foreground">{about}</p>
+              <p className="text-sm leading-relaxed text-muted-foreground line-clamp-4">{about}</p>
             )}
-            <div className="flex items-center gap-2 pt-2">
-              {twitter && (
-                <a
-                  href={twitter}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${storeName} on Twitter`}
-                  className="flex size-9 items-center justify-center rounded-md border bg-background text-muted-foreground transition hover:text-foreground"
-                >
-                  <Twitter className="size-4" />
-                </a>
-              )}
-              {instagram && (
-                <a
-                  href={instagram}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${storeName} on Instagram`}
-                  className="flex size-9 items-center justify-center rounded-md border bg-background text-muted-foreground transition hover:text-foreground"
-                >
-                  <Instagram className="size-4" />
-                </a>
-              )}
-              {facebook && (
-                <a
-                  href={facebook}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${storeName} on Facebook`}
-                  className="flex size-9 items-center justify-center rounded-md border bg-background text-muted-foreground transition hover:text-foreground"
-                >
-                  <Facebook className="size-4" />
-                </a>
-              )}
-            </div>
+            {activeSocial.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                {activeSocial.map((s) => (
+                  <a
+                    key={s.id}
+                    href={s.url}
+                    target={s.url.startsWith('mailto:') ? undefined : '_blank'}
+                    rel={s.url.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
+                    aria-label={`${storeName} on ${s.displayName}`}
+                    title={s.displayName}
+                    className="flex size-9 items-center justify-center rounded-md border bg-background text-base transition hover:bg-primary hover:text-primary-foreground hover:border-primary"
+                  >
+                    <span aria-hidden>{s.icon || s.platform[0]?.toUpperCase()}</span>
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Shops */}
@@ -101,14 +96,24 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
             </ul>
           </nav>
 
-          {/* Quick links */}
-          <nav aria-label="Customer" className="flex flex-col gap-2">
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Customer</h3>
-            <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
-              <li className="transition hover:text-foreground">Shipping & Delivery</li>
-              <li className="transition hover:text-foreground">Returns Policy</li>
-              <li className="transition hover:text-foreground">Track Order</li>
-              <li className="transition hover:text-foreground">Help Center</li>
+          {/* Customer Service (dynamic from custom pages) */}
+          <nav aria-label="Customer Service" className="flex flex-col gap-2">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Customer Service</h3>
+            <ul className="flex flex-col gap-1.5 text-sm">
+              {customerPages.length > 0 ? (
+                customerPages.map((p) => (
+                  <li key={p.id}>
+                    <a
+                      href={`/pages/${p.slug}`}
+                      className="text-muted-foreground transition hover:text-foreground hover:underline"
+                    >
+                      {p.title}
+                    </a>
+                  </li>
+                ))
+              ) : (
+                <li className="text-muted-foreground">No pages yet.</li>
+              )}
             </ul>
           </nav>
 
@@ -142,7 +147,24 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center justify-between gap-2 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
+        {/* Company links row (dynamic) */}
+        {(companyPages.length > 0 || aboutPages.length > 0) && (
+          <div className="mt-8 pt-6 border-t">
+            <nav aria-label="Company" className="flex flex-wrap gap-x-5 gap-y-2">
+              {[...companyPages, ...aboutPages].map((p) => (
+                <a
+                  key={p.id}
+                  href={`/pages/${p.slug}`}
+                  className="text-sm text-muted-foreground transition hover:text-foreground hover:underline"
+                >
+                  {p.icon ? `${p.icon} ` : ''}{p.title}
+                </a>
+              ))}
+            </nav>
+          </div>
+        )}
+
+        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
           <p>
             &copy; {year} {storeName}. All rights reserved.
           </p>
@@ -154,7 +176,7 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
               Admin Panel
             </a>
             <span aria-hidden>·</span>
-            <span>Crafted with care</span>
+            <span>Crafted in Charsadda, KPK</span>
           </div>
         </div>
       </div>

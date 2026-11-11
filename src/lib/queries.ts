@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway } from '@/lib/types'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage } from '@/lib/types'
 
 export const qk = {
   shops: ['shops'] as const,
@@ -16,6 +16,10 @@ export const qk = {
   stats: ['stats'] as const,
   gateways: ['gateways'] as const,
   activeGateways: ['gateways', 'active'] as const,
+  social: ['social-links'] as const,
+  activeSocial: ['social-links', 'active'] as const,
+  pages: ['custom-pages'] as const,
+  publishedPages: ['custom-pages', 'published'] as const,
 }
 
 // ---------- SHOPS ----------
@@ -244,6 +248,72 @@ export function useDeletePaymentGateway() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.gateways })
       qc.invalidateQueries({ queryKey: qk.activeGateways })
+    },
+  })
+}
+
+// ---------- SOCIAL LINKS ----------
+export function useSocialLinks(activeOnly = false) {
+  return useQuery<SocialLink[]>({
+    queryKey: activeOnly ? qk.activeSocial : qk.social,
+    queryFn: () => apiFetch(`/api/social-links${activeOnly ? '?active=true' : ''}`),
+  })
+}
+
+export function useSaveSocialLink() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<SocialLink> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/social-links/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/social-links', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.social })
+      qc.invalidateQueries({ queryKey: qk.activeSocial })
+    },
+  })
+}
+
+export function useDeleteSocialLink() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/social-links/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.social })
+      qc.invalidateQueries({ queryKey: qk.activeSocial })
+    },
+  })
+}
+
+// ---------- CUSTOM PAGES ----------
+export function useCustomPages(publishedOnly = false) {
+  return useQuery<CustomPage[]>({
+    queryKey: publishedOnly ? qk.publishedPages : qk.pages,
+    queryFn: () => apiFetch(`/api/custom-pages${publishedOnly ? '?published=true' : ''}`),
+  })
+}
+
+export function useSaveCustomPage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<CustomPage> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/custom-pages/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/custom-pages', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.pages })
+      qc.invalidateQueries({ queryKey: qk.publishedPages })
+    },
+  })
+}
+
+export function useDeleteCustomPage() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/custom-pages/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.pages })
+      qc.invalidateQueries({ queryKey: qk.publishedPages })
     },
   })
 }

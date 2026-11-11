@@ -13,6 +13,8 @@ async function main() {
 
   // Clear existing data
   await db.order.deleteMany()
+  await db.customPage.deleteMany()
+  await db.socialLink.deleteMany()
   await db.paymentGateway.deleteMany()
   await db.product.deleteMany()
   await db.category.deleteMany()
@@ -187,8 +189,145 @@ async function main() {
     await db.paymentGateway.create({ data: g })
   }
 
+  // -------- SOCIAL LINKS (all major platforms — admin adds URLs) --------
+  const socialLinks = [
+    { platform: 'whatsapp', displayName: 'WhatsApp', url: 'https://wa.me/923000000000', sortOrder: 1, isActive: true },
+    { platform: 'facebook', displayName: 'Facebook', url: 'https://facebook.com/asifbrothers', sortOrder: 2, isActive: true },
+    { platform: 'instagram', displayName: 'Instagram', url: 'https://instagram.com/asifbrothers', sortOrder: 3, isActive: true },
+    { platform: 'youtube', displayName: 'YouTube', url: 'https://youtube.com/@asifbrothers', sortOrder: 4, isActive: true },
+    { platform: 'tiktok', displayName: 'TikTok', url: 'https://tiktok.com/@asifbrothers', sortOrder: 5, isActive: true },
+    { platform: 'x', displayName: 'X / Twitter', url: 'https://twitter.com/asifbrothers', sortOrder: 6, isActive: true },
+    { platform: 'email', displayName: 'Email', url: 'mailto:orders@asifbrothers.com', sortOrder: 7, isActive: true },
+    { platform: 'linkedin', displayName: 'LinkedIn', url: '', sortOrder: 8, isActive: false },
+    { platform: 'pinterest', displayName: 'Pinterest', url: '', sortOrder: 9, isActive: false },
+    { platform: 'snapchat', displayName: 'Snapchat', url: '', sortOrder: 10, isActive: false },
+    { platform: 'telegram', displayName: 'Telegram', url: '', sortOrder: 11, isActive: false },
+  ]
+  for (const s of socialLinks) {
+    await db.socialLink.create({ data: s })
+  }
+
+  // -------- CUSTOM PAGES (admin-created page buttons + footer policy pages) --------
+  const customPages = [
+    {
+      title: 'About Us',
+      slug: 'about',
+      icon: '🏪',
+      excerpt: 'The story of Asif\'s Brothers Store — bringing authentic KPK products to Pakistan.',
+      content: `<h2>Our Story</h2><p>Asif's Brothers Store was founded in Charsadda, Khyber Pakhtunkhwa, with a simple mission: to bring the finest authentic products of our region directly to customers across Pakistan — without the middlemen, without the adulteration, and without the markup.</p><p>From pure Charsadda honey harvested by local beekeepers, to Bilona desi ghee made the traditional way, to handcrafted Peshawari chappals stitched by master cobblers — every product we sell is sourced directly from the artisans and farmers of KPK.</p><h2>Our Promise</h2><p>• 100% authentic products, lab-tested where applicable<br/>• Direct sourcing — no middlemen<br/>• Fair prices for both customers and producers<br/>• Nationwide delivery with Cash on Delivery<br/>• Honest customer service on WhatsApp</p>`,
+      showInNav: true,
+      showInFooter: true,
+      footerSection: 'company',
+      sortOrder: 1,
+      seoTitle: 'About Asif\'s Brothers Store — Authentic KPK Products',
+      seoDescription: 'Learn about Asif\'s Brothers Store, founded in Charsadda, KPK, bringing authentic honey, ghee, chappals, dry fruits and more to Pakistan.',
+      status: 'published',
+    },
+    {
+      title: 'Contact Us',
+      slug: 'contact',
+      icon: '📞',
+      excerpt: 'Get in touch with Asif\'s Brothers Store — WhatsApp, phone, email.',
+      content: `<h2>Get in Touch</h2><p>We're here to help. Reach us on any of these channels:</p><ul><li><strong>WhatsApp:</strong> +92 300 0000000 (fastest)</li><li><strong>Phone:</strong> +92 311 0000000</li><li><strong>Email:</strong> orders@asifbrothers.com</li><li><strong>Address:</strong> Charsadda, Khyber Pakhtunkhwa, Pakistan</li></ul><h2>Business Hours</h2><p>Monday – Saturday: 9 AM – 8 PM (PKT)<br/>Sunday: Closed (orders still accepted online)</p>`,
+      showInNav: true,
+      showInFooter: true,
+      footerSection: 'company',
+      sortOrder: 2,
+      seoTitle: 'Contact Asif\'s Brothers Store',
+      seoDescription: 'Contact Asif\'s Brothers Store on WhatsApp, phone, or email. Based in Charsadda, KPK.',
+      status: 'published',
+    },
+    {
+      title: 'Track Order',
+      slug: 'track-order',
+      icon: '📦',
+      excerpt: 'Track your Asif\'s Brothers Store order status.',
+      content: `<h2>Track Your Order</h2><p>Enter your order number (e.g. MM-XXXXXX) below, or send it to us on WhatsApp for an instant update.</p><p>Most orders are delivered within 2-5 business days depending on your city. You'll receive a tracking number via WhatsApp once your order ships.</p>`,
+      showInNav: true,
+      showInFooter: true,
+      footerSection: 'customer',
+      sortOrder: 3,
+      seoTitle: 'Track Your Order — Asif\'s Brothers Store',
+      seoDescription: 'Track your Asif\'s Brothers Store order. Enter your order number or message us on WhatsApp.',
+      status: 'published',
+    },
+    {
+      title: 'Shipping & Delivery',
+      slug: 'shipping',
+      icon: '',
+      excerpt: 'How we ship your order across Pakistan.',
+      content: `<h2>Shipping Policy</h2><p>We deliver across Pakistan via TCS, Leopards, and CallCourier. Orders are processed within 24 hours and typically delivered within:</p><ul><li>Karachi, Lahore, Islamabad, Peshawar: 1-3 days</li><li>Other major cities: 2-4 days</li><li>Remote areas: 3-6 days</li></ul><h2>Shipping Rates</h2><p>• Flat rate: Rs. 200 nationwide<br/>• <strong>FREE shipping on orders above Rs. 4,000</strong><br/>• Large/bulk orders may incur additional charges (we'll confirm on WhatsApp)</p><h2>Cash on Delivery</h2><p>COD is available nationwide. Please have the exact cash ready for the rider. Inspect your parcel before paying.</p>`,
+      showInNav: false,
+      showInFooter: true,
+      footerSection: 'customer',
+      sortOrder: 4,
+      seoTitle: 'Shipping & Delivery — Asif\'s Brothers Store',
+      seoDescription: 'Shipping rates, delivery times, and COD policy for Asif\'s Brothers Store Pakistan.',
+      status: 'published',
+    },
+    {
+      title: 'Return & Refund Policy',
+      slug: 'returns',
+      icon: '',
+      excerpt: 'Our return and refund policy.',
+      content: `<h2>Returns & Refunds</h2><p>We want you to love your purchase. If something is wrong, here's our policy:</p><ul><li><strong>Damaged/incorrect items:</strong> Full refund or replacement within 7 days. Send a photo on WhatsApp.</li><li><strong>Honey/Ghee/Food items:</strong> Due to food safety, unopened seals only. No returns on opened food products.</li><li><strong>Chappals/Textiles:</strong> Unworn, original packaging, within 7 days. Size exchange available.</li><li><strong>Refund processing:</strong> 5-10 business days to original payment method or via bank transfer.</li></ul><p>To start a return, message us on WhatsApp with your order number and a photo of the item.</p>`,
+      showInNav: false,
+      showInFooter: true,
+      footerSection: 'customer',
+      sortOrder: 5,
+      seoTitle: 'Return & Refund Policy — Asif\'s Brothers Store',
+      seoDescription: 'Return and refund policy for Asif\'s Brothers Store.',
+      status: 'published',
+    },
+    {
+      title: 'Privacy Policy',
+      slug: 'privacy',
+      icon: '',
+      excerpt: 'How we handle your data.',
+      content: `<h2>Privacy Policy</h2><p>Asif's Brothers Store respects your privacy. We collect only the information needed to process your orders: name, phone, email, and shipping address.</p><ul><li>We never sell your data to third parties.</li><li>We use your phone/email only for order updates and customer service.</li><li>Payment details are processed securely by our payment partners (we never store card numbers).</li><li>You can request deletion of your data at any time via WhatsApp.</li></ul>`,
+      showInNav: false,
+      showInFooter: true,
+      footerSection: 'customer',
+      sortOrder: 6,
+      seoTitle: 'Privacy Policy — Asif\'s Brothers Store',
+      seoDescription: 'Privacy policy for Asif\'s Brothers Store.',
+      status: 'published',
+    },
+    {
+      title: 'Terms & Conditions',
+      slug: 'terms',
+      icon: '',
+      excerpt: 'Terms of service.',
+      content: `<h2>Terms & Conditions</h2><p>By using Asif's Brothers Store, you agree to:</p><ul><li>Providing accurate contact and shipping information for your orders.</li><li>Paying the agreed amount (via COD or online payment) before delivery.</li><li>Inspecting items at delivery; COD payments are final once accepted.</li><li>Not reselling our products as your own without permission.</li></ul><p>All product images and descriptions are property of Asif's Brothers Store. Prices and availability may change without notice.</p>`,
+      showInNav: false,
+      showInFooter: true,
+      footerSection: 'customer',
+      sortOrder: 7,
+      seoTitle: 'Terms & Conditions — Asif\'s Brothers Store',
+      seoDescription: 'Terms and conditions for Asif\'s Brothers Store.',
+      status: 'published',
+    },
+    {
+      title: 'Lifetime Guarantee',
+      slug: 'lifetime-guarantee',
+      icon: '',
+      excerpt: 'Our quality guarantee on authentic products.',
+      content: `<h2>Lifetime Quality Guarantee</h2><p>We stand behind the authenticity of every product we sell:</p><ul><li><strong>Pure honey:</strong> Lab-tested for purity. If adulteration is found, we refund 2x your money.</li><li><strong>Bilona ghee:</strong> Made from pure cow/buffalo milk, traditional method.</li><li><strong>Peshawari chappals:</strong> Hand-stitched by master cobblers. Free repair within 1 year.</li></ul><p>This is our promise to you — authentic KPK products, delivered with confidence.</p>`,
+      showInNav: false,
+      showInFooter: true,
+      footerSection: 'customer',
+      sortOrder: 8,
+      seoTitle: 'Lifetime Guarantee — Asif\'s Brothers Store',
+      seoDescription: 'Quality guarantee on all Asif\'s Brothers Store products.',
+      status: 'published',
+    },
+  ]
+  for (const p of customPages) {
+    await db.customPage.create({ data: p })
+  }
+
   console.log('Seed complete.')
-  console.log(`Shop: 1 (Asif's Brothers Store), Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6`)
+  console.log(`Shop: 1, Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6, SocialLinks: ${socialLinks.length}, CustomPages: ${customPages.length}`)
 }
 
 main()

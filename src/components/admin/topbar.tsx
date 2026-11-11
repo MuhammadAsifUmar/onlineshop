@@ -12,6 +12,8 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   orders: { title: 'Orders', subtitle: 'Track and fulfill customer orders' },
   hero: { title: 'Hero Banners', subtitle: 'Manage storefront hero slides' },
   payments: { title: 'Payments', subtitle: 'Configure payment methods and credentials' },
+  pages: { title: 'Pages', subtitle: 'Create and manage storefront pages' },
+  social: { title: 'Social Links', subtitle: 'Manage social media links in the footer' },
   settings: { title: 'Settings', subtitle: 'Site-wide configuration' },
 }
 

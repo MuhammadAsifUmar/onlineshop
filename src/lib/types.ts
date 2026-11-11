@@ -79,6 +79,34 @@ export type PaymentGateway = {
 // Credentials shape varies per gateway — kept generic for admin flexibility.
 export type PaymentCredentials = Record<string, string>
 
+export type SocialLink = {
+  id: string
+  platform: string
+  displayName: string
+  url: string
+  icon: string | null
+  isActive: boolean
+  sortOrder: number
+  createdAt: string
+}
+
+export type CustomPage = {
+  id: string
+  title: string
+  slug: string
+  content: string
+  excerpt: string
+  icon: string | null
+  showInNav: boolean
+  showInFooter: boolean
+  footerSection: 'company' | 'customer' | 'about'
+  sortOrder: number
+  seoTitle: string | null
+  seoDescription: string | null
+  status: 'draft' | 'published'
+  createdAt: string
+}
+
 export type SettingsMap = Record<string, string>
 
 export type OrderItem = {
