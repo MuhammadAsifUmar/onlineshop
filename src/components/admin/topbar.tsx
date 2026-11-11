@@ -1,8 +1,20 @@
 'use client'
 
-import { Menu, ExternalLink } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Menu, ExternalLink, LogOut, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LocaleSwitcher } from '@/components/locale-switcher'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { toast } from 'sonner'
+import { isSupabaseConfiguredSafe } from '@/lib/supabase-helpers'
 import type { AdminSection } from './admin-app'
 
 const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
@@ -25,6 +37,38 @@ export function Topbar({
   onMenuClick: () => void
 }) {
   const meta = TITLES[section]
+  const router = useRouter()
+  const [configured, setConfigured] = useState<boolean | null>(null)
+  const [userEmail, setUserEmail] = useState<string | null>(null)
+
+  useEffect(() => {
+    setConfigured(isSupabaseConfiguredSafe())
+    // If configured, check who's logged in (for the "Signed in as" label).
+    if (isSupabaseConfiguredSafe()) {
+      import('@/lib/supabase-browser').then(({ createBrowserClient }) => {
+        const supabase = createBrowserClient()
+        if (!supabase) return
+        supabase.auth.getUser().then(({ data }) => {
+          setUserEmail(data.user?.email ?? null)
+        })
+      })
+    }
+  }, [])
+
+  const handleLogout = async () => {
+    const { createBrowserClient } = await import('@/lib/supabase-browser')
+    const supabase = createBrowserClient()
+    if (!supabase) {
+      // Demo mode — just go to storefront.
+      router.push('/')
+      return
+    }
+    await supabase.auth.signOut()
+    toast.success('Signed out')
+    router.push('/')
+    router.refresh()
+  }
+
   return (
     <header className="h-16 border-b bg-background flex items-center gap-3 px-4 md:px-6 sticky top-0 z-10">
       <Button
@@ -40,13 +84,41 @@ export function Topbar({
         <h1 className="font-semibold text-lg leading-tight truncate">{meta.title}</h1>
         <p className="text-xs text-muted-foreground truncate">{meta.subtitle}</p>
       </div>
+
       <LocaleSwitcher compact />
+
       <Button asChild variant="outline" size="sm">
         <a href="/" aria-label="Open the storefront in a new tab">
           <ExternalLink className="size-4" />
           <span className="hidden sm:inline">View Store</span>
         </a>
       </Button>
+
+      {/* Account / logout */}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Account menu">
+            <User className="size-4" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="font-normal">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-sm font-medium">
+                {configured ? (userEmail ?? 'Loading…') : 'Demo mode'}
+              </span>
+              <span className="text-xs text-muted-foreground">
+                {configured ? 'Signed in' : 'No auth configured'}
+              </span>
+            </div>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onSelect={handleLogout} className="text-destructive focus:text-destructive">
+            <LogOut className="size-4" />
+            Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </header>
   )
 }

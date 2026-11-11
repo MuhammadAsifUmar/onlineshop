@@ -283,3 +283,51 @@ Stage Summary:
 - DB state: 1 shop, 7 categories, 24 products, 3 hero slides, 19 settings, 6 payment gateways (1 active: COD), 11 social links (7 active), 8 custom pages (8 published, 3 in nav, 8 in footer).
 - Next: Phase 2 (Supabase Postgres + Supabase Auth) — awaiting user's Supabase credentials.
 
+
+---
+Task ID: 7
+Agent: main
+Task: Fix admin white page (server-side skeleton selection via searchParams), then Phase 2 — Supabase auth layer (login page, route guard, middleware, logout, demo-mode fallback)
+
+Work Log:
+- Diagnosed admin white page: SmartLoadingFallback returned null during SSR (window undefined), so server sent empty HTML in the Suspense boundary → white flash until client hydrated. Real fix: make page.tsx a server component that awaits searchParams (Next.js 16 server prop) and passes the correct skeleton (admin vs storefront) to Suspense. Now the SSR HTML immediately contains the right skeleton — no white flash even before hydration.
+- Cleaned up app-router.tsx: removed SmartLoadingFallback (no longer needed), kept clean AppRouter client component reading useSearchParams.
+- Installed @supabase/supabase-js@2.119.0 + @supabase/ssr@0.12.7.
+- Created .env.example documenting all 5 env vars: NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, DATABASE_URL (Postgres), ADMIN_SEED_EMAIL. Includes copy-paste instructions + Supabase dashboard paths.
+- Created src/lib/supabase-helpers.ts (browser-safe): isSupabaseConfiguredSafe() + getSupabaseUrl(). No next/headers import, safe for client components.
+- Created src/lib/supabase-browser.ts (browser-safe): createBrowserClient() using @supabase/ssr's createBrowserClient. No next/headers import.
+- Created src/lib/supabase-server.ts (SERVER-ONLY): createServerClient() (uses next/headers cookies, for route handlers + server components) + createAdminClient() (uses service_role key, bypasses RLS, for seeding admin user). Marked clearly with comment.
+- KEY BUG FIXED: original supabase.ts imported next/headers but was dynamically imported by client components (login-form, topbar) — bundler pulled it into client graph → "You're importing a component that needs next/headers" build error. Split into 3 files (supabase-server / supabase-browser / supabase-helpers) so client components never touch next/headers. Verified no remaining `from '@/lib/supabase'` imports.
+- Created src/middleware.ts: refreshes Supabase session on every request, redirects unauthenticated /?view=admin → /login, redirects authenticated /login → /?view=admin. Skipped entirely in demo mode (no env vars) so the app keeps working pre-credentials. Matcher skips _next/static, images, favicon.
+- Created src/app/login/page.tsx (server component, Suspense wrapper) + src/components/admin/login-form.tsx (client):
+  * Brand header (Store icon + "Asif's Brothers Store / Admin Portal")
+  * Demo-mode notice (amber card) when Supabase not configured, with "Continue to admin (demo)" button
+  * Two login modes: password (email + password fields) + magic link (email only, sends OTP)
+  * Toggle between modes
+  * Loading spinner, toast errors/success
+  * Email + password fields disabled in demo mode
+  * On success → router.push('/?view=admin') + router.refresh()
+- Created src/app/auth/callback/route.ts: exchanges Supabase code for session after magic-link / OAuth redirect, then redirects to /?view=admin (or login on error).
+- Created src/app/api/admin-setup/route.ts: POST endpoint to seed the first admin user (matching ADMIN_SEED_EMAIL). Idempotent. Uses createAdminClient() (service_role). Creates user + sends magic-link invite. Call this ONCE after configuring Supabase.
+- Updated src/components/admin/topbar.tsx: added User icon dropdown showing current user email (or "Demo mode" / "No auth configured"), with "Sign out" menu item. Sign-out calls supabase.auth.signOut() then redirects to storefront. LocaleSwitcher + View Store + Account buttons all in topbar.
+- Agent Browser verification (demo mode, no Supabase configured):
+  1. /login renders correctly: brand header, amber "Demo mode" card, disabled sign-in form, "Continue to admin (demo)" button. Zero errors.
+  2. /?view=admin loads with NO white page (skeleton during SSR, then full admin). Topbar shows Account menu button.
+  3. Account dropdown opens: "Demo mode / No auth configured / Sign out". Clicking Sign out in demo mode redirects to storefront.
+  4. / (storefront) still works — nav shows Home + Shops + About Us + Contact Us + Track Order (custom pages), hero carousel, etc. Zero regressions.
+  5. bun run lint → clean. Dev log → zero errors, no next/headers build errors.
+
+Stage Summary:
+- Admin white page FIXED properly: page.tsx now awaits searchParams on the server and picks the right skeleton, so SSR HTML has the admin skeleton from the first byte. No white flash.
+- Phase 2 architecture COMPLETE (pending credentials): full Supabase auth layer built and verified in demo mode. When user adds credentials to .env:
+  1. middleware activates: /?view=admin → /login if not authed
+  2. login form activates: password + magic-link login work
+  3. /api/admin-setup seeds the first admin (POST once with curl)
+  4. topbar shows the signed-in user + working sign-out
+  5. /auth/callback handles magic-link redirects
+- Demo-mode fallback: every layer gracefully degrades when env vars are missing, so the app stays fully functional until Supabase is configured. No broken screens.
+- DB migration (SQLite → Postgres): still pending user's DATABASE_URL. When provided, update .env + run db:push (schema is already Postgres-compatible — no @db.Text/@db.Json changes needed for our models).
+- Files added: .env.example, src/lib/supabase-helpers.ts, src/lib/supabase-browser.ts, src/lib/supabase-server.ts, src/middleware.ts, src/app/login/page.tsx, src/components/admin/login-form.tsx, src/app/auth/callback/route.ts, src/app/api/admin-setup/route.ts.
+- Files updated: src/app/page.tsx (server-side skeleton), src/components/app-router.tsx (cleaned), src/components/admin/topbar.tsx (account dropdown + logout).
+- Next: user provides Supabase credentials → I update .env + run db:push to migrate schema to Postgres + seed the DB + POST /api/admin-setup to create first admin → user logs in. Then Phase 3 (Supabase Storage for image uploads).
+

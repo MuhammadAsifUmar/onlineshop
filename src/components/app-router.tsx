@@ -10,6 +10,9 @@ import { AdminApp } from '@/components/admin/admin-app'
  *   ?shop=slug   → Storefront landing on a specific shop
  *   ?search=…    → Storefront with a pre-filled search
  *   (none)       → Storefront home
+ *
+ * The matching loading skeleton (admin vs storefront) is chosen by page.tsx
+ * on the server via searchParams, so there's no white flash during Suspense.
  */
 export function AppRouter() {
   const params = useSearchParams()
@@ -19,27 +22,4 @@ export function AppRouter() {
 
   if (view === 'admin') return <AdminApp />
   return <StorefrontApp initialShop={shop} initialSearch={search} />
-}
-
-/**
- * Synchronously picks the right loading skeleton based on the current URL,
- * so the user sees the correct layout (admin vs storefront) immediately
- * instead of a white flash during Suspense.
- * Runs only on the client (window is undefined during SSR — falls back to storefront).
- */
-export function SmartLoadingFallback() {
-  if (typeof window === 'undefined') return null
-  const isAdmin = new URLSearchParams(window.location.search).get('view') === 'admin'
-  // Lazy-load to avoid bundling the admin skeleton on the storefront and vice-versa.
-  return isAdmin ? <AdminSkeleton /> : <StorefrontSkeleton />
-}
-
-// Inline minimal skeletons to avoid circular imports with the full fallbacks file.
-import { StorefrontLoadingFallback, AdminLoadingFallback } from '@/components/loading-fallbacks'
-
-function StorefrontSkeleton() {
-  return <StorefrontLoadingFallback />
-}
-function AdminSkeleton() {
-  return <AdminLoadingFallback />
 }
