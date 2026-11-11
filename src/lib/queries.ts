@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category } from '@/lib/types'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway } from '@/lib/types'
 
 export const qk = {
   shops: ['shops'] as const,
@@ -14,6 +14,8 @@ export const qk = {
   settings: ['settings'] as const,
   orders: (params?: Record<string, any>) => ['orders', params] as const,
   stats: ['stats'] as const,
+  gateways: ['gateways'] as const,
+  activeGateways: ['gateways', 'active'] as const,
 }
 
 // ---------- SHOPS ----------
@@ -209,6 +211,39 @@ export function useDeleteOrder() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['orders'] })
       qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
+// ---------- PAYMENT GATEWAYS ----------
+export function usePaymentGateways(activeOnly = false) {
+  return useQuery<PaymentGateway[]>({
+    queryKey: activeOnly ? qk.activeGateways : qk.gateways,
+    queryFn: () => apiFetch(`/api/payment-gateways${activeOnly ? '?active=true' : ''}`),
+  })
+}
+
+export function useSavePaymentGateway() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<PaymentGateway> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/payment-gateways/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/payment-gateways', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.gateways })
+      qc.invalidateQueries({ queryKey: qk.activeGateways })
+    },
+  })
+}
+
+export function useDeletePaymentGateway() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/payment-gateways/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.gateways })
+      qc.invalidateQueries({ queryKey: qk.activeGateways })
     },
   })
 }

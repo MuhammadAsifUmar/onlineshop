@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
-// Seed script for the multi-shop ecommerce platform
+// Seed script for Asif's Brothers Store — multi-category Pakistani marketplace
 // Run with: bun run db:seed
 const { PrismaClient } = require('@prisma/client')
 
@@ -9,186 +9,186 @@ const db = new PrismaClient()
 const img = (id) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=800&q=80`
 
 async function main() {
-  console.log('Seeding database...')
+  console.log('Seeding database for Asif\'s Brothers Store...')
 
   // Clear existing data
   await db.order.deleteMany()
+  await db.paymentGateway.deleteMany()
   await db.product.deleteMany()
   await db.category.deleteMany()
   await db.heroSlide.deleteMany()
   await db.setting.deleteMany()
   await db.shop.deleteMany()
 
-  // -------- SHOPS --------
-  const shops = await Promise.all([
-    db.shop.create({
-      data: {
-        name: 'Golden Hive',
-        slug: 'golden-hive',
-        description: 'Pure, raw honey harvested from wild mountain meadows. From classic wildflower to rare manuka, every jar is unfiltered and unpasteurized to preserve natural goodness.',
-        logo: img('photo-1587049352846-4ef4520d0a46'),
-        banner: img('photo-1587049352846-4ef4520d0a46'),
-        color: '#d97706',
-        tagline: 'Raw. Pure. Natural.',
-        featured: true,
-        isActive: true,
-      },
-    }),
-    db.shop.create({
-      data: {
-        name: 'Loom & Thread',
-        slug: 'loom-thread',
-        description: 'Timeless clothing crafted from organic fabrics. Minimal essentials, breathable silhouettes, and pieces designed to last for seasons — not trends.',
-        logo: img('photo-1490481651871-ab68de25d43d'),
-        banner: img('photo-1490481651871-ab68de25d43d'),
-        color: '#0f766e',
-        tagline: 'Wear fewer, better things.',
-        featured: true,
-        isActive: true,
-      },
-    }),
-    db.shop.create({
-      data: {
-        name: 'Maison de Parfum',
-        slug: 'maison-parfum',
-        description: 'Artisan fragrances blending rare absolutes and modern molecules. Each scent tells a story — from sun-warmed citrus groves to smoky midnight oud.',
-        logo: img('photo-1592945403244-b3fbafd7f539'),
-        banner: img('photo-1592945403244-b3fbafd7f539'),
-        color: '#7c3aed',
-        tagline: 'Your story, bottled.',
-        featured: true,
-        isActive: true,
-      },
-    }),
-    db.shop.create({
-      data: {
-        name: 'Voltmart Electronics',
-        slug: 'voltmart',
-        description: 'Smart gadgets, audio gear, and home tech that actually make life easier. Curated, tested, and backed by honest specs — no marketing fluff.',
-        logo: img('photo-1498049794561-7780e7233301'),
-        banner: img('photo-1498049794561-7780e7233301'),
-        color: '#dc2626',
-        tagline: 'Tech that just works.',
-        featured: true,
-        isActive: true,
-      },
-    }),
-    db.shop.create({
-      data: {
-        name: 'Chapter & Verse',
-        slug: 'chapter-verse',
-        description: 'A handpicked bookshop of fiction, design, and thought. New releases, timeless classics, and indie press gems delivered to your door.',
-        logo: img('photo-1521587760476-6c12a4b040da'),
-        banner: img('photo-1521587760476-6c12a4b040da'),
-        color: '#0369a1',
-        tagline: 'Stories worth your shelves.',
-        featured: false,
-        isActive: true,
-      },
-    }),
-    db.shop.create({
-      data: {
-        name: 'Terra Greens',
-        slug: 'terra-greens',
-        description: 'Living plants, seeds, and garden essentials. Bring the outdoors in with hardy houseplants, organic soil, and tools that last a lifetime.',
-        logo: img('photo-1485955900006-10f4d324d411'),
-        banner: img('photo-1485955900006-10f4d324d411'),
-        color: '#16a34a',
-        tagline: 'Grow something good.',
-        featured: false,
-        isActive: true,
-      },
-    }),
-  ])
+  // -------- SHOP (single shop today; admin can promote categories to shops/subdomains later) --------
+  const shop = await db.shop.create({
+    data: {
+      name: "Asif's Brothers Store",
+      slug: 'asif-brothers-store',
+      description:
+        "Asif's Brothers Store brings the finest of Khyber Pakhtunkhwa to your doorstep — pure Charsadda honey, traditional Bilona ghee, handcrafted Peshawari chappals, premium dry fruits, and natural herbal remedies. Sourced directly from local farmers and artisans in Charsadda, with no middlemen, no adulteration — just authentic quality at honest prices.",
+      logo: img('photo-1587049352846-4ef4520d0a46'),
+      banner: img('photo-1587049352846-4ef4520d0a46'),
+      color: '#b45309',
+      tagline: 'Authentic KPK, delivered nationwide.',
+      featured: true,
+      isActive: true,
+    },
+  })
 
-  const [honey, cloth, parfum, volt, books, plants] = shops
-
-  // -------- CATEGORIES --------
-  await Promise.all([
-    db.category.create({ data: { name: 'Raw Honey', slug: 'raw-honey', icon: 'Droplet', shopId: honey.id } }),
-    db.category.create({ data: { name: 'Honeycomb', slug: 'honeycomb', icon: 'Hexagon', shopId: honey.id } }),
-    db.category.create({ data: { name: 'Beeswax', slug: 'beeswax', icon: 'Flame', shopId: honey.id } }),
-    db.category.create({ data: { name: 'Tops', slug: 'tops', icon: 'Shirt', shopId: cloth.id } }),
-    db.category.create({ data: { name: 'Bottoms', slug: 'bottoms', icon: 'Shirt', shopId: cloth.id } }),
-    db.category.create({ data: { name: 'Outerwear', slug: 'outerwear', icon: 'Shirt', shopId: cloth.id } }),
-    db.category.create({ data: { name: 'Eau de Parfum', slug: 'eau-de-parfum', icon: 'Sparkles', shopId: parfum.id } }),
-    db.category.create({ data: { name: 'Eau de Toilette', slug: 'eau-de-toilette', icon: 'Sparkles', shopId: parfum.id } }),
-    db.category.create({ data: { name: 'Candles', slug: 'candles', icon: 'Flame', shopId: parfum.id } }),
-    db.category.create({ data: { name: 'Audio', slug: 'audio', icon: 'Headphones', shopId: volt.id } }),
-    db.category.create({ data: { name: 'Wearables', slug: 'wearables', icon: 'Watch', shopId: volt.id } }),
-    db.category.create({ data: { name: 'Smart Home', slug: 'smart-home', icon: 'House', shopId: volt.id } }),
-    db.category.create({ data: { name: 'Fiction', slug: 'fiction', icon: 'Book', shopId: books.id } }),
-    db.category.create({ data: { name: 'Design', slug: 'design', icon: 'Book', shopId: books.id } }),
-    db.category.create({ data: { name: 'Houseplants', slug: 'houseplants', icon: 'Sprout', shopId: plants.id } }),
-    db.category.create({ data: { name: 'Garden Tools', slug: 'garden-tools', icon: 'Sprout', shopId: plants.id } }),
+  // -------- CATEGORIES (7 categories — future-split-ready) --------
+  const categories = await Promise.all([
+    db.category.create({ data: { name: 'Honey', slug: 'honey', icon: 'Droplet', shopId: shop.id } }),
+    db.category.create({ data: { name: 'Desi Ghee', slug: 'desi-ghee', icon: 'Flame', shopId: shop.id } }),
+    db.category.create({ data: { name: 'Peshawari Chappal', slug: 'peshawari-chappal', icon: 'Footprints', shopId: shop.id } }),
+    db.category.create({ data: { name: 'Dry Fruits', slug: 'dry-fruits', icon: 'Cherry', shopId: shop.id } }),
+    db.category.create({ data: { name: 'Herbal & Unani', slug: 'herbal-unani', icon: 'Leaf', shopId: shop.id } }),
+    db.category.create({ data: { name: 'Textiles & Khaddar', slug: 'textiles-khaddar', icon: 'Shirt', shopId: shop.id } }),
+    db.category.create({ data: { name: 'Gift Hampers', slug: 'gift-hampers', icon: 'Gift', shopId: shop.id } }),
   ])
+  const [honey, ghee, chappal, dryfruits, herbal, textiles, hampers] = categories
 
   // -------- PRODUCTS --------
-  // Golden Hive — Honey
-  await db.product.create({ data: { name: 'Wildflower Raw Honey 500g', slug: 'wildflower-raw-honey-500g', description: 'Unfiltered wildflower honey from alpine meadows. Light amber, floral notes, naturally crystallizes over time.', price: 18.5, compareAtPrice: 24, image: img('photo-1558642452-9d2a7deb7f62'), stock: 120, category: 'Raw Honey', tags: '["bestseller","raw","organic"]', rating: 4.8, reviewsCount: 214, featured: true, shopId: honey.id } })
-  await db.product.create({ data: { name: 'Manuka Honey MGO 250+ 250g', slug: 'manuka-honey-mgo-250', description: 'Premium New Zealand manuka honey with verified MGO 250+. Rich, earthy, and renowned for its natural potency.', price: 42.0, compareAtPrice: 52, image: img('photo-1587049352851-8d5e4ef4520d0a46'), stock: 45, category: 'Raw Honey', tags: '["premium","manuka"]', rating: 4.9, reviewsCount: 98, featured: true, shopId: honey.id } })
-  await db.product.create({ data: { name: 'Acacia Honey 350g', slug: 'acacia-honey-350g', description: 'Pale, clear acacia honey that stays liquid for months. Delicate and sweet — perfect for tea and drizzling.', price: 14.0, image: img('photo-1554289775-7c9d2d0e4d2d'), stock: 200, category: 'Raw Honey', tags: '["light","sweet"]', rating: 4.6, reviewsCount: 67, shopId: honey.id } })
-  await db.product.create({ data: { name: 'Pure Honeycomb Block 300g', slug: 'pure-honeycomb-block-300g', description: 'Edible honeycomb straight from the hive. Chew the wax, taste the honey — a true nature treat.', price: 22.5, image: img('photo-1587049352846-4ef4520d0a46'), stock: 60, category: 'Honeycomb', tags: '["natural","gift"]', rating: 4.7, reviewsCount: 41, featured: true, shopId: honey.id } })
-  await db.product.create({ data: { name: 'Beeswax Candle Trio', slug: 'beeswax-candle-trio', description: 'Three hand-poured beeswax candles with a natural honey aroma. Clean-burning and long-lasting.', price: 28.0, compareAtPrice: 35, image: img('photo-1602874801006-5dec0d5e7c4f'), stock: 80, category: 'Beeswax', tags: '["candle","handmade"]', rating: 4.8, reviewsCount: 53, shopId: honey.id } })
+  // Honey
+  await db.product.create({ data: { name: 'Pure Sidr Honey 250g', slug: 'pure-sidr-honey-250g', description: 'Premium Sidr (Beri) honey from the hills of KPK. Dark amber, rich and aromatic — considered the king of honeys. Lab-tested for purity, no added sugar, no adulteration.', price: 899, compareAtPrice: 1100, image: img('photo-1587049352846-4ef4520d0a46'), stock: 120, category: 'Honey', tags: '["bestseller","sidr","lab-tested"]', rating: 4.9, reviewsCount: 187, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Palosa (Phulai) Honey 250g', slug: 'palosa-phulai-honey-250g', description: 'Light amber Palosa honey sourced from Phulai blossoms in Charsadda. Smooth, naturally sweet with delicate floral notes — perfect for daily use.', price: 499, compareAtPrice: 650, image: img('photo-1558642452-9d2a7deb7f62'), stock: 200, category: 'Honey', tags: '["palosa","phulai","charsadda"]', rating: 4.8, reviewsCount: 214, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Acacia (Bari Makhi) Honey 500g', slug: 'acacia-bari-makhi-honey-500g', description: 'Pure Acacia honey from large bees (Bari Makhi). Clear, light, stays liquid for months. Delicate sweetness ideal for tea and drizzling.', price: 750, image: img('photo-1554289775-7c9d2d0e4d2d'), stock: 90, category: 'Honey', tags: '["acacia","bari-makhi"]', rating: 4.7, reviewsCount: 67, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Wildflower Raw Honey 1kg', slug: 'wildflower-raw-honey-1kg', description: 'Raw, unfiltered wildflower honey from mountain meadows. Naturally crystallizes — a sign of purity. Unpasteurized to preserve enzymes.', price: 1450, compareAtPrice: 1800, image: img('photo-1587049352851-8d5e4ef4520d0a46'), stock: 60, category: 'Honey', tags: '["raw","wildflower","unpasteurized"]', rating: 4.8, reviewsCount: 53, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Honeycomb Block 300g', slug: 'honeycomb-block-300g', description: 'Edible honeycomb straight from the hive. Chew the wax, taste the honey — nature\'s original treat. A unique gift.', price: 950, image: img('photo-1587049352846-4ef4520d0a46'), stock: 40, category: 'Honey', tags: '["honeycomb","gift","natural"]', rating: 4.7, reviewsCount: 31, shopId: shop.id } })
 
-  // Loom & Thread — Clothing
-  await db.product.create({ data: { name: 'Organic Cotton Oversized Tee', slug: 'organic-cotton-oversized-tee', description: 'Heavyweight 240gsm organic cotton tee with a relaxed, lived-in fit. Pre-shrunk and garment-dyed.', price: 38.0, image: img('photo-1521572163476-78957e879df4'), stock: 300, category: 'Tops', tags: '["bestseller","organic","unisex"]', rating: 4.7, reviewsCount: 412, featured: true, shopId: cloth.id } })
-  await db.product.create({ data: { name: 'Linen Relaxed Shirt', slug: 'linen-relaxed-shirt', description: 'Breathable European linen shirt with a soft, broken-in feel. Perfect for warm days and layering.', price: 72.0, compareAtPrice: 89, image: img('photo-1602810318383-e386cc2a3ccf'), stock: 140, category: 'Tops', tags: '["linen","summer"]', rating: 4.6, reviewsCount: 88, shopId: cloth.id } })
-  await db.product.create({ data: { name: 'Wide-Leg Tencel Trousers', slug: 'wide-leg-tencel-trousers', description: 'Flowy wide-leg trousers in sustainable Tencel. Effortlessly elegant with a comfortable elastic waistband.', price: 86.0, image: img('photo-1594633312681-425c7b97ccd1'), stock: 95, category: 'Bottoms', tags: '["tencel","sustainable"]', rating: 4.5, reviewsCount: 64, shopId: cloth.id } })
-  await db.product.create({ data: { name: 'Merino Wool Overcoat', slug: 'merino-wool-overcoat', description: 'Timeless mid-length overcoat in 100% merino wool. Tailored shoulders, satin lining, horn buttons.', price: 245.0, compareAtPrice: 320, image: img('photo-1539533018447-63fcce2678e3'), stock: 30, category: 'Outerwear', tags: '["premium","wool","winter"]', rating: 4.9, reviewsCount: 27, featured: true, shopId: cloth.id } })
-  await db.product.create({ data: { name: 'Recycled Wool Scarf', slug: 'recycled-wool-scarf', description: 'Soft, oversized scarf knit from recycled wool. Generous length for multiple styling options.', price: 48.0, image: img('photo-1601924994987-69e26d50dc26'), stock: 110, category: 'Accessories', tags: '["recycled","winter"]', rating: 4.7, reviewsCount: 39, shopId: cloth.id } })
+  // Desi Ghee
+  await db.product.create({ data: { name: 'Cow Desi Ghee (Bilona) 300g', slug: 'cow-desi-ghee-bilona-300g', description: 'Pure Cow Desi Ghee made by the traditional Bilona method — hand-churned from yogurt, slow-cooked to golden perfection. Rich aroma, granular texture, authentic taste.', price: 1399, compareAtPrice: 1700, image: img('photo-1602874801006-5dec0d5e7c4f'), stock: 80, category: 'Desi Ghee', tags: '["bestseller","bilona","cow"]', rating: 4.9, reviewsCount: 142, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Cow Desi Ghee (Bilona) 600g', slug: 'cow-desi-ghee-bilona-600g', description: 'Larger size of our signature Bilona Cow Ghee. Better value per gram. Same slow-churned purity.', price: 2650, image: img('photo-1602874801006-5dec0d5e7c4f'), stock: 50, category: 'Desi Ghee', tags: '["bilona","cow","family-pack"]', rating: 4.9, reviewsCount: 88, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Buffalo Desi Ghee 600g', slug: 'buffalo-desi-ghee-600g', description: 'Buffalo milk Desi Ghee — richer and higher in fat. Traditional method, deep flavor. Preferred for cooking and traditional sweets.', price: 2350, compareAtPrice: 2800, image: img('photo-1628027108955-9e9f7e3e3f5b'), stock: 65, category: 'Desi Ghee', tags: '["buffalo","cooking"]', rating: 4.7, reviewsCount: 54, shopId: shop.id } })
 
-  // Maison de Parfum — Perfumes
-  await db.product.create({ data: { name: 'Citrus Soleil Eau de Parfum 50ml', slug: 'citrus-soleil-edp-50ml', description: 'Sun-drenched bergamot, neroli, and warm cedar. A radiant daytime signature scent.', price: 95.0, image: img('photo-1541643600914-78265e9e3df3'), stock: 70, category: 'Eau de Parfum', tags: '["citrus","fresh","new"]', rating: 4.8, reviewsCount: 156, featured: true, shopId: parfum.id } })
-  await db.product.create({ data: { name: 'Oud Nuit Eau de Parfum 50ml', slug: 'oud-nuit-edp-50ml', description: 'Smoky oud, black rose, and amber. A deep, mysterious fragrance for evenings.', price: 145.0, compareAtPrice: 175, image: img('photo-1592945403244-b3fbafd7f539'), stock: 40, category: 'Eau de Parfum', tags: '["oud","night","luxury"]', rating: 4.9, reviewsCount: 73, featured: true, shopId: parfum.id } })
-  await db.product.create({ data: { name: 'Rose Velvet Eau de Toilette 100ml', slug: 'rose-velvet-edt-100ml', description: 'Damask rose, peony, and white musk. A soft, romantic everyday classic.', price: 68.0, image: img('photo-1541643600914-78265e9e3df3'), stock: 90, category: 'Eau de Toilette', tags: '["rose","floral"]', rating: 4.6, reviewsCount: 124, shopId: parfum.id } })
-  await db.product.create({ data: { name: 'Soy Wax Scented Candle — Amber', slug: 'soy-wax-candle-amber', description: 'Hand-poured soy candle with amber, vanilla, and sandalwood. 50-hour burn time.', price: 32.0, compareAtPrice: 40, image: img('photo-1602874801006-5dec0d5e7c4f'), stock: 130, category: 'Candles', tags: '["candle","home","gift"]', rating: 4.7, reviewsCount: 88, shopId: parfum.id } })
-  await db.product.create({ data: { name: 'Discovery Set — 5x5ml', slug: 'discovery-set-5x5ml', description: 'Five miniature vials of our signature scents. The perfect way to find your fragrance.', price: 45.0, image: img('photo-1587019688452-ef4520d0a46e'), stock: 100, category: 'Sets', tags: '["gift","sample","bestseller"]', rating: 4.9, reviewsCount: 203, featured: true, shopId: parfum.id } })
+  // Peshawari Chappal
+  await db.product.create({ data: { name: 'Classic Charsadda Chappal — Brown', slug: 'charsadda-chappal-brown', description: 'Hand-stitched Charsadda chappal in classic brown. Made by master cobblers in Prang. Durable leather, traditional design, comfortable fit. Sizes: 40-45.', price: 2200, compareAtPrice: 2800, image: img('photo-1542291026-7eec264c27ff'), stock: 35, category: 'Peshawari Chappal', tags: '["handmade","charsadda","leather"]', rating: 4.8, reviewsCount: 76, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Peshawari Chappal — Black Formal', slug: 'peshawari-chappal-black-formal', description: 'Elegant black Peshawari chappal for formal occasions. Handcrafted leather, reinforced sole. Sizes: 40-45.', price: 2500, image: img('photo-1600185365926-3a2ce3cdb9eb'), stock: 28, category: 'Peshawari Chappal', tags: '["formal","black"]', rating: 4.7, reviewsCount: 41, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Embellished Wedding Chappal — Tan', slug: 'wedding-chappal-tan', description: 'Special tan wedding chappal with decorative stitching. A favorite for grooms. Handcrafted in Charsadda. Sizes: 40-45.', price: 3800, compareAtPrice: 4500, image: img('photo-1556906781-9a412961c2b9'), stock: 18, category: 'Peshawari Chappal', tags: '["wedding","premium","gift"]', rating: 4.9, reviewsCount: 23, shopId: shop.id } })
 
-  // Voltmart — Electronics
-  await db.product.create({ data: { name: 'Studio Wireless Headphones', slug: 'studio-wireless-headphones', description: 'Over-ear headphones with active noise cancellation, 40-hour battery, and Hi-Res certified audio.', price: 199.0, compareAtPrice: 249, image: img('photo-1505740420928-5e560c06d30e'), stock: 150, category: 'Audio', tags: '["audio","anc","wireless","bestseller"]', rating: 4.7, reviewsCount: 587, featured: true, shopId: volt.id } })
-  await db.product.create({ data: { name: 'Pulse True Wireless Earbuds', slug: 'pulse-true-wireless-earbuds', description: 'Compact earbuds with adaptive EQ, IPX5 water resistance, and a 24-hour charging case.', price: 89.0, image: img('photo-1606220588913-b3aacb4d2f46'), stock: 220, category: 'Audio', tags: '["earbuds","wireless"]', rating: 4.5, reviewsCount: 342, shopId: volt.id } })
-  await db.product.create({ data: { name: 'Trail GPS Smartwatch', slug: 'trail-gps-smartwatch', description: 'Rugged smartwatch with 14-day battery, multi-band GPS, and 100+ sport modes.', price: 279.0, compareAtPrice: 329, image: img('photo-1523275335684-37898b6baf30'), stock: 65, category: 'Wearables', tags: '["watch","gps","sports"]', rating: 4.8, reviewsCount: 128, featured: true, shopId: volt.id } })
-  await db.product.create({ data: { name: 'Home Smart Hub 7"', slug: 'home-smart-hub-7', description: '7-inch smart home hub with voice control, routines, and a vibrant touchscreen.', price: 129.0, image: img('photo-1558089687-f282ffcbc0d4'), stock: 85, category: 'Smart Home', tags: '["smart","home"]', rating: 4.4, reviewsCount: 76, shopId: volt.id } })
-  await db.product.create({ data: { name: 'Fast Wireless Charger Pad', slug: 'fast-wireless-charger-pad', description: '15W Qi wireless charging pad with foreign object detection and a non-slip surface.', price: 29.0, compareAtPrice: 39, image: img('photo-1583863788434-e58a36330cf3'), stock: 300, category: 'Accessories', tags: '["charger","wireless"]', rating: 4.6, reviewsCount: 214, shopId: volt.id } })
+  // Dry Fruits
+  await db.product.create({ data: { name: 'Kashmiri Walnuts (Akhrot) 500g', slug: 'kashmiri-walnuts-500g', description: 'Premium Kashmiri walnuts — light, buttery, fresh. Hand-cracked, no broken pieces. Rich in omega-3.', price: 1450, compareAtPrice: 1800, image: img('photo-1508061253366-f74a1f71b8b6'), stock: 100, category: 'Dry Fruits', tags: '["walnuts","kashmiri"]', rating: 4.8, reviewsCount: 119, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Chilgoza (Pine Nuts) 250g', slug: 'chilgoza-pine-nuts-250g', description: 'Premium Chilgoza from KPK\'s high-altitude forests. Rare, hand-harvested, nutrient-dense. A luxury dry fruit.', price: 2950, image: img('photo-1599930113854-d6d7fd521f10'), stock: 45, category: 'Dry Fruits', tags: '["chilgoza","pine-nuts","premium"]', rating: 4.9, reviewsCount: 67, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Afghani Almonds (Kaghazi) 500g', slug: 'afghani-almonds-500g', description: 'Kaghazi (paper-shell) Afghani almonds — easy to crack, sweet flavor. Premium grade, clean and sorted.', price: 1650, compareAtPrice: 1950, image: img('photo-1570962010189-3a3d4e7f4e9d'), stock: 85, category: 'Dry Fruits', tags: '["almonds","afghani","kaghazi"]', rating: 4.7, reviewsCount: 94, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Dried Apricots (Jardalu) 500g', slug: 'dried-apricots-500g', description: 'Sun-dried apricots from Hunza. Naturally sweet, no added sugar. Rich in iron and fiber.', price: 950, image: img('photo-1601493700631-57369c8e3f6b'), stock: 70, category: 'Dry Fruits', tags: '["apricots","hunza","no-sugar"]', rating: 4.6, reviewsCount: 48, shopId: shop.id } })
 
-  // Chapter & Verse — Books
-  await db.product.create({ data: { name: 'The Quiet Tide — Hardcover', slug: 'the-quiet-tide-hardcover', description: 'A bestselling novel about memory, longing, and the small choices that change everything.', price: 24.0, image: img('photo-1544947950-fa07a98d237f'), stock: 180, category: 'Fiction', tags: '["bestseller","fiction"]', rating: 4.7, reviewsCount: 1432, featured: true, shopId: books.id } })
-  await db.product.create({ data: { name: 'Modern Scandinavian Design', slug: 'modern-scandinavian-design', description: 'A visual guide to Scandinavian design philosophy — furniture, textiles, and the art of living with less.', price: 38.0, image: img('photo-1481627834876-b7833e8f5570'), stock: 70, category: 'Design', tags: '["design","coffee-table"]', rating: 4.8, reviewsCount: 215, shopId: books.id } })
-  await db.product.create({ data: { name: 'Letters to a Young Gardener', slug: 'letters-to-a-young-gardener', description: 'A heartfelt collection of essays on patience, growth, and tending to living things.', price: 19.5, compareAtPrice: 25, image: img('photo-1532012197267-da84d127e765'), stock: 120, category: 'Non-Fiction', tags: '["gift","essays"]', rating: 4.6, reviewsCount: 87, shopId: books.id } })
+  // Herbal & Unani
+  await db.product.create({ data: { name: 'Pure Shilajit (Gold Grade) 20g', slug: 'pure-shilajit-gold-20g', description: 'Gold-grade Shilajit harvested from KPK\'s high mountains. Lab-tested for heavy metals. Traditional energy & vitality supplement.', price: 1850, compareAtPrice: 2400, image: img('photo-1559181567-c3190ca998b5'), stock: 50, category: 'Herbal & Unani', tags: '["shilajit","lab-tested","vitality"]', rating: 4.9, reviewsCount: 156, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Kalonji (Black Seed) Oil 100ml', slug: 'kalonji-oil-100ml', description: 'Cold-pressed Kalonji oil from pure black seeds. No additives. Traditionally used for immunity and wellness.', price: 650, image: img('photo-1611073761521-27e3f6771b7f'), stock: 130, category: 'Herbal & Unani', tags: '["kalonji","black-seed","cold-pressed"]', rating: 4.8, reviewsCount: 203, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Herbal Hair Oil (Rosemary + Amla) 200ml', slug: 'herbal-hair-oil-200ml', description: 'Traditional herbal hair oil blend — rosemary, amla, coconut. For stronger, healthier hair. Made in small batches.', price: 850, compareAtPrice: 1050, image: img('photo-1602874801006-5dec0d5e7c4f'), stock: 75, category: 'Herbal & Unani', tags: '["hair-care","herbal","amla"]', rating: 4.7, reviewsCount: 89, shopId: shop.id } })
 
-  // Terra Greens — Plants
-  await db.product.create({ data: { name: 'Monstera Deliciosa — Medium', slug: 'monstera-deliciosa-medium', description: 'A statement plant with iconic split leaves. Thrives in bright indirect light. Potted in a 6" nursery pot.', price: 38.0, image: img('photo-1614594975525-e45190c55d0b'), stock: 60, category: 'Houseplants', tags: '["bestseller","indoor"]', rating: 4.8, reviewsCount: 256, featured: true, shopId: plants.id } })
-  await db.product.create({ data: { name: 'Snake Plant — Laurentii', slug: 'snake-plant-laurentii', description: 'Nearly indestructible and air-purifying. Tolerates low light and infrequent watering.', price: 28.0, image: img('photo-1593482892290-f54927ae1bb1'), stock: 90, category: 'Houseplants', tags: '["easy","air-purifying"]', rating: 4.7, reviewsCount: 174, shopId: plants.id } })
-  await db.product.create({ data: { name: 'Garden Pruning Shears', slug: 'garden-pruning-shears', description: 'Japanese steel bypass pruners with ergonomic handles. Cuts up to 1" branches cleanly.', price: 34.0, compareAtPrice: 45, image: img('photo-1416879592907-86be0f6417cd'), stock: 140, category: 'Garden Tools', tags: '["tool","steel"]', rating: 4.9, reviewsCount: 98, shopId: plants.id } })
+  // Textiles & Khaddar
+  await db.product.create({ data: { name: 'Handloom Khaddar Fabric (Winter) — Per Meter', slug: 'khaddar-fabric-winter-per-meter', description: 'Authentic handloom Khaddar fabric from KPK weavers. Warm, durable, perfect for winter shalwar kameez. Sold per meter.', price: 450, image: img('photo-1602810318383-e386cc2a3ccf'), stock: 200, category: 'Textiles & Khaddar', tags: '["khaddar","handloom","winter"]', rating: 4.7, reviewsCount: 42, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Peshawari Wool Shawl — Charcoal', slug: 'peshawari-wool-shawl-charcoal', description: 'Handwoven wool shawl in charcoal grey. Warm, lightweight, elegant. A winter essential.', price: 1950, compareAtPrice: 2500, image: img('photo-1601924994987-69e26d50dc26'), stock: 40, category: 'Textiles & Khaddar', tags: '["shawl","wool","winter"]', rating: 4.8, reviewsCount: 37, shopId: shop.id } })
+
+  // Gift Hampers
+  await db.product.create({ data: { name: 'Eid Sweet Hamper (Honey + Ghee + Dry Fruits)', slug: 'eid-sweet-hamper', description: 'A curated Eid hamper: 250g Sidr Honey + 300g Bilona Ghee + 250g Chilgoza + 250g Afghani Almonds. Gift-boxed with a personal note option.', price: 4500, compareAtPrice: 5500, image: img('photo-1544947950-fa07a98d237f'), stock: 30, category: 'Gift Hampers', tags: '["eid","gift","hamper"]', rating: 4.9, reviewsCount: 28, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Wedding Gift Box (Chappal + Shawl)', slug: 'wedding-gift-box-chappal-shawl', description: 'A wedding gift combo: one Wedding Chappal (tan) + one Peshawari Wool Shawl. Beautifully boxed. Perfect for grooms.', price: 5500, image: img('photo-1513885535751-8b9238bd345c'), stock: 15, category: 'Gift Hampers', tags: '["wedding","gift","combo"]', rating: 5.0, reviewsCount: 12, shopId: shop.id } })
 
   // -------- HERO SLIDES --------
-  await db.heroSlide.create({ data: { title: 'Golden Hive — Pure Mountain Honey', subtitle: 'Raw, unfiltered, harvested by hand. Taste the meadow.', image: img('photo-1587049352846-4ef4520d0a46'), ctaText: 'Shop Honey', ctaLink: '/?shop=golden-hive', order: 1, isActive: true, bgColor: '#fef3c7' } })
-  await db.heroSlide.create({ data: { title: 'Maison de Parfum — Your Story, Bottled', subtitle: 'Artisan fragrances from rare absolutes and modern molecules.', image: img('photo-1592945403244-b3fbafd7f539'), ctaText: 'Discover Scents', ctaLink: '/?shop=maison-parfum', order: 2, isActive: true, bgColor: '#f5d0fe' } })
-  await db.heroSlide.create({ data: { title: 'Loom & Thread — Fewer, Better Things', subtitle: 'Organic fabrics, timeless silhouettes, designed to last.', image: img('photo-1490481651871-ab68de25d43d'), ctaText: 'Shop Clothing', ctaLink: '/?shop=loom-thread', order: 3, isActive: true, bgColor: '#ccfbf1' } })
+  await db.heroSlide.create({ data: { title: 'Pure Charsadda Honey — Lab Tested', subtitle: 'Sidr, Palosa, Acacia & more. Straight from KPK beekeepers. No adulteration, ever.', image: img('photo-1587049352846-4ef4520d0a46'), ctaText: 'Shop Honey', ctaLink: '/?category=honey', order: 1, isActive: true, bgColor: '#fef3c7' } })
+  await db.heroSlide.create({ data: { title: 'Bilona Desi Ghee — Made the Old Way', subtitle: 'Hand-churned, slow-cooked, pure. The ghee your grandmother would approve of.', image: img('photo-1602874801006-5dec0d5e7c4f'), ctaText: 'Shop Ghee', ctaLink: '/?category=desi-ghee', order: 2, isActive: true, bgColor: '#fce7f3' } })
+  await db.heroSlide.create({ data: { title: 'Handcrafted Charsadda Chappals', subtitle: 'Made by master cobblers in Prang. Traditional leather, timeless style.', image: img('photo-1542291026-7eec264c27ff'), ctaText: 'Shop Chappals', ctaLink: '/?category=peshawari-chappal', order: 3, isActive: true, bgColor: '#e7e5e4' } })
 
   // -------- SETTINGS --------
   const settings = [
-    { key: 'storeName', value: 'MallMart' },
-    { key: 'storeTagline', value: 'One marketplace. Many stories.' },
-    { key: 'announcement', value: 'Free shipping on orders over $50 — across all our shops.' },
+    { key: 'storeName', value: "Asif's Brothers Store" },
+    { key: 'storeTagline', value: 'Authentic KPK, delivered nationwide.' },
+    { key: 'announcement', value: 'Free delivery on orders above Rs. 4,000 — nationwide. COD available. 🚚' },
     { key: 'announcementActive', value: 'true' },
-    { key: 'currency', value: '$' },
-    { key: 'primaryColor', value: '#d97706' },
-    { key: 'footerAbout', value: 'MallMart brings together independent makers under one roof — honey artisans, fashion houses, perfumers, and more. Every shop is handpicked for craft and quality.' },
-    { key: 'footerEmail', value: 'hello@mallmart.shop' },
-    { key: 'footerPhone', value: '+1 (555) 010-2024' },
-    { key: 'footerAddress', value: '128 Market Lane, Portland, OR' },
-    { key: 'socialTwitter', value: 'https://twitter.com' },
-    { key: 'socialInstagram', value: 'https://instagram.com' },
-    { key: 'socialFacebook', value: 'https://facebook.com' },
-    { key: 'shippingFlatRate', value: '5.99' },
-    { key: 'shippingFreeThreshold', value: '50' },
+    { key: 'currency', value: 'Rs. ' },
+    { key: 'currencySymbol', value: 'Rs. ' },
+    { key: 'primaryColor', value: '#b45309' },
+    { key: 'defaultLanguage', value: 'en' },
+    { key: 'footerAbout', value: "Asif's Brothers Store brings the finest of Khyber Pakhtunkhwa to your doorstep — pure Charsadda honey, traditional Bilona ghee, handcrafted Peshawari chappals, premium dry fruits, and natural herbal remedies. Sourced directly from local farmers and artisans, with no middlemen and no adulteration." },
+    { key: 'footerEmail', value: 'orders@asifbrothers.com' },
+    { key: 'footerPhone', value: '+92 300 0000000' },
+    { key: 'footerPhone2', value: '+92 311 0000000' },
+    { key: 'footerAddress', value: 'Charsadda, Khyber Pakhtunkhwa, Pakistan' },
+    { key: 'socialWhatsapp', value: 'https://wa.me/923000000000' },
+    { key: 'socialFacebook', value: 'https://facebook.com/asifbrothers' },
+    { key: 'socialInstagram', value: 'https://instagram.com/asifbrothers' },
+    { key: 'socialYoutube', value: 'https://youtube.com/@asifbrothers' },
+    { key: 'shippingFlatRate', value: '200' },
+    { key: 'shippingFreeThreshold', value: '4000' },
   ]
   await db.setting.createMany({ data: settings })
 
+  // -------- PAYMENT GATEWAYS --------
+  const gateways = [
+    {
+      key: 'cod',
+      displayName: 'Cash on Delivery',
+      description: 'Pay in cash when your order arrives. Pakistan\'s most trusted payment method.',
+      instructions: 'Please have the exact cash ready for the rider. Inspect your parcel before paying.',
+      icon: '💵',
+      isActive: true,
+      isTestMode: false,
+      sortOrder: 1,
+      credentials: '{}',
+    },
+    {
+      key: 'jazzcash',
+      displayName: 'JazzCash',
+      description: 'Mobile wallet & bank transfer via JazzCash. Instant, secure, widely used in Pakistan.',
+      instructions: 'You will be redirected to JazzCash to complete your payment securely.',
+      icon: '📱',
+      isActive: false,
+      isTestMode: true,
+      sortOrder: 2,
+      credentials: '{}',
+    },
+    {
+      key: 'easypaisa',
+      displayName: 'Easypaisa',
+      description: 'Telenor Easypaisa mobile wallet & bank transfer. Fast and reliable.',
+      instructions: 'You will receive a payment prompt on your Easypaisa account.',
+      icon: '📲',
+      isActive: false,
+      isTestMode: true,
+      sortOrder: 3,
+      credentials: '{}',
+    },
+    {
+      key: 'raast',
+      displayName: 'Raast',
+      description: 'Pakistan\'s government instant payment system. Free, instant bank-to-bank transfer.',
+      instructions: 'Scan the Raast QR code or use your Raast ID to pay instantly.',
+      icon: '🏦',
+      isActive: false,
+      isTestMode: true,
+      sortOrder: 4,
+      credentials: '{}',
+    },
+    {
+      key: 'banktransfer',
+      displayName: 'Bank Transfer',
+      description: 'Direct bank deposit/transfer. Use for bulk or wholesale orders.',
+      instructions: 'Transfer to: Meezan Bank, Account 0123456789012, Asif Brothers. Send slip to WhatsApp.',
+      icon: '🏦',
+      isActive: false,
+      isTestMode: false,
+      sortOrder: 5,
+      credentials: '{}',
+    },
+    {
+      key: 'stripe',
+      displayName: 'Stripe (International Cards)',
+      description: 'For overseas Pakistani customers paying with international debit/credit cards.',
+      instructions: 'Secure card payment via Stripe. For international customers only.',
+      icon: '💳',
+      isActive: false,
+      isTestMode: true,
+      sortOrder: 6,
+      credentials: '{}',
+    },
+  ]
+  for (const g of gateways) {
+    await db.paymentGateway.create({ data: g })
+  }
+
   console.log('Seed complete.')
-  console.log(`Shops: ${shops.length}, Categories: 16, Products: 28, HeroSlides: 3, Settings: ${settings.length}`)
+  console.log(`Shop: 1 (Asif's Brothers Store), Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6`)
 }
 
 main()

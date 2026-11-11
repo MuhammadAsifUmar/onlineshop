@@ -10,6 +10,7 @@ import { ProductsManager } from './products-manager'
 import { OrdersManager } from './orders-manager'
 import { HeroManager } from './hero-manager'
 import { SettingsManager } from './settings-manager'
+import { PaymentManager } from './payment-manager'
 
 export type AdminSection =
   | 'dashboard'
@@ -17,10 +18,11 @@ export type AdminSection =
   | 'products'
   | 'orders'
   | 'hero'
+  | 'payments'
   | 'settings'
 
 /**
- * MallMart admin control panel.
+ * Asif's Brothers Store admin control panel.
  * Self-contained client component tree. Mount with <AdminApp /> in page.tsx.
  */
 export function AdminApp() {
@@ -55,6 +57,7 @@ export function AdminApp() {
           {section === 'products' && <ProductsManager />}
           {section === 'orders' && <OrdersManager />}
           {section === 'hero' && <HeroManager />}
+          {section === 'payments' && <PaymentManager />}
           {section === 'settings' && <SettingsManager />}
         </main>
       </div>

@@ -62,6 +62,23 @@ export type Setting = {
   value: string
 }
 
+export type PaymentGateway = {
+  id: string
+  key: string
+  displayName: string
+  description: string
+  instructions: string
+  icon: string | null
+  credentials: Record<string, string> // parsed from JSON
+  isActive: boolean
+  isTestMode: boolean
+  sortOrder: number
+  createdAt: string
+}
+
+// Credentials shape varies per gateway — kept generic for admin flexibility.
+export type PaymentCredentials = Record<string, string>
+
 export type SettingsMap = Record<string, string>
 
 export type OrderItem = {

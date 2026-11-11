@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/select'
 import { useShops, useHeroSlides, useSettings, useProducts } from '@/lib/queries'
 import { useCart } from '@/lib/cart-store'
+import { useT } from '@/lib/i18n'
 import type { Product, Shop, HeroSlide, SettingsMap } from '@/lib/types'
 import { Header } from './header'
 import { Footer } from './footer'
@@ -237,10 +238,11 @@ function HomeView({
   onAddToCart: (p: Product) => void
   onNavigateShop: (slug: string | null) => void
 }) {
+  const { t } = useT()
   const featuredHeader = (
     <Badge variant="secondary" className="gap-1">
       <Sparkles className="size-3.5 text-primary" />
-      Handpicked
+      {t('home.handpicked')}
     </Badge>
   )
 
@@ -263,13 +265,13 @@ function HomeView({
           <div>
             <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
               <StoreIcon className="size-3.5" />
-              Our marketplace
+              {t('home.shopsEyebrow')}
             </div>
             <h2 id="shops-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Explore our shops
+              {t('home.shopsTitle')}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              A curated collection of specialty stores, all under one roof.
+              {t('home.shopsSubtitle')}
             </p>
           </div>
         </div>
@@ -352,10 +354,10 @@ function FallbackHero() {
           Welcome
         </div>
         <h2 className="text-3xl font-bold leading-tight sm:text-4xl md:text-5xl">
-          Many shops. One marketplace.
+          Authentic KPK, delivered nationwide.
         </h2>
         <p className="mt-3 text-base text-white/90 sm:text-lg">
-          Discover honey, cloth, perfumes, electronics, books, plants and more — all curated under one roof.
+          Pure Charsadda honey, Bilona desi ghee, handcrafted Peshawari chappals, premium dry fruits, and natural herbal remedies — sourced directly from local farmers and artisans.
         </p>
       </div>
     </div>

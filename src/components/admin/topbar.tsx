@@ -2,6 +2,7 @@
 
 import { Menu, ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { LocaleSwitcher } from '@/components/locale-switcher'
 import type { AdminSection } from './admin-app'
 
 const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
@@ -10,6 +11,7 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   products: { title: 'Products', subtitle: 'Manage products across all shops' },
   orders: { title: 'Orders', subtitle: 'Track and fulfill customer orders' },
   hero: { title: 'Hero Banners', subtitle: 'Manage storefront hero slides' },
+  payments: { title: 'Payments', subtitle: 'Configure payment methods and credentials' },
   settings: { title: 'Settings', subtitle: 'Site-wide configuration' },
 }
 
@@ -20,7 +22,7 @@ export function Topbar({
   section: AdminSection
   onMenuClick: () => void
 }) {
-  const t = TITLES[section]
+  const meta = TITLES[section]
   return (
     <header className="h-16 border-b bg-background flex items-center gap-3 px-4 md:px-6 sticky top-0 z-10">
       <Button
@@ -33,9 +35,10 @@ export function Topbar({
         <Menu className="size-5" />
       </Button>
       <div className="flex-1 min-w-0">
-        <h1 className="font-semibold text-lg leading-tight truncate">{t.title}</h1>
-        <p className="text-xs text-muted-foreground truncate">{t.subtitle}</p>
+        <h1 className="font-semibold text-lg leading-tight truncate">{meta.title}</h1>
+        <p className="text-xs text-muted-foreground truncate">{meta.subtitle}</p>
       </div>
+      <LocaleSwitcher compact />
       <Button asChild variant="outline" size="sm">
         <a href="/" aria-label="Open the storefront in a new tab">
           <ExternalLink className="size-4" />

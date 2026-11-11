@@ -109,3 +109,21 @@ model Setting {
   key   String @unique
   value String
 }
+
+// Payment gateways managed by admin — fully editable, no developer needed.
+// Admin can enable/disable, reorder, and edit credentials + checkout instructions.
+// Supported out of the box: cod, jazzcash, easypaisa, raast, stripe, banktransfer
+model PaymentGateway {
+  id           String  @id @default(cuid())
+  key          String  @unique // cod | jazzcash | easypaisa | raast | stripe | banktransfer | custom
+  displayName  String
+  description  String  @default("")
+  instructions String  @default("") // shown to customer at checkout
+  icon         String?  // emoji or image URL
+  credentials  String  @default("{}") // JSON: { apiKey, merchantId, salt, ... } (server-side only)
+  isActive     Boolean @default(false)
+  isTestMode   Boolean @default(true)
+  sortOrder    Int     @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

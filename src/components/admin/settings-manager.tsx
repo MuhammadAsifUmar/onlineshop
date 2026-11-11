@@ -104,16 +104,16 @@ export function SettingsManager() {
             <Label htmlFor="s-storeName">Store name</Label>
             <Input
               id="s-storeName"
-              value={val('storeName', 'MallMart')}
+              value={val('storeName', "Asif's Brothers Store")}
               onChange={(e) => setField('storeName', e.target.value)}
-              placeholder="MallMart"
+              placeholder="Asif's Brothers Store"
             />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="s-storeTagline">Store tagline</Label>
             <Input
               id="s-storeTagline"
-              value={val('storeTagline', 'One marketplace. Many stories.')}
+              value={val('storeTagline', 'Authentic KPK, delivered nationwide.')}
               onChange={(e) => setField('storeTagline', e.target.value)}
             />
           </div>
@@ -252,7 +252,7 @@ export function SettingsManager() {
               value={val('footerAbout', '')}
               onChange={(e) => setField('footerAbout', e.target.value)}
               rows={3}
-              placeholder="MallMart brings together independent makers under one roof…"
+              placeholder="Asif's Brothers Store brings the finest of KPK to your doorstep…"
             />
           </div>
           <div className="space-y-1.5">

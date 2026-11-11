@@ -21,6 +21,8 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LocaleSwitcher } from '@/components/locale-switcher'
+import { useT } from '@/lib/i18n'
 import type { Shop, SettingsMap } from '@/lib/types'
 
 type Props = {
@@ -47,7 +49,8 @@ export function Header({
   currentShopSlug,
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
-  const storeName = settings?.storeName || 'MallMart'
+  const { t } = useT()
+  const storeName = settings?.storeName || "Asif's Brothers Store"
   const announcementActive = settings?.announcementActive === 'true'
   const announcement = settings?.announcement
   const activeShops = (shops ?? []).filter((s) => s.isActive)
@@ -182,18 +185,18 @@ export function Header({
           {/* Desktop nav */}
           <nav className="ml-4 hidden items-center gap-1 md:flex" aria-label="Primary">
             <Button variant="ghost" size="sm" onClick={goHome}>
-              Home
+              {t('nav.home')}
             </Button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-1">
-                  Shops
+                  {t('nav.shops')}
                   <ChevronDown className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
                 <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-                  All shops
+                  {t('nav.shops')}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {shopsLoading ? (
@@ -237,7 +240,7 @@ export function Header({
               <Input
                 id="desktop-search"
                 type="search"
-                placeholder="Search across all shops…"
+                placeholder={t('search.acrossShops')}
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-9"
@@ -257,6 +260,7 @@ export function Header({
 
           {/* Right actions */}
           <div className="ml-auto flex items-center gap-1 md:ml-2">
+            <LocaleSwitcher />
             <Button
               variant="ghost"
               size="sm"
@@ -266,7 +270,7 @@ export function Header({
               }}
             >
               <Settings className="size-4" />
-              Admin
+              {t('nav.admin')}
             </Button>
             <Button
               variant="ghost"

@@ -6,6 +6,7 @@ import {
   Package,
   ShoppingCart,
   ImagePlus,
+  CreditCard,
   Settings as SettingsIcon,
   ExternalLink,
 } from 'lucide-react'
@@ -24,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'products', label: 'Products', icon: Package },
   { id: 'orders', label: 'Orders', icon: ShoppingCart },
   { id: 'hero', label: 'Hero Banners', icon: ImagePlus },
+  { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
 ]
 
@@ -43,10 +45,10 @@ export function Sidebar({
       {/* Brand */}
       <div className="h-16 flex items-center gap-2.5 px-5 border-b shrink-0">
         <div className="size-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-base shadow-sm">
-          M
+          AB
         </div>
         <div className="min-w-0">
-          <div className="font-semibold leading-tight truncate">MallMart</div>
+          <div className="font-semibold leading-tight truncate">Asif's Brothers</div>
           <div className="text-[11px] text-muted-foreground leading-tight">
             Admin Panel
           </div>

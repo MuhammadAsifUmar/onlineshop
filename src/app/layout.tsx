@@ -15,24 +15,26 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MallMart — One marketplace. Many shops.",
+  title: "Asif's Brothers Store — Authentic KPK, delivered nationwide.",
   description:
-    "MallMart brings together independent makers under one roof — honey artisans, fashion houses, perfumers, electronics, books, plants and more. Shop across specialty stores in a single marketplace.",
+    "Asif's Brothers Store brings the finest of Khyber Pakhtunkhwa to your doorstep — pure Charsadda honey, traditional Bilona ghee, handcrafted Peshawari chappals, premium dry fruits, and natural herbal remedies. Sourced directly from local farmers and artisans.",
   keywords: [
-    "marketplace",
-    "multi-shop",
-    "ecommerce",
-    "honey",
-    "clothing",
-    "perfume",
-    "MallMart",
+    "Asif Brothers",
+    "Charsadda honey",
+    "Sidr honey Pakistan",
+    "Palosa honey",
+    "desi ghee",
+    "Peshawari chappal",
+    "KPK products",
+    "Pakistan ecommerce",
+    "dry fruits Pakistan",
   ],
-  authors: [{ name: "MallMart" }],
+  authors: [{ name: "Asif's Brothers Store" }],
   openGraph: {
-    title: "MallMart — One marketplace. Many shops.",
+    title: "Asif's Brothers Store — Authentic KPK, delivered nationwide.",
     description:
-      "Shop across specialty stores — honey, clothing, perfume, electronics, books, plants — all under one marketplace.",
-    siteName: "MallMart",
+      "Pure Charsadda honey, Bilona ghee, handcrafted Peshawari chappals, dry fruits & herbal remedies — sourced directly from KPK.",
+    siteName: "Asif's Brothers Store",
     type: "website",
   },
 };

@@ -23,8 +23,11 @@ export async function apiFetch<T>(url: string, options?: RequestInit): Promise<T
   return JSON.parse(text) as T
 }
 
-export const formatCurrency = (n: number, symbol = '$') =>
-  `${symbol}${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+export const formatCurrency = (n: number, symbol = '$') => {
+  // PKR uses "Rs. " prefix with a space; default formatting handles the rest.
+  const num = n.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+  return `${symbol}${num}`
+}
 
 export const formatShortDate = (iso: string) => {
   const d = new Date(iso)

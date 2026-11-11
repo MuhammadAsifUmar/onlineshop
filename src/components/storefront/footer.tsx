@@ -10,8 +10,8 @@ type Props = {
 }
 
 export function Footer({ settings, shops, onNavigateShop }: Props) {
-  const storeName = settings?.storeName || 'MallMart'
-  const tagline = settings?.storeTagline || 'A marketplace of curated shops.'
+  const storeName = settings?.storeName || "Asif's Brothers Store"
+  const tagline = settings?.storeTagline || 'Authentic KPK, delivered nationwide.'
   const about = settings?.footerAbout
   const email = settings?.footerEmail
   const phone = settings?.footerPhone
