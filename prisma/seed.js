@@ -15,6 +15,7 @@ async function main() {
   await db.review.deleteMany()
   await db.discount.deleteMany()
   await db.shippingCourier.deleteMany()
+  await db.article.deleteMany()
   await db.order.deleteMany()
   await db.customPage.deleteMany()
   await db.socialLink.deleteMany()
@@ -369,8 +370,67 @@ async function main() {
     await db.review.create({ data: r })
   }
 
+  // -------- BLOG ARTICLES (content marketing for SEO) --------
+  const articles = [
+    {
+      title: '5 Ways to Use Sidr Honey (And Why It\'s Worth the Price)',
+      slug: '5-ways-to-use-sidr-honey',
+      excerpt: 'Sidr honey is the king of honeys — dark, rich, and packed with natural goodness. Here are 5 ways to use it daily.',
+      content: `<h2>Why Sidr Honey?</h2><p>Sidr honey comes from the Sidr (Beri) tree, native to the arid regions of Pakistan. It's darker, thicker, and more aromatic than regular honey — and it's considered the purest, most potent honey in traditional medicine.</p><h2>1. Morning Wellness Drink</h2><p>Add 1 teaspoon of Sidr honey to a glass of warm water with a squeeze of lemon. Drink it on an empty stomach for energy + immunity. Many people report better digestion and fewer seasonal colds.</p><h2>2. Natural Cough Remedy</h2><p>Mix Sidr honey with freshly grated ginger and a pinch of black pepper. Take 1 teaspoon 2-3 times a day. It coats the throat and soothes coughs — a traditional remedy used for generations in KPK.</p><h2>3. Drizzled Over Breakfast</h2><p>Sidr honey's rich, caramel-like flavor makes it perfect over yogurt, oatmeal, or fresh fruit. A little goes a long way — its bold taste means you use less.</p><h2>4. Post-Workout Recovery</h2><p>1 teaspoon straight from the spoon after exercise. Honey provides natural fast-absorbing carbohydrates, and Sidr's mineral content makes it ideal for recovery.</p><h2>5. Natural Face Mask</h2><p>Mix 1 teaspoon Sidr honey with a pinch of turmeric. Apply to clean skin for 10 minutes, then rinse. Honey's antibacterial properties + turmeric's anti-inflammatory make a simple, effective glow mask.</p><h2>How to Spot Fake Sidr Honey</h2><p>Real Sidr honey is dark amber, thick, and has a distinctive woody aroma. It crystallizes over time (a sign of purity). Always buy from a trusted source — at Asif's Brothers Store, our Sidr honey is lab-tested for purity.</p>`,
+      coverImage: img('photo-1587049352846-4ef4520d0a46'),
+      category: 'Health Tips',
+      author: "Asif's Brothers Store",
+      tags: '["honey","sidr","health","recipe"]',
+      status: 'published',
+      seoTitle: '5 Ways to Use Sidr Honey — Health Benefits + Recipes',
+      seoDescription: 'Discover 5 ways to use Sidr honey daily — morning wellness drink, natural cough remedy, breakfast drizzle, post-workout recovery, and a face mask. Pure, lab-tested Sidr honey from KPK.',
+    },
+    {
+      title: 'Bilona Ghee vs Regular Ghee: What\'s the Difference?',
+      slug: 'bilona-ghee-vs-regular-ghee',
+      excerpt: 'Bilona ghee is made the slow, traditional way — hand-churned from yogurt. Here\'s why it tastes better and costs more.',
+      content: `<h2>What is Bilona Ghee?</h2><p>Bilona ghee is made using an ancient method: milk is curdled into yogurt, then hand-churned (using a wooden bilona) to extract butter, which is then slow-cooked into ghee. This is in contrast to the modern method, which uses cream directly and industrial machinery.</p><h2>Why the Traditional Method Matters</h2><p>The Bilona method preserves the natural enzymes and probiotics from the yogurt fermentation. The slow churning incorporates air, making the ghee lighter and easier to digest. The low-heat cooking preserves the nutrients that high-heat industrial methods destroy.</p><h2>Taste Difference</h2><p>Bilona ghee has a rich, nutty aroma and a granular texture. It tastes like the ghee your grandmother made. Industrial ghee is smoother but blander — and often made from milk powder or vegetable oils (read the label!).</p><h2>Health Benefits</h2><ul><li><strong>Higher in butyric acid</strong> — supports gut health and reduces inflammation</li><li><strong>Rich in fat-soluble vitamins</strong> — A, D, E, K (preserved by low-heat cooking)</li><li><strong>Easier to digest</strong> — the churning process breaks down fats</li><li><strong>Lower in trans fats</strong> — no industrial processing</li></ul><h2>How to Use Bilona Ghee</h2><p>1 teaspoon daily on warm roti, in daal, or melted over rice. For cooking, use it in place of oil for traditional dishes — the aroma elevates everything. Avoid high-heat frying; Bilona ghee is best for low-medium heat to preserve its nutrients.</p><h2>Why It Costs More</h2><p>Bilona ghee takes 8-10x longer to make than industrial ghee (the churning is slow). It also requires more milk — about 25-30 liters of milk yields 1 liter of Bilona ghee, vs 12-15 liters for industrial. You're paying for purity, tradition, and nutrition.</p>`,
+      coverImage: img('photo-1602874801006-5dec0d5e7c4f'),
+      category: 'Health Tips',
+      author: "Asif's Brothers Store",
+      tags: '["ghee","bilona","health","traditional"]',
+      status: 'published',
+      seoTitle: 'Bilona Ghee vs Regular Ghee — Taste, Health, and Why It Costs More',
+      seoDescription: 'Bilona ghee is hand-churned from yogurt the traditional way. Learn why it tastes better, is healthier, and costs more than industrial ghee.',
+    },
+    {
+      title: 'The Story of Charsadda Chappal: 200 Years of Craftsmanship',
+      slug: 'story-of-charsadda-chappal',
+      excerpt: 'The iconic Peshawari chappal has been made in Charsadda for generations. Meet the cobblers keeping the tradition alive.',
+      content: `<h2>A Living Tradition</h2><p>Walk through the bazaars of Charsadda and you'll hear the rhythmic tapping of hammers on leather. The Peshawari chappal — also called the Charsadda chappal — has been made here for over 200 years, passed down through generations of master cobblers.</p><h2>What Makes a Charsadda Chappal Special?</h2><p>Unlike mass-produced sandals, a real Charsadda chappal is:</p><ul><li><strong>Hand-stitched</strong> — each pair takes 4-6 hours to make, with no machines</li><li><strong>Made from buffalo leather</strong> — durable and breathable</li><li><strong>Double-layered sole</strong> — the signature chunky look + long-lasting wear</li><li><strong>Custom-fitted</strong> — cobblers shape the leather to your foot</li></ul><h2>The Making Process</h2><p>1. <strong>Cutting the leather</strong> — patterns are hand-cut from buffalo hide<br/>2. <strong>Shaping the straps</strong> — strips are softened and formed<br/>3. <strong>Stitching</strong> — waxed thread, hand-stitched, no glue<br/>4. <strong>Sole assembly</strong> — two layers of leather + a rubber base<br/>5. <strong>Finishing</strong> — edges polished, leather conditioned</p><h2>Why They Last for Years</h2><p>A genuine Charsadda chappal, with proper care, lasts 3-5 years of regular wear. The leather molds to your foot, becoming more comfortable over time. When the sole wears out, a cobbler can re-sole it — making them more sustainable than throwaway sandals.</p><h2>Supporting Local Artisans</h2><p>By buying directly from Charsadda — like at Asif's Brothers Store — you support the master cobblers, not middlemen. Each purchase keeps a centuries-old craft alive.</p>`,
+      coverImage: img('photo-1542291026-7eec264c27ff'),
+      category: 'Stories',
+      author: "Asif's Brothers Store",
+      tags: '["chappal","charsadda","craft","story"]',
+      status: 'published',
+      seoTitle: 'The Story of Charsadda Chappal — 200 Years of Craftsmanship',
+      seoDescription: 'The iconic Peshawari chappal has been hand-stitched in Charsadda for 200 years. Learn the craft process and why each pair lasts for years.',
+    },
+    {
+      title: 'Shilajit: The Ancient Himalayan Secret for Energy',
+      slug: 'shilajit-ancient-himalayan-secret',
+      excerpt: 'Shilajit has been used in Ayurvedic and Unani medicine for 3,000 years. Here\'s what it does and how to use it safely.',
+      content: `<h2>What is Shilajit?</h2><p>Shilajit is a sticky, tar-like substance that oozes from rocks in high mountain ranges — the Himalayas, Karakoram, and Hindu Kush. It forms over centuries from the decomposition of plant matter under pressure. Rich in fulvic acid and 80+ minerals, it's one of the most prized remedies in traditional medicine.</p><h2>Traditional Uses</h2><p>In Unani and Ayurvedic medicine, shilajit has been used for 3,000 years to:</p><ul><li>Boost energy and stamina</li><li>Improve cognitive function and memory</li><li>Support healthy aging</li><li>Enhance nutrient absorption</li><li>Promote testosterone in men (some studies suggest)</li></ul><h2>Modern Research</h2><p>Recent studies have shown shilajit may:</p><ul><li>Reduce inflammation (fulvic acid is anti-inflammatory)</li><li>Support mitochondrial function (cellular energy)</li><li>Protect against cognitive decline</li><li>Help regulate blood sugar</li></ul><h2>How to Take It</h2><p>A pea-sized amount (200-300mg) dissolved in warm water or milk, once daily. Start with a small amount and see how your body responds. Best taken in the morning — it can interfere with sleep if taken late.</p><h2>Safety + Purity</h2><p><strong>This is critical:</strong> shilajit can contain heavy metals (lead, arsenic, mercury) if not properly purified. Always buy lab-tested shilajit from a trusted source. At Asif's Brothers Store, our Gold Grade Shilajit is lab-tested for heavy metals — we provide the lab reports.</p><h2>Who Should Avoid It</h2><p>Don't take shilajit if you're pregnant, breastfeeding, or have a bleeding disorder. Consult your doctor if you take blood thinners or have high blood pressure.</p>`,
+      coverImage: img('photo-1559181567-c3190ca998b5'),
+      category: 'Health Tips',
+      author: "Asif's Brothers Store",
+      tags: '["shilajit","himalayan","health","energy"]',
+      status: 'published',
+      seoTitle: 'Shilajit: The Ancient Himalayan Secret for Energy — Benefits + Safety',
+      seoDescription: 'Shilajit has been used for 3,000 years for energy, cognition, and healthy aging. Learn the benefits, how to take it, and why lab-testing for heavy metals is critical.',
+    },
+  ]
+  for (const a of articles) {
+    await db.article.create({ data: a })
+  }
+
   console.log('Seed complete.')
-  console.log(`Shop: 1, Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6, SocialLinks: ${socialLinks.length}, CustomPages: ${customPages.length}, Couriers: ${couriers.length}, Discounts: ${discounts.length}, Reviews: ${reviews.length}`)
+  console.log(`Shop: 1, Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6, SocialLinks: ${socialLinks.length}, CustomPages: ${customPages.length}, Couriers: ${couriers.length}, Discounts: ${discounts.length}, Reviews: ${reviews.length}, Articles: ${articles.length}`)
 }
 
 main()

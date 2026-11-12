@@ -58,12 +58,16 @@ model Product {
   featured      Boolean  @default(false)
   shopId        String
   shop          Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  // SEO fields — admin editable, used in <title>, meta description, JSON-LD
+  seoTitle      String?
+  seoDescription String?
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([shopId])
   @@index([featured])
   @@index([isActive])
+  @@index([category])
 }
 
 model Order {
@@ -228,4 +232,27 @@ model Review {
 
   @@index([productId])
   @@index([status])
+}
+
+// Blog articles — content marketing (recipes, honey benefits, ghee uses, etc.)
+// Boosts SEO + engages customers. Admin-managed with SEO fields.
+model Article {
+  id            String   @id @default(cuid())
+  title         String
+  slug          String   @unique
+  excerpt       String   @default("")
+  content       String   @default("") // rich text / HTML body
+  coverImage    String?
+  category      String?  // e.g. "Recipes", "Health Tips", "Stories"
+  author        String   @default("Asif's Brothers Store")
+  tags          String   @default("[]") // JSON array
+  status        String   @default("published") // draft | published
+  publishedAt   DateTime @default(now())
+  seoTitle      String?
+  seoDescription String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status])
+  @@index([category])
 }

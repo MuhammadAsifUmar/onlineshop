@@ -16,6 +16,7 @@ import {
   Users,
   Ticket,
   Star,
+  Newspaper,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AdminSection } from './admin-app'
@@ -36,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'users', label: 'Users', icon: Users },
   { id: 'discounts', label: 'Discounts', icon: Ticket },
   { id: 'reviews', label: 'Reviews', icon: Star },
+  { id: 'articles', label: 'Blog', icon: Newspaper },
   { id: 'hero', label: 'Hero Banners', icon: ImagePlus },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'pages', label: 'Pages', icon: FileText },

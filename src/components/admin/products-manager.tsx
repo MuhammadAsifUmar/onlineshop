@@ -63,6 +63,8 @@ type FormState = {
   shopId: string
   isActive: boolean
   featured: boolean
+  seoTitle: string
+  seoDescription: string
 }
 
 const EMPTY_FORM: FormState = {
@@ -78,6 +80,8 @@ const EMPTY_FORM: FormState = {
   shopId: '',
   isActive: true,
   featured: false,
+  seoTitle: '',
+  seoDescription: '',
 }
 
 export function ProductsManager() {
@@ -122,6 +126,8 @@ export function ProductsManager() {
       shopId: p.shopId,
       isActive: p.isActive,
       featured: p.featured,
+      seoTitle: p.seoTitle ?? '',
+      seoDescription: p.seoDescription ?? '',
     })
     setDialogOpen(true)
   }
@@ -152,6 +158,8 @@ export function ProductsManager() {
       shopId: form.shopId,
       isActive: form.isActive,
       featured: form.featured,
+      seoTitle: form.seoTitle.trim() || null,
+      seoDescription: form.seoDescription.trim() || null,
     }
 
     saveProduct.mutate(payload, {
@@ -507,6 +515,36 @@ export function ProductsManager() {
                 onChange={(e) => setForm({ ...form, tags: e.target.value })}
                 placeholder="bestseller, organic, raw"
               />
+            </div>
+
+            {/* SEO fields */}
+            <div className="space-y-1.5 sm:col-span-2 rounded-lg border bg-muted/20 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+                SEO (optional — improves Google ranking)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="p-seo-title" className="text-sm">SEO title</Label>
+                  <Input
+                    id="p-seo-title"
+                    value={form.seoTitle}
+                    onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+                    placeholder={`${form.name || 'Product'} — Asif's Brothers Store`}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="p-seo-desc" className="text-sm">SEO description</Label>
+                  <Input
+                    id="p-seo-desc"
+                    value={form.seoDescription}
+                    onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
+                    placeholder="One-line summary for Google search results"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                Leave blank to auto-generate from product name + description.
+              </p>
             </div>
 
             <div className="flex items-center gap-6 pt-1 sm:col-span-2">

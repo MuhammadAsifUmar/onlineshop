@@ -94,6 +94,8 @@ export async function POST(req: NextRequest) {
       isActive: body.isActive ?? true,
       featured: !!body.featured,
       shopId,
+      seoTitle: body.seoTitle || null,
+      seoDescription: body.seoDescription || null,
     },
     include: { shop: true },
   })

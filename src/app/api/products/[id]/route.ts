@@ -28,7 +28,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!existing) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
   const body = await req.json()
   const data: any = {}
-  for (const k of ['name', 'description', 'image', 'category', 'isActive', 'featured', 'shopId']) {
+  for (const k of ['name', 'description', 'image', 'category', 'isActive', 'featured', 'shopId', 'seoTitle', 'seoDescription']) {
     if (k in body) data[k] = body[k]
   }
   if (body.price !== undefined) data.price = Number(body.price)

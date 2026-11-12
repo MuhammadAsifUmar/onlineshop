@@ -44,8 +44,31 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+  // Organization JSON-LD — gives Google rich metadata about the store (helps SEO + knowledge panel).
+  const orgJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Store',
+    name: "Asif's Brothers Store",
+    description: 'Authentic KPK products — pure Charsadda honey, Bilona ghee, handcrafted Peshawari chappals, dry fruits, and herbal remedies. Sourced directly from local farmers and artisans in Charsadda, Pakistan.',
+    url: baseUrl,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: 'Charsadda',
+      addressRegion: 'Khyber Pakhtunkhwa',
+      addressCountry: 'PK',
+    },
+    knowsAbout: ['Sidr honey', 'Palosa honey', 'Bilona desi ghee', 'Peshawari chappal', 'dry fruits', 'shilajit', 'KPK products'],
+  }
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+        />
+        <link rel="sitemap" href="/sitemap.xml" />
+      </head>
       <body
         suppressHydrationWarning
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}

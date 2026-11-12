@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review } from '@/lib/types'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review, Article } from '@/lib/types'
 
 export const qk = {
   shops: ['shops'] as const,
@@ -25,6 +25,8 @@ export const qk = {
   discounts: ['discounts'] as const,
   activeDiscounts: ['discounts', 'active'] as const,
   reviews: (params?: Record<string, any>) => ['reviews', params] as const,
+  articles: ['articles'] as const,
+  publishedArticles: ['articles', 'published'] as const,
 }
 
 // ---------- SHOPS ----------
@@ -454,6 +456,39 @@ export function useDeleteReview() {
   return useMutation({
     mutationFn: (id: string) => apiFetch(`/api/reviews/${id}`, { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reviews'] }),
+  })
+}
+
+// ---------- ARTICLES (blog) ----------
+export function useArticles(publishedOnly = false) {
+  return useQuery<Article[]>({
+    queryKey: publishedOnly ? qk.publishedArticles : qk.articles,
+    queryFn: () => apiFetch(`/api/articles${publishedOnly ? '?published=true' : ''}`),
+  })
+}
+
+export function useSaveArticle() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<Article> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/articles/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/articles', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.articles })
+      qc.invalidateQueries({ queryKey: qk.publishedArticles })
+    },
+  })
+}
+
+export function useDeleteArticle() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/articles/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.articles })
+      qc.invalidateQueries({ queryKey: qk.publishedArticles })
+    },
   })
 }
 

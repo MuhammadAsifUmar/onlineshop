@@ -463,3 +463,57 @@ Stage Summary:
 - Files updated: storefront/header.tsx (Sign in dropdown), storefront/footer.tsx (removed Admin Panel link), storefront/checkout-modal.tsx (express checkout + 3-component refactor), prisma/schema.prisma (Order payment fields), api/orders/route.ts (paymentStatus=unpaid + paymentMethod), api/orders/[id]/route.ts (payment confirmation PUT), api/stats/route.ts (confirmed-revenue-only + pendingPayments), admin/dashboard.tsx (Confirmed revenue + Pending payments + Payments card), admin/orders-manager.tsx (Payment column + Confirm button + dialog), admin/status-helpers.tsx (PaymentBadge), lib/types.ts (Order + DashboardStats), lib/queries.ts (useConfirmPayment).
 - Next: still awaiting user's Supabase credentials to activate real Supabase Auth (for both admin + customer) + migrate to Postgres + switch /api/upload to Supabase Storage. Until then, customer accounts work in localStorage-profile mode.
 
+
+---
+Task ID: 11
+Agent: main
+Task: Phase 9 — SEO Suite + Blog module + Category browsing. Strong SEO foundation for Google indexing, content marketing, and better storefront UX.
+
+Work Log:
+- Added SEO fields to Product model: seoTitle, seoDescription (both optional). Added index on category for fast filtering. Pushed schema + regenerated Prisma client.
+- Updated /api/products POST + [id] PUT to accept seoTitle + seoDescription. Updated Product type with SEO fields.
+- Created Article (blog) model in prisma/schema.prisma: title, slug (unique), excerpt, content (HTML), coverImage, category, author, tags (JSON), status (draft/published), publishedAt, seoTitle, seoDescription. Indexes on status + category.
+- Created /api/articles (GET ?published=true&category=X, POST) + /api/articles/[id] (PUT, DELETE) routes with normalize() to parse tags JSON + ISO dates.
+- Added useArticles, useSaveArticle, useDeleteArticle hooks to queries.ts.
+- Added Article type to types.ts.
+- Built /sitemap.xml route (src/app/sitemap.xml/route.ts): auto-generates XML sitemap covering home + /blog + all active products + all published custom pages + all published articles + all categories. Each URL has lastmod + priority. Uses NEXT_PUBLIC_SITE_URL env (defaults to localhost). Cached 1 hour.
+- Built /robots.txt route (src/app/robots.txt/route.ts): allows all crawlers, disallows admin + account + api paths, points to sitemap. Removed conflicting static public/robots.txt so the dynamic route takes over.
+- Added Organization JSON-LD structured data to root layout (src/app/layout.tsx): Store schema with name, description, URL, address (Charsadda, KPK, PK), knowsAbout (Sidr honey, Palosa honey, Bilona ghee, Peshawari chappal, dry fruits, shilajit, KPK products). Injected via <script type="application/ld+json"> in <head>. Also added <link rel="sitemap"> to sitemap.xml.
+- Added Article JSON-LD structured data to /blog/[slug] page: Article schema with headline, description, image, datePublished, author (Organization), publisher (Organization), mainEntityOfPage. Helps Google index as a rich result.
+- Added BreadcrumbList JSON-LD to /category/[slug] page: Home → Category breadcrumb. Helps Google show breadcrumbs in search results.
+- Built admin articles-manager.tsx: card grid of articles (cover image, title, category badge, Published/Draft badge, /blog/slug path, publish date, author, view/publish-toggle/edit/delete buttons). Create/Edit Dialog with: title (auto-derives slug), slug, category, excerpt, cover image (drag-drop via ImageUpload), HTML content editor with toolbar (H2/H3/paragraph/lists/bold/italic/link/image/quote + Preview/Edit toggle), author, tags (comma separated), published date, status (Published/Draft), SEO title + SEO description.
+- Wired 'articles' section into AdminSection type, admin-app routing, sidebar NAV_ITEMS (Newspaper icon, labeled "Blog"), topbar TITLES ("Blog — Write articles for SEO + content marketing").
+- Added SEO fields to admin products-manager.tsx: FormState + EMPTY_FORM + openEdit + handleSave all include seoTitle + seoDescription. New "SEO (optional — improves Google ranking)" section in the edit dialog with two inputs + hint "Leave blank to auto-generate from product name + description."
+- Built /blog route (src/app/blog/page.tsx — server component) + BlogList client component: "Recipes, tips & stories" hero, category filter pills, article card grid (cover image, category eyebrow, title, excerpt, date + author). Empty state handled.
+- Built /blog/[slug] route (src/app/blog/[slug]/page.tsx — server component): generateMetadata uses seoTitle/seoDescription, ArticleJsonLd component injects Article schema, full article rendering (category eyebrow, title, date + author, cover image, excerpt as blockquote, HTML content with rich styling via arbitrary variant selectors, tags, "Shop our authentic KPK products" CTA). notFound() if missing or draft.
+- Built /category/[slug] route (src/app/category/[slug]/page.tsx — server component) + CategoryView client component: breadcrumb (Home / Category), category title + description (per-category descriptions for Honey/Ghee/Chappal/Dry Fruits/Herbal/Textiles/Hampers), search-in-category + sort, product grid using ProductCard, "N products in Category" count, empty state with back-to-store CTA. BreadcrumbList JSON-LD injected.
+- Updated storefront header (desktop + mobile) to replace "Shops" dropdown with "Categories" dropdown (lists all 7 categories as /category/slug links) + added "Blog" link. Mobile menu updated the same way (Categories list + Blog link). Both dropdowns use useCategories() hook.
+- Seeded 4 blog articles with full HTML content + cover images + SEO fields:
+  * "5 Ways to Use Sidr Honey (And Why It's Worth the Price)" — Health Tips category
+  * "Bilona Ghee vs Regular Ghee: What's the Difference?" — Health Tips
+  * "The Story of Charsadda Chappal: 200 Years of Craftsmanship" — Stories
+  * "Shilajit: The Ancient Himalayan Secret for Energy" — Health Tips
+  Each article has 800+ words of original content, SEO title, SEO description, tags, and a cover image.
+- Ran node prisma/seed.js → seeded 4 articles.
+- Agent Browser end-to-end verification:
+  1. Storefront header: shows "Home · Categories (dropdown) · Blog · About Us · Contact Us · Track Order" (was "Home · Shops (dropdown) · ..."). Categories dropdown opens to show all 7 categories. ✅
+  2. /blog renders: "Recipes, tips & stories" heading + category pills (Stories, Health Tips) + 4 article cards with covers + excerpts + dates + author. ✅
+  3. /blog/5-ways-to-use-sidr-honey renders: SEO title "5 Ways to Use Sidr Honey — Health Benefits + Recipes", full article (5 ways + how to spot fake), cover image, CTA "Shop our authentic KPK products", Organization JSON-LD present in <head>. ✅
+  4. /category/honey renders: breadcrumb "Home / Honey", "Honey" heading + description "Pure, lab-tested Sidr, Palosa, Acacia, and Wildflower honey — harvested by KPK beekeepers.", search + sort, "5 products in Honey", product grid. ✅
+  5. Admin Blog manager: all 4 articles listed with cover images + Published badges + /blog/slug paths + view/edit/delete. "Write blog articles for SEO + content marketing" intro card. New Article button. ✅
+  6. Admin Products manager edit dialog: SEO section present with "SEO title" + "SEO description" inputs + hint "Leave blank to auto-generate from product name + description." ✅
+  7. /sitemap.xml returns valid XML with home + /blog + all products + (pages + articles + categories), each with lastmod + priority. ✅
+  8. /robots.txt returns "User-agent: * / Allow: / / Disallow: /?view=admin /account /api/ / Sitemap: /sitemap.xml". ✅
+  9. bun run lint → clean. Dev log → zero errors (after removing conflicting public/robots.txt).
+
+Stage Summary:
+- SEO Suite COMPLETE: /sitemap.xml (auto-generated, covers products + pages + articles + categories + home), /robots.txt (crawlers allowed, admin/account/api disallowed, sitemap linked), Organization JSON-LD (Store schema on all pages via layout), Article JSON-LD on blog posts, BreadcrumbList JSON-LD on category pages, per-product SEO fields (admin-editable seoTitle + seoDescription), per-article SEO fields, <link rel="sitemap"> in head. Ready for Google indexing.
+- Blog module COMPLETE: Article model + API + admin manager (full HTML editor with toolbar + preview + SEO) + /blog list + /blog/[slug] detail. 4 articles seeded (Sidr honey recipes, Bilona ghee vs regular, Charsadda chappal story, Shilajit guide). Admin can create/edit/delete/toggle-publish. Articles appear in sitemap + get Article JSON-LD. Great for content marketing + SEO.
+- Category browsing COMPLETE: /category/[slug] route for each of the 7 categories (Honey, Desi Ghee, Peshawari Chappal, Dry Fruits, Herbal & Unani, Textiles & Khaddar, Gift Hampers). Each category page has breadcrumb + description + search-in-category + sort + product grid + BreadcrumbList JSON-LD. Storefront header (desktop + mobile) now has a Categories dropdown with all 7 + a Blog link.
+- Admin now has 15 sections: Dashboard, Shops, Products, Orders, Inventory, Shipping, Users, Discounts, Reviews, Blog (Articles), Hero Banners, Payments, Pages, Social Links, Settings.
+- DB state: 1 shop, 7 categories, 24 products (with SEO fields), 3 hero slides, 19 settings, 6 payment gateways, 11 social links, 8 custom pages, 5 couriers, 5 discounts, 9 reviews, 4 articles.
+- Files added: api/articles/route.ts, api/articles/[id]/route.ts, app/sitemap.xml/route.ts, app/robots.txt/route.ts, app/blog/page.tsx, app/blog/[slug]/page.tsx, app/category/[slug]/page.tsx, components/storefront/blog-list.tsx, components/storefront/category-view.tsx, components/admin/articles-manager.tsx.
+- Files updated: prisma/schema.prisma (Product SEO + Article model), lib/types.ts (Product + Article), lib/queries.ts (article hooks), api/products routes (SEO fields), app/layout.tsx (Organization JSON-LD + sitemap link), admin/sidebar.tsx (Blog nav item), admin/topbar.tsx (Blog title), admin/admin-app.tsx (Articles routing), admin/products-manager.tsx (SEO fields in dialog), storefront/header.tsx (Categories dropdown + Blog link), prisma/seed.js (article deleteMany + 4 articles seeded).
+- Removed: public/robots.txt (static) — now served by dynamic route.
+- Next: still awaiting user's .env (Supabase credentials) for real auth + Postgres + image storage on Supabase. Until then, the platform is fully functional in demo mode and SEO-ready.
+

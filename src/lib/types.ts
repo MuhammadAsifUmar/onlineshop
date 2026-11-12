@@ -34,6 +34,9 @@ export type Product = {
   shopId: string
   createdAt: string
   shop?: Shop
+  // SEO
+  seoTitle: string | null
+  seoDescription: string | null
 }
 
 export type Category = {
@@ -153,6 +156,23 @@ export type Review = {
   imageUrl: string | null
   status: 'pending' | 'approved' | 'rejected'
   adminReply: string | null
+  createdAt: string
+}
+
+export type Article = {
+  id: string
+  title: string
+  slug: string
+  excerpt: string
+  content: string
+  coverImage: string | null
+  category: string | null
+  author: string
+  tags: string[]
+  status: 'draft' | 'published'
+  publishedAt: string
+  seoTitle: string | null
+  seoDescription: string | null
   createdAt: string
 }
 

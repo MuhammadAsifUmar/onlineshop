@@ -23,7 +23,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { LocaleSwitcher } from '@/components/locale-switcher'
 import { useT } from '@/lib/i18n'
-import { useCustomPages } from '@/lib/queries'
+import { useCustomPages, useCategories } from '@/lib/queries'
 import { useCustomer } from '@/lib/customer-store'
 import { User, Package, LogOut } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
@@ -54,6 +54,7 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false)
   const { t } = useT()
   const { data: customPages } = useCustomPages(true)
+  const { data: categories } = useCategories()
   const customerProfile = useCustomer((s) => s.profile)
   const customerSignOut = useCustomer((s) => s.signOut)
   const storeName = settings?.storeName || "Asif's Brothers Store"
@@ -108,41 +109,31 @@ export function Header({
                   Home
                 </button>
                 <div className="px-3 pb-1 pt-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                  Shops
+                  Categories
                 </div>
-                {shopsLoading ? (
-                  <div className="space-y-2 px-3">
-                    <Skeleton className="h-6 w-full" />
-                    <Skeleton className="h-6 w-full" />
-                    <Skeleton className="h-6 w-full" />
-                  </div>
-                ) : (
-                  <div className="flex flex-col">
-                    {activeShops.map((s) => (
-                      <button
-                        key={s.id}
-                        type="button"
-                        onClick={() => goShop(s.slug)}
-                        className="flex items-center justify-between rounded-md px-3 py-2 text-left text-sm hover:bg-accent"
-                      >
-                        <span className="flex items-center gap-2">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: s.color || 'var(--primary)' }}
-                            aria-hidden
-                          />
-                          {s.name}
-                        </span>
-                        <Badge variant="secondary" className="text-[10px]">
-                          {s.productCount ?? 0}
-                        </Badge>
-                      </button>
-                    ))}
-                    {activeShops.length === 0 && (
-                      <p className="px-3 py-2 text-xs text-muted-foreground">No shops available.</p>
-                    )}
-                  </div>
-                )}
+                <div className="flex flex-col">
+                  {(categories ?? []).length === 0 && (
+                    <p className="px-3 py-2 text-xs text-muted-foreground">No categories yet.</p>
+                  )}
+                  {(categories ?? []).map((c) => (
+                    <a
+                      key={c.id}
+                      href={`/category/${c.slug}`}
+                      onClick={() => setMobileOpen(false)}
+                      className="rounded-md px-3 py-2 text-left text-sm hover:bg-accent"
+                    >
+                      {c.name}
+                    </a>
+                  ))}
+                </div>
+                <div className="my-2 h-px bg-border" />
+                <a
+                  href="/blog"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-md px-3 py-2 text-left text-sm font-medium hover:bg-accent"
+                >
+                  Blog
+                </a>
                 <div className="my-2 h-px bg-border" />
                 <div className="px-3 pb-1 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Pages
@@ -237,44 +228,31 @@ export function Header({
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" className="gap-1">
-                  {t('nav.shops')}
+                  Categories
                   <ChevronDown className="size-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-64">
+              <DropdownMenuContent align="start" className="w-56">
                 <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-                  {t('nav.shops')}
+                  Browse by category
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {shopsLoading ? (
-                  <div className="px-2 py-1">
-                    <Skeleton className="h-6 w-full" />
-                  </div>
-                ) : activeShops.length === 0 ? (
-                  <div className="px-2 py-2 text-sm text-muted-foreground">No shops yet.</div>
+                {(categories ?? []).length === 0 ? (
+                  <div className="px-2 py-2 text-sm text-muted-foreground">No categories yet.</div>
                 ) : (
-                  activeShops.map((s) => (
-                    <DropdownMenuItem
-                      key={s.id}
-                      onSelect={() => goShop(s.slug)}
-                      className="flex items-center justify-between"
-                    >
-                      <span className="flex items-center gap-2">
-                        <span
-                          className="size-2.5 rounded-full"
-                          style={{ backgroundColor: s.color || 'var(--primary)' }}
-                          aria-hidden
-                        />
-                        {s.name}
-                      </span>
-                      <Badge variant="secondary" className="text-[10px]">
-                        {s.productCount ?? 0}
-                      </Badge>
+                  (categories ?? []).map((c) => (
+                    <DropdownMenuItem key={c.id} asChild>
+                      <a href={`/category/${c.slug}`} className="flex items-center justify-between">
+                        {c.name}
+                      </a>
                     </DropdownMenuItem>
                   ))
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
+            <Button asChild variant="ghost" size="sm">
+              <a href="/blog">Blog</a>
+            </Button>
             {navPages.map((p) => (
               <Button key={p.id} variant="ghost" size="sm" asChild>
                 <a href={`/pages/${p.slug}`} className="gap-1.5">

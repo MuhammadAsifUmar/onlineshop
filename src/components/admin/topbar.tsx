@@ -27,6 +27,7 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   users: { title: 'Users', subtitle: 'Admin users and access control' },
   discounts: { title: 'Discounts', subtitle: 'Coupon codes and promotions' },
   reviews: { title: 'Reviews', subtitle: 'Moderate customer product reviews' },
+  articles: { title: 'Blog', subtitle: 'Write articles for SEO + content marketing' },
   hero: { title: 'Hero Banners', subtitle: 'Manage storefront hero slides' },
   payments: { title: 'Payments', subtitle: 'Configure payment methods and credentials' },
   pages: { title: 'Pages', subtitle: 'Create and manage storefront pages' },

@@ -18,6 +18,7 @@ import { ShippingManager } from './shipping-manager'
 import { UsersManager } from './users-manager'
 import { DiscountManager } from './discount-manager'
 import { ReviewsManager } from './reviews-manager'
+import { ArticlesManager } from './articles-manager'
 
 export type AdminSection =
   | 'dashboard'
@@ -29,6 +30,7 @@ export type AdminSection =
   | 'users'
   | 'discounts'
   | 'reviews'
+  | 'articles'
   | 'hero'
   | 'payments'
   | 'pages'
@@ -75,6 +77,7 @@ export function AdminApp() {
           {section === 'users' && <UsersManager />}
           {section === 'discounts' && <DiscountManager />}
           {section === 'reviews' && <ReviewsManager />}
+          {section === 'articles' && <ArticlesManager />}
           {section === 'hero' && <HeroManager />}
           {section === 'payments' && <PaymentManager />}
           {section === 'pages' && <CustomPagesManager />}
