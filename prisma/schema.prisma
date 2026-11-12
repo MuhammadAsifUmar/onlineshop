@@ -83,11 +83,19 @@ model Order {
   itemsJson     String  // JSON-encoded array of {productId, name, image, price, qty, shopId, shopName}
   shopId        String?  // primary shop (for filtering), null = multi-shop
   shop          Shop?   @relation(fields: [shopId], references: [id])
+  // Payment confirmation workflow — admin manually confirms receipt before revenue counts.
+  paymentStatus     String    @default("unpaid") // unpaid | received | refunded
+  paymentMethod     String?   // cod, jazzcash, easypaisa, raast, banktransfer, stripe
+  paymentNotes      String?   // admin note: how payment was received (e.g. "COD collected by TCS rider")
+  paymentConfirmedAt DateTime? // when admin confirmed receipt
+  paymentConfirmedBy String?  // admin who confirmed
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
   @@index([status])
   @@index([shopId])
+  @@index([paymentStatus])
+  @@index([customerEmail])
 }
 
 // Hero carousel slides shown on the storefront homepage (controlled by admin)

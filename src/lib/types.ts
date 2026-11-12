@@ -185,6 +185,12 @@ export type Order = {
   itemsJson: string
   items?: OrderItem[]
   shopId: string | null
+  // Payment confirmation workflow
+  paymentStatus: 'unpaid' | 'received' | 'refunded'
+  paymentMethod: string | null
+  paymentNotes: string | null
+  paymentConfirmedAt: string | null
+  paymentConfirmedBy: string | null
   createdAt: string
 }
 
@@ -201,12 +207,15 @@ export type CartItem = {
 
 export type DashboardStats = {
   totalRevenue: number
+  pendingPayments: number
+  pendingPaymentsCount: number
   totalOrders: number
   totalProducts: number
   totalShops: number
   totalCustomers: number
   revenueByShop: { shopId: string; shopName: string; revenue: number; color: string }[]
   ordersByStatus: { status: string; count: number }[]
+  ordersByPaymentStatus: { paymentStatus: string; count: number }[]
   recentOrders: Order[]
   revenueTrend: { date: string; revenue: number }[]
   topProducts: { name: string; count: number; image: string }[]

@@ -24,6 +24,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { LocaleSwitcher } from '@/components/locale-switcher'
 import { useT } from '@/lib/i18n'
 import { useCustomPages } from '@/lib/queries'
+import { useCustomer } from '@/lib/customer-store'
+import { User, Package, LogOut } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
 
 type Props = {
@@ -52,6 +54,8 @@ export function Header({
   const [mobileOpen, setMobileOpen] = useState(false)
   const { t } = useT()
   const { data: customPages } = useCustomPages(true)
+  const customerProfile = useCustomer((s) => s.profile)
+  const customerSignOut = useCustomer((s) => s.signOut)
   const storeName = settings?.storeName || "Asif's Brothers Store"
   const announcementActive = settings?.announcementActive === 'true'
   const announcement = settings?.announcement
@@ -159,17 +163,38 @@ export function Header({
                   ))}
                 </div>
                 <div className="my-2 h-px bg-border" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileOpen(false)
-                    window.location.href = '/?view=admin'
-                  }}
-                  className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium hover:bg-accent"
-                >
-                  <Settings className="size-4" />
-                  Admin Panel
-                </button>
+                {/* Customer account (mobile) — replaces the old Admin Panel link */}
+                {customerProfile?.email ? (
+                  <>
+                    <a
+                      href="/account"
+                      onClick={() => setMobileOpen(false)}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium hover:bg-accent"
+                    >
+                      <span className="size-6 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-semibold">
+                        {customerProfile.name.charAt(0).toUpperCase()}
+                      </span>
+                      {customerProfile.name.split(' ')[0]} · My orders
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => { customerSignOut(); setMobileOpen(false) }}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-destructive hover:bg-accent w-full"
+                    >
+                      <LogOut className="size-4" />
+                      Sign out
+                    </button>
+                  </>
+                ) : (
+                  <a
+                    href="/account/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium hover:bg-accent"
+                  >
+                    <User className="size-4" />
+                    Sign in / Create account
+                  </a>
+                )}
               </nav>
 
               <div className="border-t p-4">
@@ -291,17 +316,45 @@ export function Header({
           {/* Right actions */}
           <div className="ml-auto flex items-center gap-1 md:ml-2">
             <LocaleSwitcher />
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden md:inline-flex"
-              onClick={() => {
-                window.location.href = '/?view=admin'
-              }}
-            >
-              <Settings className="size-4" />
-              {t('nav.admin')}
-            </Button>
+            {/* Customer account (replaces the old Admin button — admin is now only reachable via direct URL /?view=admin) */}
+            {customerProfile?.email ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-1.5">
+                    <span className="size-6 rounded-full bg-primary/15 text-primary flex items-center justify-center text-xs font-semibold">
+                      {customerProfile.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="hidden sm:inline max-w-24 truncate">{customerProfile.name.split(' ')[0]}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <DropdownMenuLabel>
+                    <div className="flex flex-col gap-0.5">
+                      <span className="text-sm font-medium truncate">{customerProfile.name}</span>
+                      <span className="text-xs text-muted-foreground truncate">{customerProfile.email}</span>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem asChild>
+                    <a href="/account"><Package className="size-4" /> My orders</a>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <a href="/account"><User className="size-4" /> My profile</a>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onSelect={customerSignOut} className="text-destructive focus:text-destructive">
+                    <LogOut className="size-4" /> Sign out
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Button asChild variant="ghost" size="sm">
+                <a href="/account/login">
+                  <User className="size-4" />
+                  <span className="hidden sm:inline">Sign in</span>
+                </a>
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="icon"

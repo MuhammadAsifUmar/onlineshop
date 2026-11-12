@@ -22,14 +22,18 @@ export async function GET(req: NextRequest) {
     orderBy: { createdAt: 'desc' },
   })
   return NextResponse.json(
-    orders.map((o) => ({ ...o, createdAt: o.createdAt.toISOString() }))
+    orders.map((o) => ({
+      ...o,
+      createdAt: o.createdAt.toISOString(),
+      paymentConfirmedAt: o.paymentConfirmedAt ? o.paymentConfirmedAt.toISOString() : null,
+    }))
   )
 }
 
 // POST /api/orders — create an order (storefront checkout)
 export async function POST(req: NextRequest) {
   const body = await req.json()
-  const { customerName, customerEmail, customerPhone, address, city, zip, notes, items } = body
+  const { customerName, customerEmail, customerPhone, address, city, zip, notes, items, paymentMethod } = body
   if (!customerName || !customerEmail || !address || !city || !zip || !Array.isArray(items) || items.length === 0) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
@@ -63,6 +67,10 @@ export async function POST(req: NextRequest) {
       status: 'pending',
       itemsJson: JSON.stringify(items),
       shopId: primaryShopId,
+      // Payment always starts as "unpaid" — admin must manually confirm receipt
+      // (applies to COD, JazzCash, Easypaisa, Raast, Bank Transfer, Stripe — all need manual verification)
+      paymentStatus: 'unpaid',
+      paymentMethod: paymentMethod || null,
     },
   })
 

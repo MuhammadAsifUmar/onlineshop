@@ -15,8 +15,30 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body.city) data.city = body.city
   if (body.zip) data.zip = body.zip
   if (body.notes !== undefined) data.notes = body.notes
+
+  // Payment confirmation workflow
+  if (body.paymentMethod !== undefined) data.paymentMethod = body.paymentMethod || null
+  if (body.paymentNotes !== undefined) data.paymentNotes = body.paymentNotes || null
+  if (body.paymentStatus !== undefined) {
+    const newStatus = body.paymentStatus
+    data.paymentStatus = newStatus
+    if (newStatus === 'received' && !existing.paymentConfirmedAt) {
+      // First time confirming receipt — stamp it + who confirmed
+      data.paymentConfirmedAt = new Date()
+      data.paymentConfirmedBy = body.paymentConfirmedBy || 'admin'
+    } else if (newStatus === 'unpaid' && existing.paymentStatus === 'received') {
+      // Reverting a confirmed payment (e.g. chargeback) — clear confirmation
+      data.paymentConfirmedAt = null
+      data.paymentConfirmedBy = null
+    }
+  }
+
   const updated = await db.order.update({ where: { id }, data })
-  return NextResponse.json({ ...updated, createdAt: updated.createdAt.toISOString() })
+  return NextResponse.json({
+    ...updated,
+    createdAt: updated.createdAt.toISOString(),
+    paymentConfirmedAt: updated.paymentConfirmedAt ? updated.paymentConfirmedAt.toISOString() : null,
+  })
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

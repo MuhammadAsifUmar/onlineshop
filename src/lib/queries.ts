@@ -213,6 +213,30 @@ export function useUpdateOrderStatus() {
   })
 }
 
+// Payment confirmation — admin manually confirms they received the money
+// (COD collected by rider, Easypaisa transfer verified, bank deposit confirmed, etc.)
+// Only confirmed payments count toward dashboard revenue.
+export function useConfirmPayment() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, paymentStatus, paymentMethod, paymentNotes, paymentConfirmedBy }: {
+      id: string
+      paymentStatus: 'unpaid' | 'received' | 'refunded'
+      paymentMethod?: string | null
+      paymentNotes?: string | null
+      paymentConfirmedBy?: string
+    }) =>
+      apiFetch(`/api/orders/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ paymentStatus, paymentMethod, paymentNotes, paymentConfirmedBy }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['orders'] })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
 export function useDeleteOrder() {
   const qc = useQueryClient()
   return useMutation({

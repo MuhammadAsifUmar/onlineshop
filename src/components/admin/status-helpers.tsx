@@ -27,6 +27,34 @@ export const ORDER_STATUSES: Order['status'][] = [
   'cancelled',
 ]
 
+/** Payment status badge classes (unpaid / received / refunded). */
+export const PAYMENT_COLOR: Record<string, string> = {
+  unpaid: 'bg-amber-100 text-amber-900 border-amber-200',
+  received: 'bg-emerald-100 text-emerald-900 border-emerald-200',
+  refunded: 'bg-rose-100 text-rose-900 border-rose-200',
+}
+
+export const PAYMENT_LABEL: Record<string, string> = {
+  unpaid: 'Awaiting payment',
+  received: 'Payment received',
+  refunded: 'Refunded',
+}
+
+export const PAYMENT_STATUSES: Order['paymentStatus'][] = ['unpaid', 'received', 'refunded']
+
+/** Small payment status pill. */
+export function PaymentBadge({ status }: { status: string }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-medium ${
+        PAYMENT_COLOR[status] || 'bg-muted text-muted-foreground border'
+      }`}
+    >
+      {PAYMENT_LABEL[status] || status}
+    </span>
+  )
+}
+
 /** Small status pill used in tables + dashboard. */
 export function StatusBadge({ status }: { status: string }) {
   return (

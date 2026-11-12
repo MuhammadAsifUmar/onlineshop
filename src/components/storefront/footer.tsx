@@ -169,13 +169,6 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
             &copy; {year} {storeName}. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            <a
-              href="/?view=admin"
-              className="transition hover:text-foreground"
-            >
-              Admin Panel
-            </a>
-            <span aria-hidden>·</span>
             <span>Crafted in Charsadda, KPK</span>
           </div>
         </div>

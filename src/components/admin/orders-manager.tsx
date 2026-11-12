@@ -1,11 +1,13 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Search, Eye, Trash2, ShoppingCart, Mail, Phone, MapPin, Package } from 'lucide-react'
+import { Search, Eye, Trash2, ShoppingCart, Mail, Phone, MapPin, Package, DollarSign, CheckCircle2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Separator } from '@/components/ui/separator'
@@ -19,9 +21,10 @@ import {
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
 } from '@/components/ui/dialog'
 import {
   AlertDialog,
@@ -41,10 +44,10 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
-import { useOrders, useUpdateOrderStatus, useDeleteOrder } from '@/lib/queries'
+import { useOrders, useUpdateOrderStatus, useConfirmPayment, useDeleteOrder } from '@/lib/queries'
 import { formatCurrency, formatShortDate } from '@/lib/api'
 import type { Order, OrderItem } from '@/lib/types'
-import { STATUS_COLOR, STATUS_LABEL, ORDER_STATUSES, StatusBadge } from './status-helpers'
+import { STATUS_COLOR, STATUS_LABEL, ORDER_STATUSES, StatusBadge, PaymentBadge, PAYMENT_STATUSES, PAYMENT_LABEL } from './status-helpers'
 
 function parseItems(order: Order): OrderItem[] {
   try {
@@ -59,12 +62,17 @@ export function OrdersManager() {
   const [statusFilter, setStatusFilter] = useState<string>('all')
   const [viewing, setViewing] = useState<Order | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<Order | null>(null)
+  const [paymentTarget, setPaymentTarget] = useState<Order | null>(null)
+  const [paymentStatus, setPaymentStatus] = useState<'unpaid' | 'received' | 'refunded'>('received')
+  const [paymentMethod, setPaymentMethod] = useState('')
+  const [paymentNotes, setPaymentNotes] = useState('')
 
   const { data: orders, isLoading } = useOrders({
     status: statusFilter !== 'all' ? statusFilter : undefined,
     search: search.trim() || undefined,
   })
   const updateStatus = useUpdateOrderStatus()
+  const confirmPayment = useConfirmPayment()
   const deleteOrder = useDeleteOrder()
 
   const handleStatusChange = (order: Order, status: string) => {
@@ -91,6 +99,47 @@ export function OrdersManager() {
       },
       onError: (e) => toast.error('Failed to delete order', { description: e.message }),
     })
+  }
+
+  const openPaymentConfirm = (order: Order) => {
+    setPaymentTarget(order)
+    setPaymentStatus(order.paymentStatus === 'received' ? 'received' : 'received')
+    setPaymentMethod(order.paymentMethod || 'cod')
+    setPaymentNotes(order.paymentNotes || '')
+  }
+
+  const handleConfirmPayment = () => {
+    if (!paymentTarget) return
+    confirmPayment.mutate(
+      {
+        id: paymentTarget.id,
+        paymentStatus,
+        paymentMethod: paymentMethod || null,
+        paymentNotes: paymentNotes.trim() || null,
+        paymentConfirmedBy: 'admin',
+      },
+      {
+        onSuccess: () => {
+          toast.success(
+            paymentStatus === 'received'
+              ? `Payment confirmed for ${paymentTarget.orderNumber} — now counts as revenue.`
+              : paymentStatus === 'refunded'
+              ? `Marked ${paymentTarget.orderNumber} as refunded.`
+              : `${paymentTarget.orderNumber} marked as awaiting payment.`
+          )
+          if (viewing?.id === paymentTarget.id) {
+            setViewing({
+              ...paymentTarget,
+              paymentStatus,
+              paymentMethod: paymentMethod || null,
+              paymentNotes: paymentNotes.trim() || null,
+            })
+          }
+          setPaymentTarget(null)
+        },
+        onError: (e) => toast.error('Failed to update payment', { description: e.message }),
+      }
+    )
   }
 
   return (
@@ -161,6 +210,7 @@ export function OrdersManager() {
                   <TableHead>Customer</TableHead>
                   <TableHead className="hidden sm:table-cell">Items</TableHead>
                   <TableHead>Total</TableHead>
+                  <TableHead>Payment</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead className="hidden md:table-cell">Date</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
@@ -190,6 +240,16 @@ export function OrdersManager() {
                         {formatCurrency(o.total)}
                       </TableCell>
                       <TableCell>
+                        <button
+                          type="button"
+                          onClick={() => openPaymentConfirm(o)}
+                          className="inline-flex items-center gap-1 rounded transition hover:opacity-80"
+                          title="Click to confirm payment received"
+                        >
+                          <PaymentBadge status={o.paymentStatus} />
+                        </button>
+                      </TableCell>
+                      <TableCell>
                         <Select
                           value={o.status}
                           onValueChange={(v) => handleStatusChange(o, v)}
@@ -216,6 +276,18 @@ export function OrdersManager() {
                       </TableCell>
                       <TableCell className="text-right">
                         <div className="flex items-center justify-end gap-1">
+                          {o.paymentStatus === 'unpaid' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => openPaymentConfirm(o)}
+                              className="h-8 gap-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                              aria-label={`Confirm payment for ${o.orderNumber}`}
+                            >
+                              <DollarSign className="size-3.5" />
+                              Confirm
+                            </Button>
+                          )}
                           <Button
                             variant="ghost"
                             size="icon"
@@ -272,6 +344,104 @@ export function OrdersManager() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Payment confirm dialog */}
+      <Dialog open={!!paymentTarget} onOpenChange={(o) => !o && setPaymentTarget(null)}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <DollarSign className="size-5 text-primary" />
+              Confirm payment
+            </DialogTitle>
+            <DialogDescription>
+              Mark payment as received for order{' '}
+              <span className="font-mono font-semibold text-foreground">
+                {paymentTarget?.orderNumber}
+              </span>{' '}
+              ({paymentTarget ? formatCurrency(paymentTarget.total, 'Rs. ') : ''}). Only confirmed
+              payments count toward dashboard revenue.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4">
+            <div className="rounded-md border bg-muted/30 p-3 text-sm">
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Customer</span>
+                <span className="font-medium">{paymentTarget?.customerName}</span>
+              </div>
+              <div className="flex justify-between mt-1">
+                <span className="text-muted-foreground">Order total</span>
+                <span className="font-semibold tabular-nums">
+                  {paymentTarget ? formatCurrency(paymentTarget.total, 'Rs. ') : ''}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="pay-status">Payment status</Label>
+              <Select value={paymentStatus} onValueChange={(v) => setPaymentStatus(v as any)}>
+                <SelectTrigger id="pay-status" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {PAYMENT_STATUSES.map((s) => (
+                    <SelectItem key={s} value={s}>
+                      {PAYMENT_LABEL[s]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="pay-method">Payment method</Label>
+              <Select value={paymentMethod} onValueChange={setPaymentMethod}>
+                <SelectTrigger id="pay-method" className="w-full">
+                  <SelectValue placeholder="Select method" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="cod">Cash on Delivery</SelectItem>
+                  <SelectItem value="jazzcash">JazzCash</SelectItem>
+                  <SelectItem value="easypaisa">Easypaisa</SelectItem>
+                  <SelectItem value="raast">Raast</SelectItem>
+                  <SelectItem value="banktransfer">Bank Transfer</SelectItem>
+                  <SelectItem value="stripe">Stripe (Card)</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="pay-notes">Notes (how you received it)</Label>
+              <Textarea
+                id="pay-notes"
+                value={paymentNotes}
+                onChange={(e) => setPaymentNotes(e.target.value)}
+                rows={3}
+                placeholder="e.g. COD collected by TCS rider on Nov 12 / Easypaisa transfer ref #12345 / Bank deposit confirmed"
+              />
+              <p className="text-xs text-muted-foreground">
+                This note is recorded with the order for your records.
+              </p>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPaymentTarget(null)}>Cancel</Button>
+            <Button onClick={handleConfirmPayment} disabled={confirmPayment.isPending}>
+              {confirmPayment.isPending ? (
+                <>Saving…</>
+              ) : paymentStatus === 'received' ? (
+                <><CheckCircle2 className="size-4" /> Confirm received</>
+              ) : paymentStatus === 'refunded' ? (
+                <>Mark as refunded</>
+              ) : (
+                <>Mark as unpaid</>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

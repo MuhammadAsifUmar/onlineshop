@@ -132,11 +132,17 @@ export function Dashboard({
       )}
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
         <StatCard
           icon={DollarSign}
-          label="Total Revenue"
+          label="Confirmed revenue"
           value={formatCurrency(stats?.totalRevenue ?? 0, currency)}
+          loading={isLoading}
+        />
+        <StatCard
+          icon={DollarSign}
+          label="Pending payments"
+          value={formatCurrency(stats?.pendingPayments ?? 0, currency)}
           loading={isLoading}
         />
         <StatCard
@@ -315,6 +321,51 @@ export function Dashboard({
               })
             )}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Payments by status */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Payments</CardTitle>
+          <CardDescription>
+            Revenue only counts after you confirm payment received — COD collected, transfer verified, etc.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex flex-wrap gap-2.5">
+            {isLoading ? (
+              Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-9 w-32" />)
+            ) : (
+              (stats?.ordersByPaymentStatus ?? []).map((p) => {
+                const cls =
+                  p.paymentStatus === 'received'
+                    ? 'bg-emerald-100 text-emerald-900 border-emerald-200'
+                    : p.paymentStatus === 'unpaid'
+                    ? 'bg-amber-100 text-amber-900 border-amber-200'
+                    : 'bg-rose-100 text-rose-900 border-rose-200'
+                const label =
+                  p.paymentStatus === 'received'
+                    ? 'Payment received'
+                    : p.paymentStatus === 'unpaid'
+                    ? 'Awaiting payment'
+                    : 'Refunded'
+                return (
+                  <div
+                    key={p.paymentStatus}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-md border text-sm ${cls}`}
+                  >
+                    <span className="font-medium">{label}</span>
+                    <span className="font-semibold tabular-nums">{p.count}</span>
+                  </div>
+                )
+              })
+            )}
+          </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {stats?.pendingPaymentsCount ?? 0} order{(stats?.pendingPaymentsCount ?? 0) === 1 ? '' : 's'} totaling{' '}
+            {formatCurrency(stats?.pendingPayments ?? 0, currency)} awaiting your confirmation.
+          </p>
         </CardContent>
       </Card>
 

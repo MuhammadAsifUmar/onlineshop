@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ShoppingBag, Loader2, MessageCircle, ChevronRight } from 'lucide-react'
+import { Check, ShoppingBag, Loader2, MessageCircle, ChevronRight, User, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
 import { useCart } from '@/lib/cart-store'
 import { useCreateOrder, useSettings } from '@/lib/queries'
+import { useCustomer } from '@/lib/customer-store'
 import { formatCurrency } from '@/lib/api'
 import type { SettingsMap } from '@/lib/types'
 
@@ -51,8 +52,8 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
   const items = useCart((s) => s.items)
   const clearCart = useCart((s) => s.clearCart)
   const createOrder = useCreateOrder()
-  const [form, setForm] = useState<FormState>(EMPTY)
-  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({})
+  const customerProfile = useCustomer((s) => s.profile)
+  const customerSignIn = useCustomer((s) => s.signIn)
   const [confirmedOrder, setConfirmedOrder] = useState<{ number: string; total: number } | null>(null)
 
   const flatRate = parseFloat(settings?.shippingFlatRate ?? '5') || 0
@@ -63,16 +64,101 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
   const shipping = items.length === 0 || qualifiesFreeShipping ? 0 : flatRate
   const total = subtotal + shipping
 
+  // When the dialog closes, reset the confirmed order after a short delay (so the
+  // animation doesn't jump). No setState-in-effect cascade because we only reset
+  // when transitioning open → closed, not on every render.
   useEffect(() => {
-    if (!open) {
-      // small delay so closing animation doesn't reset confirmation state visually
-      const t = setTimeout(() => {
-        if (confirmedOrder) setConfirmedOrder(null)
-        setErrors({})
-      }, 250)
+    if (!open && confirmedOrder) {
+      const t = setTimeout(() => setConfirmedOrder(null), 250)
       return () => clearTimeout(t)
     }
   }, [open, confirmedOrder])
+
+  const handleClose = (nextOpen: boolean) => {
+    onOpenChange(nextOpen)
+    if (!nextOpen && confirmedOrder) {
+      // exiting confirmation view → the timeout above will clear it
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleClose}>
+      <DialogContent className="p-0 sm:max-w-2xl">
+        {confirmedOrder ? (
+          <ConfirmedView
+            order={confirmedOrder}
+            customerName={customerProfile?.name ?? ''}
+            currency={currency}
+            settings={settings}
+            onContinue={() => handleClose(false)}
+          />
+        ) : (
+          // The form is keyed by `open` so it remounts fresh each time the dialog opens,
+          // picking up the latest customer profile as initial state — no effect needed.
+          <CheckoutForm
+            key={open ? 'open' : 'closed'}
+            items={items}
+            customerProfile={customerProfile}
+            customerSignIn={customerSignIn}
+            currency={currency}
+            subtotal={subtotal}
+            shipping={shipping}
+            total={total}
+            createOrder={createOrder}
+            clearCart={clearCart}
+            onConfirmed={(number, total) => setConfirmedOrder({ number, total })}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function CheckoutForm({
+  items,
+  customerProfile,
+  customerSignIn,
+  currency,
+  subtotal,
+  shipping,
+  total,
+  createOrder,
+  clearCart,
+  onConfirmed,
+}: {
+  items: any[]
+  customerProfile: any
+  customerSignIn: (p: any) => void
+  currency: string
+  subtotal: number
+  shipping: number
+  total: number
+  createOrder: any
+  clearCart: () => void
+  onConfirmed: (number: string, total: number) => void
+}) {
+  const [form, setForm] = useState<FormState>(() => ({
+    customerName: customerProfile?.name ?? '',
+    customerEmail: customerProfile?.email ?? '',
+    customerPhone: customerProfile?.phone ?? '',
+    address: customerProfile?.address ?? '',
+    city: customerProfile?.city ?? '',
+    zip: customerProfile?.zip ?? '',
+    notes: '',
+  }))
+  const [errors, setErrors] = useState<Partial<Record<keyof FormState, string>>>({})
+  const [saveInfo, setSaveInfo] = useState(!customerProfile) // guests default to save; signed-in already have profile
+  // Express mode = profile has all required fields → show a confirm banner
+  const expressMode = !!(
+    customerProfile &&
+    customerProfile.name &&
+    customerProfile.email &&
+    customerProfile.phone &&
+    customerProfile.address &&
+    customerProfile.city &&
+    customerProfile.zip
+  )
+  const [showEdit, setShowEdit] = useState(!expressMode) // signed-in customers with complete profile start in express view
 
   const set = (key: keyof FormState, value: string) => {
     setForm((f) => ({ ...f, [key]: value }))
@@ -97,6 +183,18 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
     e.preventDefault()
     if (items.length === 0) return
     if (!validate()) return
+
+    // If guest checked "save my info", persist their profile for next time
+    if (saveInfo && !customerProfile && form.customerEmail.trim() && form.customerName.trim()) {
+      customerSignIn({
+        name: form.customerName.trim(),
+        email: form.customerEmail.trim(),
+        phone: form.customerPhone.trim(),
+        address: form.address.trim(),
+        city: form.city.trim(),
+        zip: form.zip.trim(),
+      })
+    }
 
     createOrder.mutate(
       {
@@ -123,8 +221,8 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
           toast.success('Order placed!', {
             description: `Order ${number} confirmed. Thank you!`,
           })
-          setConfirmedOrder({ number, total })
           clearCart()
+          onConfirmed(number, total)
         },
         onError: (err: any) => {
           toast.error('Failed to place order', {
@@ -135,250 +233,313 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
     )
   }
 
-  const handleClose = (open: boolean) => {
-    onOpenChange(open)
-    if (!open && confirmedOrder) {
-      // exiting confirmation view → reset
-      setForm(EMPTY)
-      setConfirmedOrder(null)
-    }
-  }
-
   return (
-    <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="p-0 sm:max-w-2xl">
-        {confirmedOrder ? (
-          <div className="flex flex-col items-center gap-4 p-8 text-center">
-            <div className="flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-              <Check className="size-8" strokeWidth={2.5} />
+    <form onSubmit={handleSubmit} className="flex max-h-[88vh] flex-col">
+      <DialogHeader className="border-b p-6 pb-4 shrink-0">
+        <DialogTitle className="flex items-center gap-2">
+          <ShoppingBag className="size-5 text-primary" />
+          Checkout
+        </DialogTitle>
+        <DialogDescription>
+          {expressMode && showEdit
+            ? 'Your info is saved. Review and place your order — no need to re-enter anything.'
+            : 'Enter your details to complete the order.'}
+        </DialogDescription>
+      </DialogHeader>
+
+      <div className="flex-1 overflow-y-auto">
+        {/* Express banner for signed-in customers */}
+        {expressMode && (
+          <div className="mx-6 mt-4 rounded-lg border-2 border-emerald-300 bg-emerald-50 p-3 flex items-center gap-3">
+            <div className="size-9 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+              <Zap className="size-4" />
             </div>
-            <DialogHeader className="sr-only">
-              <DialogTitle>Order confirmed</DialogTitle>
-              <DialogDescription>Your order has been placed successfully.</DialogDescription>
-            </DialogHeader>
-            <h2 className="text-xl font-semibold">Order confirmed!</h2>
-            <p className="text-sm text-muted-foreground">
-              Thank you, {form.customerName.split(' ')[0]}. Your order{' '}
-              <span className="font-mono font-semibold text-foreground">
-                {confirmedOrder.number}
-              </span>{' '}
-              has been received and is now being prepared.
-            </p>
-            <div className="w-full rounded-md border bg-muted/40 px-4 py-3 text-sm">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Order total</span>
-                <span className="font-semibold">
-                  {formatCurrency(confirmedOrder.total, currency)}
+            <div className="min-w-0">
+              <div className="font-medium text-emerald-900 text-sm">Express checkout</div>
+              <div className="text-xs text-emerald-800">
+                Hi {customerProfile.name.split(' ')[0]}! Your info is saved. Confirm the order below, or{' '}
+                <button type="button" className="underline font-medium" onClick={() => setShowEdit(true)}>
+                  edit details
+                </button>
+                .
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* In express mode, show a read-only summary of saved info; click "edit" to reveal the form */}
+        {expressMode && !showEdit ? (
+          <div className="p-6 space-y-3">
+            <div className="rounded-lg border bg-muted/30 p-4 text-sm">
+              <div className="flex justify-between py-1">
+                <span className="text-muted-foreground">Name</span>
+                <span className="font-medium">{form.customerName}</span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span className="text-muted-foreground">Email</span>
+                <span className="font-medium">{form.customerEmail}</span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span className="text-muted-foreground">Phone</span>
+                <span className="font-medium">{form.customerPhone}</span>
+              </div>
+              <div className="flex justify-between py-1">
+                <span className="text-muted-foreground">Address</span>
+                <span className="font-medium text-right max-w-[60%]">
+                  {form.address}{form.city ? `, ${form.city}` : ''}{form.zip ? ` · ${form.zip}` : ''}
                 </span>
               </div>
             </div>
-
-            {/* WhatsApp confirm CTA */}
-            <WhatsAppConfirmCard
-              orderNumber={confirmedOrder.number}
-              customerName={form.customerName}
-              total={confirmedOrder.total}
-              settings={settings}
-            />
-
-            <Button
-              type="button"
-              size="lg"
-              className="w-full"
-              onClick={() => handleClose(false)}
-            >
-              Continue shopping
+            <Button type="button" variant="outline" size="sm" onClick={() => setShowEdit(true)}>
+              <User className="size-4" /> Edit my details
             </Button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex max-h-[88vh] flex-col">
-            <DialogHeader className="border-b p-6 pb-4 shrink-0">
-              <DialogTitle className="flex items-center gap-2">
-                <ShoppingBag className="size-5 text-primary" />
-                Checkout
-              </DialogTitle>
-              <DialogDescription>
-                Enter your details to complete the order.
-              </DialogDescription>
-            </DialogHeader>
+          <div className="grid gap-5 p-6 md:grid-cols-2">
+            <Field
+              label="Full name"
+              required
+              error={errors.customerName}
+              htmlFor="co-name"
+            >
+              <Input
+                id="co-name"
+                value={form.customerName}
+                onChange={(e) => set('customerName', e.target.value)}
+                autoComplete="name"
+                placeholder="Jane Doe"
+              />
+            </Field>
+            <Field
+              label="Email"
+              required
+              error={errors.customerEmail}
+              htmlFor="co-email"
+            >
+              <Input
+                id="co-email"
+                type="email"
+                value={form.customerEmail}
+                onChange={(e) => set('customerEmail', e.target.value)}
+                autoComplete="email"
+                placeholder="jane@example.com"
+              />
+            </Field>
+            <Field
+              label="Phone"
+              required
+              error={errors.customerPhone}
+              htmlFor="co-phone"
+            >
+              <Input
+                id="co-phone"
+                value={form.customerPhone}
+                onChange={(e) => set('customerPhone', e.target.value)}
+                autoComplete="tel"
+                placeholder="+1 555 123 4567"
+              />
+            </Field>
+            <Field
+              label="ZIP / Postal code"
+              required
+              error={errors.zip}
+              htmlFor="co-zip"
+            >
+              <Input
+                id="co-zip"
+                value={form.zip}
+                onChange={(e) => set('zip', e.target.value)}
+                autoComplete="postal-code"
+                placeholder="10001"
+              />
+            </Field>
+            <Field
+              label="Street address"
+              required
+              error={errors.address}
+              htmlFor="co-address"
+              className="md:col-span-2"
+            >
+              <Input
+                id="co-address"
+                value={form.address}
+                onChange={(e) => set('address', e.target.value)}
+                autoComplete="street-address"
+                placeholder="123 Marketplace Ave"
+              />
+            </Field>
+            <Field
+              label="City"
+              required
+              error={errors.city}
+              htmlFor="co-city"
+            >
+              <Input
+                id="co-city"
+                value={form.city}
+                onChange={(e) => set('city', e.target.value)}
+                autoComplete="address-level2"
+                placeholder="New York"
+              />
+            </Field>
+            <Field
+              label="Order notes (optional)"
+              htmlFor="co-notes"
+              className="md:col-span-2"
+            >
+              <Textarea
+                id="co-notes"
+                value={form.notes}
+                onChange={(e) => set('notes', e.target.value)}
+                placeholder="Delivery instructions, gift message, etc."
+                className="min-h-20"
+              />
+            </Field>
 
-            <div className="flex-1 overflow-y-auto">
-              <div className="grid gap-5 p-6 md:grid-cols-2">
-                <Field
-                  label="Full name"
-                  required
-                  error={errors.customerName}
-                  htmlFor="co-name"
-                >
-                  <Input
-                    id="co-name"
-                    value={form.customerName}
-                    onChange={(e) => set('customerName', e.target.value)}
-                    autoComplete="name"
-                    placeholder="Jane Doe"
+            {/* Save info for guests (signed-in customers already have a profile) */}
+            {!customerProfile && (
+              <div className="md:col-span-2 -mb-2">
+                <label className="flex items-start gap-2.5 cursor-pointer rounded-md border bg-muted/30 p-3 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={saveInfo}
+                    onChange={(e) => setSaveInfo(e.target.checked)}
+                    className="mt-0.5 size-4 rounded border-border accent-primary"
                   />
-                </Field>
-                <Field
-                  label="Email"
-                  required
-                  error={errors.customerEmail}
-                  htmlFor="co-email"
-                >
-                  <Input
-                    id="co-email"
-                    type="email"
-                    value={form.customerEmail}
-                    onChange={(e) => set('customerEmail', e.target.value)}
-                    autoComplete="email"
-                    placeholder="jane@example.com"
-                  />
-                </Field>
-                <Field
-                  label="Phone"
-                  required
-                  error={errors.customerPhone}
-                  htmlFor="co-phone"
-                >
-                  <Input
-                    id="co-phone"
-                    value={form.customerPhone}
-                    onChange={(e) => set('customerPhone', e.target.value)}
-                    autoComplete="tel"
-                    placeholder="+1 555 123 4567"
-                  />
-                </Field>
-                <Field
-                  label="ZIP / Postal code"
-                  required
-                  error={errors.zip}
-                  htmlFor="co-zip"
-                >
-                  <Input
-                    id="co-zip"
-                    value={form.zip}
-                    onChange={(e) => set('zip', e.target.value)}
-                    autoComplete="postal-code"
-                    placeholder="10001"
-                  />
-                </Field>
-                <Field
-                  label="Street address"
-                  required
-                  error={errors.address}
-                  htmlFor="co-address"
-                  className="md:col-span-2"
-                >
-                  <Input
-                    id="co-address"
-                    value={form.address}
-                    onChange={(e) => set('address', e.target.value)}
-                    autoComplete="street-address"
-                    placeholder="123 Marketplace Ave"
-                  />
-                </Field>
-                <Field
-                  label="City"
-                  required
-                  error={errors.city}
-                  htmlFor="co-city"
-                >
-                  <Input
-                    id="co-city"
-                    value={form.city}
-                    onChange={(e) => set('city', e.target.value)}
-                    autoComplete="address-level2"
-                    placeholder="New York"
-                  />
-                </Field>
-                <Field
-                  label="Order notes (optional)"
-                  htmlFor="co-notes"
-                  className="md:col-span-2"
-                >
-                  <Textarea
-                    id="co-notes"
-                    value={form.notes}
-                    onChange={(e) => set('notes', e.target.value)}
-                    placeholder="Delivery instructions, gift message, etc."
-                    className="min-h-20"
-                  />
-                </Field>
+                  <span>
+                    <span className="font-medium">Save my info for next time</span>
+                    <span className="block text-xs text-muted-foreground mt-0.5">
+                      We&apos;ll remember your name, email, and address so your next order is just one click. You can manage this in{' '}
+                      <a href="/account" className="text-primary hover:underline">My Account</a>.
+                    </span>
+                  </span>
+                </label>
               </div>
-
-              {/* Order summary */}
-              <div className="px-6 pb-6">
-                <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                  Order summary
-                </h3>
-                <ul className="flex flex-col gap-2 rounded-md border p-3">
-                  {items.map((i) => (
-                    <li key={i.productId} className="flex items-center gap-3 text-sm">
-                      <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
-                        {i.image ? (
-                          <img src={i.image} alt="" className="h-full w-full object-cover" />
-                        ) : null}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="line-clamp-1 font-medium">{i.name}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {i.qty} × {formatCurrency(i.price, currency)} · {i.shopName}
-                        </p>
-                      </div>
-                      <span className="font-medium">
-                        {formatCurrency(i.price * i.qty, currency)}
-                      </span>
-                    </li>
-                  ))}
-                  {items.length === 0 && (
-                    <li className="py-2 text-sm text-muted-foreground">Your cart is empty.</li>
-                  )}
-                </ul>
-
-                <div className="mt-3 flex flex-col gap-1.5 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Subtotal</span>
-                    <span className="font-medium">{formatCurrency(subtotal, currency)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-muted-foreground">Shipping</span>
-                    {shipping === 0 ? (
-                      <span className="font-medium text-emerald-600">Free</span>
-                    ) : (
-                      <span className="font-medium">{formatCurrency(shipping, currency)}</span>
-                    )}
-                  </div>
-                  <Separator className="my-1" />
-                  <div className="flex items-center justify-between text-base">
-                    <span className="font-semibold">Total</span>
-                    <span className="font-bold">{formatCurrency(total, currency)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t p-4 shrink-0 bg-background">
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full"
-                disabled={createOrder.isPending || items.length === 0}
-              >
-                {createOrder.isPending ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    Placing order…
-                  </>
-                ) : (
-                  <>Place order · {formatCurrency(total, currency)}</>
-                )}
-              </Button>
-            </div>
-          </form>
+            )}
+          </div>
         )}
-      </DialogContent>
-    </Dialog>
+
+        {/* Order summary */}
+        <div className="px-6 pb-6">
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Order summary
+          </h3>
+          <ul className="flex flex-col gap-2 rounded-md border p-3">
+            {items.map((i) => (
+              <li key={i.productId} className="flex items-center gap-3 text-sm">
+                <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-muted">
+                  {i.image ? (
+                    <img src={i.image} alt="" className="h-full w-full object-cover" />
+                  ) : null}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="line-clamp-1 font-medium">{i.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {i.qty} × {formatCurrency(i.price, currency)} · {i.shopName}
+                  </p>
+                </div>
+                <span className="font-medium">
+                  {formatCurrency(i.price * i.qty, currency)}
+                </span>
+              </li>
+            ))}
+            {items.length === 0 && (
+              <li className="py-2 text-sm text-muted-foreground">Your cart is empty.</li>
+            )}
+          </ul>
+
+          <div className="mt-3 flex flex-col gap-1.5 text-sm">
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Subtotal</span>
+              <span className="font-medium">{formatCurrency(subtotal, currency)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-muted-foreground">Shipping</span>
+              {shipping === 0 ? (
+                <span className="font-medium text-emerald-600">Free</span>
+              ) : (
+                <span className="font-medium">{formatCurrency(shipping, currency)}</span>
+              )}
+            </div>
+            <Separator className="my-1" />
+            <div className="flex items-center justify-between text-base">
+              <span className="font-semibold">Total</span>
+              <span className="font-bold">{formatCurrency(total, currency)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="border-t p-4 shrink-0 bg-background">
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={createOrder.isPending || items.length === 0}
+        >
+          {createOrder.isPending ? (
+            <>
+              <Loader2 className="size-4 animate-spin" />
+              Placing order…
+            </>
+          ) : (
+            <>Place order · {formatCurrency(total, currency)}</>
+          )}
+        </Button>
+      </div>
+    </form>
   )
 }
+
+function ConfirmedView({
+  order,
+  customerName,
+  currency,
+  settings,
+  onContinue,
+}: {
+  order: { number: string; total: number }
+  customerName: string
+  currency: string
+  settings?: SettingsMap
+  onContinue: () => void
+}) {
+  return (
+    <div className="flex flex-col items-center gap-4 p-8 text-center">
+      <div className="flex size-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+        <Check className="size-8" strokeWidth={2.5} />
+      </div>
+      <DialogHeader className="sr-only">
+        <DialogTitle>Order confirmed</DialogTitle>
+        <DialogDescription>Your order has been placed successfully.</DialogDescription>
+      </DialogHeader>
+      <h2 className="text-xl font-semibold">Order confirmed!</h2>
+      <p className="text-sm text-muted-foreground">
+        Thank you, {customerName.split(' ')[0]}. Your order{' '}
+        <span className="font-mono font-semibold text-foreground">{order.number}</span>{' '}
+        has been received and is now being prepared.
+      </p>
+      <div className="w-full rounded-md border bg-muted/40 px-4 py-3 text-sm">
+        <div className="flex items-center justify-between">
+          <span className="text-muted-foreground">Order total</span>
+          <span className="font-semibold">{formatCurrency(order.total, currency)}</span>
+        </div>
+      </div>
+
+      <WhatsAppConfirmCard
+        orderNumber={order.number}
+        customerName={customerName}
+        total={order.total}
+        settings={settings}
+      />
+
+      <Button type="button" size="lg" className="w-full" onClick={onContinue}>
+        Continue shopping
+      </Button>
+    </div>
+  )
+}
+
 
 function Field({
   label,
