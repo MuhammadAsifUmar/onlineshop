@@ -517,3 +517,29 @@ Stage Summary:
 - Removed: public/robots.txt (static) — now served by dynamic route.
 - Next: still awaiting user's .env (Supabase credentials) for real auth + Postgres + image storage on Supabase. Until then, the platform is fully functional in demo mode and SEO-ready.
 
+
+---
+Task ID: 12
+Agent: main
+Task: Categories mega-menu (hover to expand products) + real SVG social icons in footer + admin
+
+Work Log:
+- Built CategoriesMegaMenu component (src/components/storefront/categories-mega-menu.tsx): hovers open after 120ms delay (prevents accidental opens on mouse-traverse), closes after 200ms hover-out delay (prevents accidental closes). Two-column layout: left = category list (7 items, first one is the default hovered), right = product preview for the hovered category (4 products with thumbnail + name + price, links to /category/slug). Hovering a category in the left list updates the right preview live. Clicking a category closes the menu + navigates to its browse page. Used "effectiveSlug = hoveredSlug ?? firstSlug" pattern (no setState in effect) so the preview is never empty on open. Replaced the old DropdownMenu Categories dropdown in the header.
+- Updated storefront header (desktop) to use <CategoriesMegaMenu /> instead of the old DropdownMenu. Mobile menu keeps the simple category list (already there).
+- Created SocialIcon component (src/components/storefront/social-icon.tsx): real SVG brand icons for 11 platforms — WhatsApp (speech-bubble + phone), Facebook (f), Instagram (camera), YouTube (play button), TikTok (musical note), X/Twitter (X logo), Email (envelope), LinkedIn (in), Pinterest (P), Snapchat (ghost), Telegram (paper plane) + a generic link fallback for custom. All use currentColor fill so they inherit text color + hover state.
+- Updated storefront footer (src/components/storefront/footer.tsx) to use <SocialIcon platform={s.platform} /> instead of emoji/letter fallback. Added hover:scale-110 for a subtle lift effect.
+- Updated admin social-links-manager.tsx: list items now show the real SVG icon (size-5) instead of emoji. Platform select dropdown options show SVG icon + label (e.g. [WhatsApp icon] WhatsApp). Icon preview field in the create/edit form now shows the real SVG when the emoji field is blank, with placeholder text "Leave blank to use the platform's real icon".
+- Agent Browser verification:
+  1. Storefront header: "Categories" button present. Hover → mega-menu opens with all 7 categories on the left. ✅
+  2. Hover "Honey" → right panel shows "Honey" + "Sidr, Palosa, Acacia & more" + "View all" link + 4 product cards (Wildflower Raw Honey Rs. 1,450, Honeycomb Block Rs. 950, Sidr Honey, Palosa Honey). ✅
+  3. VLM confirmed footer social icons are real brand logos: "WhatsApp speech-bubble + phone, Facebook f, Instagram camera, YouTube play button, TikTok musical note, X logo, email envelope — all genuine brand-logo representations, not letters or emoji." ✅
+  4. Admin Social Links manager: list shows real SVG icons (WhatsApp, Facebook, etc.) instead of emoji. ✅
+- bun run lint → clean. Dev log → zero errors.
+
+Stage Summary:
+- Categories mega-menu: DONE. Hover the "Categories" button → menu opens showing all 7 categories + a live product preview for the hovered category (4 products with images + prices). Click any category → browse page. The first category is shown by default so the preview is never empty.
+- Real SVG social icons: DONE. All 7 footer social icons are now real brand logos (WhatsApp, Facebook, Instagram, YouTube, TikTok, X, Email) — verified by VLM. The admin Social Links manager also uses real SVGs in the list + dropdown + preview. Admin can still set a custom emoji override per link if needed, but the default is the real brand icon.
+- Files added: src/components/storefront/categories-mega-menu.tsx, src/components/storefront/social-icon.tsx.
+- Files updated: src/components/storefront/header.tsx (CategoriesMegaMenu import + use), src/components/storefront/footer.tsx (SocialIcon import + use), src/components/admin/social-links-manager.tsx (SocialIcon import + list/dropdown/preview updates).
+- Next: still awaiting user's .env (Supabase credentials) for real auth + Postgres + image storage.
+

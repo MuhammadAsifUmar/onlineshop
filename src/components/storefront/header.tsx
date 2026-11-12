@@ -25,6 +25,7 @@ import { LocaleSwitcher } from '@/components/locale-switcher'
 import { useT } from '@/lib/i18n'
 import { useCustomPages, useCategories } from '@/lib/queries'
 import { useCustomer } from '@/lib/customer-store'
+import { CategoriesMegaMenu } from './categories-mega-menu'
 import { User, Package, LogOut } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
 
@@ -225,31 +226,7 @@ export function Header({
             <Button variant="ghost" size="sm" onClick={goHome}>
               {t('nav.home')}
             </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="gap-1">
-                  Categories
-                  <ChevronDown className="size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="w-56">
-                <DropdownMenuLabel className="text-xs uppercase tracking-wide text-muted-foreground">
-                  Browse by category
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                {(categories ?? []).length === 0 ? (
-                  <div className="px-2 py-2 text-sm text-muted-foreground">No categories yet.</div>
-                ) : (
-                  (categories ?? []).map((c) => (
-                    <DropdownMenuItem key={c.id} asChild>
-                      <a href={`/category/${c.slug}`} className="flex items-center justify-between">
-                        {c.name}
-                      </a>
-                    </DropdownMenuItem>
-                  ))
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <CategoriesMegaMenu />
             <Button asChild variant="ghost" size="sm">
               <a href="/blog">Blog</a>
             </Button>

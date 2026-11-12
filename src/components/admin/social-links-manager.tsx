@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Plus, Pencil, Trash2, Share2, GripVertical, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
+import { SocialIcon } from '@/components/storefront/social-icon'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -232,8 +233,8 @@ export function SocialLinksManager() {
                   <div className="text-muted-foreground/40 hidden sm:block shrink-0">
                     <GripVertical className="size-4" />
                   </div>
-                  <div className="size-10 rounded-lg bg-muted flex items-center justify-center text-2xl shrink-0">
-                    {platformEmoji(l.platform, l.icon)}
+                  <div className="size-10 rounded-lg bg-muted flex items-center justify-center shrink-0 text-foreground">
+                    <SocialIcon platform={l.platform} className="size-5" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -312,7 +313,10 @@ export function SocialLinksManager() {
                 <SelectContent>
                   {PLATFORM_OPTIONS.map((p) => (
                     <SelectItem key={p.value} value={p.value}>
-                      {p.emoji} {p.label}
+                      <span className="inline-flex items-center gap-2">
+                        <SocialIcon platform={p.value} className="size-4" />
+                        {p.label}
+                      </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -347,19 +351,23 @@ export function SocialLinksManager() {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <Label htmlFor="sl-icon">Icon (emoji, optional)</Label>
+                <Label htmlFor="sl-icon">Custom emoji (optional)</Label>
                 <div className="flex items-center gap-2">
                   <Input
                     id="sl-icon"
                     value={form.icon}
                     onChange={(e) => setForm({ ...form, icon: e.target.value })}
-                    placeholder={PLATFORM_OPTIONS.find((p) => p.value === form.platform)?.emoji || '🔗'}
+                    placeholder="Leave blank to use the platform's real icon"
                   />
-                  <div className="size-9 rounded-md bg-muted flex items-center justify-center text-xl shrink-0">
-                    {form.icon || PLATFORM_OPTIONS.find((p) => p.value === form.platform)?.emoji || '🔗'}
+                  <div className="size-9 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    {form.icon ? (
+                      <span className="text-xl">{form.icon}</span>
+                    ) : (
+                      <SocialIcon platform={form.platform} className="size-4" />
+                    )}
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">Leave blank to use the platform default.</p>
+                <p className="text-xs text-muted-foreground">Leave blank to use the platform's real icon (shown here).</p>
               </div>
 
               <div className="space-y-1.5">

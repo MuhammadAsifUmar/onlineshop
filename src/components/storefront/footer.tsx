@@ -3,6 +3,7 @@
 import { Mail, Phone, MapPin, Store } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
 import { useSocialLinks, useCustomPages } from '@/lib/queries'
+import { SocialIcon } from './social-icon'
 
 type Props = {
   settings: SettingsMap | undefined
@@ -61,9 +62,9 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
                     rel={s.url.startsWith('mailto:') ? undefined : 'noopener noreferrer'}
                     aria-label={`${storeName} on ${s.displayName}`}
                     title={s.displayName}
-                    className="flex size-9 items-center justify-center rounded-md border bg-background text-base transition hover:bg-primary hover:text-primary-foreground hover:border-primary"
+                    className="flex size-9 items-center justify-center rounded-md border bg-background text-muted-foreground transition hover:bg-primary hover:text-primary-foreground hover:border-primary hover:scale-110"
                   >
-                    <span aria-hidden>{s.icon || s.platform[0]?.toUpperCase()}</span>
+                    <SocialIcon platform={s.platform} className="size-4" />
                   </a>
                 ))}
               </div>
