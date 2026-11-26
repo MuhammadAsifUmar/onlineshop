@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { db } from '@/lib/db'
+import { parsePriceBreaks } from '@/lib/api'
 import { CategoryView } from '@/components/storefront/category-view'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -50,6 +51,8 @@ export default async function CategoryPage({ params }: Props) {
         category={category}
         products={products.map((p) => ({
           ...p,
+          // priceBreaks arrives as a JSON string from Prisma — normalize
+          priceBreaks: parsePriceBreaks((p as any).priceBreaks),
           createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : String(p.createdAt),
         }))}
         storeName={smap.storeName || "Asif's Brothers Store"}

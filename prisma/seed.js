@@ -22,6 +22,7 @@ async function main() {
   await db.paymentGateway.deleteMany()
   await db.product.deleteMany()
   await db.category.deleteMany()
+  await db.flashSale.deleteMany()
   await db.heroSlide.deleteMany()
   await db.setting.deleteMany()
   await db.shop.deleteMany()
@@ -56,9 +57,10 @@ async function main() {
 
   // -------- PRODUCTS --------
   // Honey
-  await db.product.create({ data: { name: 'Pure Sidr Honey 250g', slug: 'pure-sidr-honey-250g', description: 'Premium Sidr (Beri) honey from the hills of KPK. Dark amber, rich and aromatic — considered the king of honeys. Lab-tested for purity, no added sugar, no adulteration.', price: 899, compareAtPrice: 1100, image: img('photo-1587049352846-4ef4520d0a46'), stock: 120, category: 'Honey', tags: '["bestseller","sidr","lab-tested"]', rating: 4.9, reviewsCount: 187, featured: true, shopId: shop.id } })
-  await db.product.create({ data: { name: 'Palosa (Phulai) Honey 250g', slug: 'palosa-phulai-honey-250g', description: 'Light amber Palosa honey sourced from Phulai blossoms in Charsadda. Smooth, naturally sweet with delicate floral notes — perfect for daily use.', price: 499, compareAtPrice: 650, image: img('photo-1558642452-9d2a7deb7f62'), stock: 200, category: 'Honey', tags: '["palosa","phulai","charsadda"]', rating: 4.8, reviewsCount: 214, featured: true, shopId: shop.id } })
-  await db.product.create({ data: { name: 'Acacia (Bari Makhi) Honey 500g', slug: 'acacia-bari-makhi-honey-500g', description: 'Pure Acacia honey from large bees (Bari Makhi). Clear, light, stays liquid for months. Delicate sweetness ideal for tea and drizzling.', price: 750, image: img('photo-1554289775-7c9d2d0e4d2d'), stock: 90, category: 'Honey', tags: '["acacia","bari-makhi"]', rating: 4.7, reviewsCount: 67, shopId: shop.id } })
+  // priceBreaks = bulk tier pricing (Alibaba-style): JSON [{qty, price}]
+  await db.product.create({ data: { name: 'Pure Sidr Honey 250g', slug: 'pure-sidr-honey-250g', description: 'Premium Sidr (Beri) honey from the hills of KPK. Dark amber, rich and aromatic — considered the king of honeys. Lab-tested for purity, no added sugar, no adulteration.', price: 899, compareAtPrice: 1100, image: img('photo-1587049352846-4ef4520d0a46'), stock: 120, category: 'Honey', tags: '["bestseller","sidr","lab-tested"]', priceBreaks: '[{"qty":3,"price":849},{"qty":6,"price":799},{"qty":12,"price":749}]', rating: 4.9, reviewsCount: 187, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Palosa (Phulai) Honey 250g', slug: 'palosa-phulai-honey-250g', description: 'Light amber Palosa honey sourced from Phulai blossoms in Charsadda. Smooth, naturally sweet with delicate floral notes — perfect for daily use.', price: 499, compareAtPrice: 650, image: img('photo-1558642452-9d2a7deb7f62'), stock: 200, category: 'Honey', tags: '["palosa","phulai","charsadda"]', priceBreaks: '[{"qty":3,"price":469},{"qty":6,"price":439},{"qty":12,"price":399}]', rating: 4.8, reviewsCount: 214, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Acacia (Bari Makhi) Honey 500g', slug: 'acacia-bari-makhi-honey-500g', description: 'Pure Acacia honey from large bees (Bari Makhi). Clear, light, stays liquid for months. Delicate sweetness ideal for tea and drizzling.', price: 750, image: img('photo-1554289775-7c9d2d0e4d2d'), stock: 90, category: 'Honey', tags: '["acacia","bari-makhi"]', priceBreaks: '[{"qty":2,"price":720},{"qty":5,"price":680}]', rating: 4.7, reviewsCount: 67, shopId: shop.id } })
   await db.product.create({ data: { name: 'Wildflower Raw Honey 1kg', slug: 'wildflower-raw-honey-1kg', description: 'Raw, unfiltered wildflower honey from mountain meadows. Naturally crystallizes — a sign of purity. Unpasteurized to preserve enzymes.', price: 1450, compareAtPrice: 1800, image: img('photo-1587049352851-8d5e4ef4520d0a46'), stock: 60, category: 'Honey', tags: '["raw","wildflower","unpasteurized"]', rating: 4.8, reviewsCount: 53, shopId: shop.id } })
   await db.product.create({ data: { name: 'Honeycomb Block 300g', slug: 'honeycomb-block-300g', description: 'Edible honeycomb straight from the hive. Chew the wax, taste the honey — nature\'s original treat. A unique gift.', price: 950, image: img('photo-1587049352846-4ef4520d0a46'), stock: 40, category: 'Honey', tags: '["honeycomb","gift","natural"]', rating: 4.7, reviewsCount: 31, shopId: shop.id } })
 
@@ -73,7 +75,7 @@ async function main() {
   await db.product.create({ data: { name: 'Embellished Wedding Chappal — Tan', slug: 'wedding-chappal-tan', description: 'Special tan wedding chappal with decorative stitching. A favorite for grooms. Handcrafted in Charsadda. Sizes: 40-45.', price: 3800, compareAtPrice: 4500, image: img('photo-1556906781-9a412961c2b9'), stock: 18, category: 'Peshawari Chappal', tags: '["wedding","premium","gift"]', rating: 4.9, reviewsCount: 23, shopId: shop.id } })
 
   // Dry Fruits
-  await db.product.create({ data: { name: 'Kashmiri Walnuts (Akhrot) 500g', slug: 'kashmiri-walnuts-500g', description: 'Premium Kashmiri walnuts — light, buttery, fresh. Hand-cracked, no broken pieces. Rich in omega-3.', price: 1450, compareAtPrice: 1800, image: img('photo-1508061253366-f74a1f71b8b6'), stock: 100, category: 'Dry Fruits', tags: '["walnuts","kashmiri"]', rating: 4.8, reviewsCount: 119, featured: true, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Kashmiri Walnuts (Akhrot) 500g', slug: 'kashmiri-walnuts-500g', description: 'Premium Kashmiri walnuts — light, buttery, fresh. Hand-cracked, no broken pieces. Rich in omega-3.', price: 1450, compareAtPrice: 1800, image: img('photo-1508061253366-f74a1f71b8b6'), stock: 100, category: 'Dry Fruits', tags: '["walnuts","kashmiri"]', priceBreaks: '[{"qty":2,"price":1380},{"qty":5,"price":1290}]', rating: 4.8, reviewsCount: 119, featured: true, shopId: shop.id } })
   await db.product.create({ data: { name: 'Chilgoza (Pine Nuts) 250g', slug: 'chilgoza-pine-nuts-250g', description: 'Premium Chilgoza from KPK\'s high-altitude forests. Rare, hand-harvested, nutrient-dense. A luxury dry fruit.', price: 2950, image: img('photo-1599930113854-d6d7fd521f10'), stock: 45, category: 'Dry Fruits', tags: '["chilgoza","pine-nuts","premium"]', rating: 4.9, reviewsCount: 67, shopId: shop.id } })
   await db.product.create({ data: { name: 'Afghani Almonds (Kaghazi) 500g', slug: 'afghani-almonds-500g', description: 'Kaghazi (paper-shell) Afghani almonds — easy to crack, sweet flavor. Premium grade, clean and sorted.', price: 1650, compareAtPrice: 1950, image: img('photo-1570962010189-3a3d4e7f4e9d'), stock: 85, category: 'Dry Fruits', tags: '["almonds","afghani","kaghazi"]', rating: 4.7, reviewsCount: 94, shopId: shop.id } })
   await db.product.create({ data: { name: 'Dried Apricots (Jardalu) 500g', slug: 'dried-apricots-500g', description: 'Sun-dried apricots from Hunza. Naturally sweet, no added sugar. Rich in iron and fiber.', price: 950, image: img('photo-1601493700631-57369c8e3f6b'), stock: 70, category: 'Dry Fruits', tags: '["apricots","hunza","no-sugar"]', rating: 4.6, reviewsCount: 48, shopId: shop.id } })
@@ -84,7 +86,7 @@ async function main() {
   await db.product.create({ data: { name: 'Herbal Hair Oil (Rosemary + Amla) 200ml', slug: 'herbal-hair-oil-200ml', description: 'Traditional herbal hair oil blend — rosemary, amla, coconut. For stronger, healthier hair. Made in small batches.', price: 850, compareAtPrice: 1050, image: img('photo-1602874801006-5dec0d5e7c4f'), stock: 75, category: 'Herbal & Unani', tags: '["hair-care","herbal","amla"]', rating: 4.7, reviewsCount: 89, shopId: shop.id } })
 
   // Textiles & Khaddar
-  await db.product.create({ data: { name: 'Handloom Khaddar Fabric (Winter) — Per Meter', slug: 'khaddar-fabric-winter-per-meter', description: 'Authentic handloom Khaddar fabric from KPK weavers. Warm, durable, perfect for winter shalwar kameez. Sold per meter.', price: 450, image: img('photo-1602810318383-e386cc2a3ccf'), stock: 200, category: 'Textiles & Khaddar', tags: '["khaddar","handloom","winter"]', rating: 4.7, reviewsCount: 42, shopId: shop.id } })
+  await db.product.create({ data: { name: 'Handloom Khaddar Fabric (Winter) — Per Meter', slug: 'khaddar-fabric-winter-per-meter', description: 'Authentic handloom Khaddar fabric from KPK weavers. Warm, durable, perfect for winter shalwar kameez. Sold per meter.', price: 450, image: img('photo-1602810318383-e386cc2a3ccf'), stock: 200, category: 'Textiles & Khaddar', tags: '["khaddar","handloom","winter"]', priceBreaks: '[{"qty":5,"price":430},{"qty":10,"price":410},{"qty":20,"price":385}]', rating: 4.7, reviewsCount: 42, shopId: shop.id } })
   await db.product.create({ data: { name: 'Peshawari Wool Shawl — Charcoal', slug: 'peshawari-wool-shawl-charcoal', description: 'Handwoven wool shawl in charcoal grey. Warm, lightweight, elegant. A winter essential.', price: 1950, compareAtPrice: 2500, image: img('photo-1601924994987-69e26d50dc26'), stock: 40, category: 'Textiles & Khaddar', tags: '["shawl","wool","winter"]', rating: 4.8, reviewsCount: 37, shopId: shop.id } })
 
   // Gift Hampers
@@ -429,8 +431,34 @@ async function main() {
     await db.article.create({ data: a })
   }
 
+  // -------- FLASH DEALS (Daraz/Amazon-style lightning deals with countdown) --------
+  const dealSpecs = [
+    { slug: 'pure-sidr-honey-250g', discountPercent: 20, hours: 36, title: 'Flash Deals' },
+    { slug: 'cow-desi-ghee-bilona-300g', discountPercent: 15, hours: 36, title: 'Flash Deals' },
+    { slug: 'kashmiri-walnuts-500g', discountPercent: 25, hours: 48, title: 'Flash Deals' },
+    { slug: 'charsadda-chappal-brown', discountPercent: 12, hours: 24, title: 'Flash Deals' },
+    { slug: 'pure-shilajit-gold-20g', discountPercent: 18, hours: 48, title: 'Flash Deals' },
+    { slug: 'afghani-almonds-500g', discountPercent: 20, hours: 36, title: 'Flash Deals' },
+  ]
+  let dealOrder = 0
+  for (const spec of dealSpecs) {
+    const p = await db.product.findUnique({ where: { slug: spec.slug } })
+    if (!p) continue
+    await db.flashSale.create({
+      data: {
+        title: spec.title,
+        productId: p.id,
+        discountPercent: spec.discountPercent,
+        startsAt: new Date(),
+        endsAt: new Date(Date.now() + spec.hours * 3600 * 1000),
+        isActive: true,
+        sortOrder: ++dealOrder,
+      },
+    })
+  }
+
   console.log('Seed complete.')
-  console.log(`Shop: 1, Categories: 7, Products: 24, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6, SocialLinks: ${socialLinks.length}, CustomPages: ${customPages.length}, Couriers: ${couriers.length}, Discounts: ${discounts.length}, Reviews: ${reviews.length}, Articles: ${articles.length}`)
+  console.log(`Shop: 1, Categories: 7, Products: 24, FlashSales: ${dealOrder}, HeroSlides: 3, Settings: ${settings.length}, PaymentGateways: 6, SocialLinks: ${socialLinks.length}, CustomPages: ${customPages.length}, Couriers: ${couriers.length}, Discounts: ${discounts.length}, Reviews: ${reviews.length}, Articles: ${articles.length}`)
 }
 
 main()

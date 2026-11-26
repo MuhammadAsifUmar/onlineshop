@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
-  Store, ArrowLeft, Minus, Plus, ShoppingBag, Check, Star,
-  ChevronRight, MessageSquare,
+  Store, ArrowLeft, Minus, Plus, ShoppingBag, Check, Star, Heart,
+  ChevronRight, MessageSquare, Layers,
 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -11,9 +11,11 @@ import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
 import { AspectRatio } from '@/components/ui/aspect-ratio'
-import { useCart } from '@/lib/cart-store'
+import { useCart, tierPrice } from '@/lib/cart-store'
+import { useWishlist } from '@/lib/wishlist-store'
+import { useRecentlyViewed } from '@/lib/recently-viewed-store'
 import { useReviews, useCreateReview } from '@/lib/queries'
-import { formatCurrency, formatShortDate } from '@/lib/api'
+import { formatCurrency, formatShortDate, parsePriceBreaks } from '@/lib/api'
 import { StarRating, ProductCard } from './product-card'
 import { ReviewForm } from './review-form'
 import type { Product } from '@/lib/types'
@@ -30,6 +32,15 @@ export function ProductDetailView({ product, related, storeName }: Props) {
   const [showReviews, setShowReviews] = useState(true)
   const [showReviewForm, setShowReviewForm] = useState(false)
 
+  const wishlisted = useWishlist((s) => s.has(product.id))
+  const toggleWishlist = useWishlist((s) => s.toggle)
+  const trackRecent = useRecentlyViewed((s) => s.track)
+
+  // Amazon-style "recently viewed" tracking
+  useEffect(() => {
+    trackRecent(product)
+  }, [product, trackRecent])
+
   const { data: reviews, isLoading: reviewsLoading } = useReviews({
     productId: product.id,
   })
@@ -41,15 +52,36 @@ export function ProductDetailView({ product, related, storeName }: Props) {
   const lowStock = !outOfStock && product.stock <= 5
   const discounted = product.compareAtPrice && product.compareAtPrice > product.price
 
+  // Alibaba-style bulk tier pricing: the unit price follows the quantity
+  const priceBreaks = parsePriceBreaks((product as any).priceBreaks)
+  const effectivePrice = tierPrice(product.price, priceBreaks, qty)
+  const bulkSaving = product.price - effectivePrice
+
+  // Amazon-style rating histogram (5→1 star counts from approved reviews)
+  const ratingCounts = [5, 4, 3, 2, 1].map((stars) => ({
+    stars,
+    count: approvedReviews.filter((r) => r.rating === stars).length,
+  }))
+  const totalRatings = ratingCounts.reduce((sum, r) => sum + r.count, 0)
+
   const handleAdd = () => {
     if (!shop || outOfStock) return
     addItem(product, shop, qty)
     toast.success('Added to cart', {
-      description: `${qty} × ${product.name}`,
+      description: `${qty} × ${product.name}${bulkSaving > 0 ? ` — bulk price ${formatCurrency(effectivePrice, 'Rs. ')}/each` : ''}`,
     })
     // Navigate to the storefront — the cart drawer auto-opens there
     // (the cart state including isOpen: true persists via localStorage).
-    window.location.href = '/'
+    window.location.assign('/')
+  }
+
+  const handleWishlist = () => {
+    const result = toggleWishlist(product)
+    if (result === 'added') {
+      toast.success('Saved to wishlist', { description: product.name })
+    } else {
+      toast('Removed from wishlist', { description: product.name })
+    }
   }
 
   return (
@@ -146,16 +178,92 @@ export function ProductDetailView({ product, related, storeName }: Props) {
 
             <StarRating rating={product.rating} count={product.reviewsCount} size={18} />
 
+            {/* Amazon-style rating histogram */}
+            {totalRatings > 0 && (
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex flex-col gap-1.5">
+                  {ratingCounts.map(({ stars, count }) => {
+                    const pct = totalRatings > 0 ? Math.round((count / totalRatings) * 100) : 0
+                    return (
+                      <div key={stars} className="flex items-center gap-2 text-xs">
+                        <span className="flex w-10 items-center gap-0.5 font-medium text-muted-foreground">
+                          {stars}
+                          <Star className="size-3 fill-amber-400 text-amber-400" aria-hidden />
+                        </span>
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full rounded-full bg-amber-400"
+                            style={{ width: `${pct}%` }}
+                            role="progressbar"
+                            aria-valuenow={pct}
+                            aria-valuemin={0}
+                            aria-valuemax={100}
+                            aria-label={`${stars} star: ${pct}%`}
+                          />
+                        </div>
+                        <span className="w-8 text-right tabular-nums text-muted-foreground">{count}</span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-baseline gap-2">
               <span className="text-3xl font-bold text-foreground">
-                {formatCurrency(product.price, 'Rs. ')}
+                {formatCurrency(effectivePrice, 'Rs. ')}
               </span>
-              {discounted && (
+              {(discounted || bulkSaving > 0) && (
                 <span className="text-lg text-muted-foreground line-through">
-                  {formatCurrency(product.compareAtPrice as number, 'Rs. ')}
+                  {formatCurrency(product.price, 'Rs. ')}
                 </span>
               )}
+              {bulkSaving > 0 && (
+                <Badge className="bg-emerald-600 text-white">
+                  Bulk price — save {formatCurrency(bulkSaving * qty, 'Rs. ')}
+                </Badge>
+              )}
             </div>
+
+            {/* Alibaba-style tiered bulk pricing table */}
+            {priceBreaks.length > 0 && (
+              <div className="rounded-lg border">
+                <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <Layers className="size-3.5 text-primary" />
+                  Bulk discounts — buy more, save more
+                </div>
+                <div className="divide-y">
+                  <div className="flex items-center justify-between px-3 py-2 text-sm">
+                    <span className="text-muted-foreground">
+                      {priceBreaks[0].qty === 2 ? '1 pc' : `1 – ${priceBreaks[0].qty - 1} pcs`}
+                    </span>
+                    <span className="font-medium">{formatCurrency(product.price, 'Rs. ')} / each</span>
+                  </div>
+                  {priceBreaks.map((b, i) => {
+                    const next = priceBreaks[i + 1]
+                    const active = qty >= b.qty && (!next || qty < next.qty)
+                    return (
+                      <button
+                        key={b.qty}
+                        type="button"
+                        onClick={() => setQty(Math.max(b.qty, 1))}
+                        className={`flex w-full items-center justify-between px-3 py-2 text-sm transition-colors ${
+                          active ? 'bg-primary/10' : 'hover:bg-muted/50'
+                        }`}
+                        aria-pressed={active}
+                      >
+                        <span className={active ? 'font-semibold text-primary' : 'text-muted-foreground'}>
+                          {b.qty}+ pcs {active && '· selected'}
+                        </span>
+                        <span className={`font-medium ${active ? 'text-primary' : ''}`}>
+                          {formatCurrency(b.price, 'Rs. ')} / each
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Stock */}
             <div className="flex items-center gap-2 text-sm">
@@ -224,6 +332,21 @@ export function ProductDetailView({ product, related, storeName }: Props) {
               >
                 <ShoppingBag className="size-4" />
                 {outOfStock ? 'Sold out' : `Add ${qty} to cart`}
+              </Button>
+
+              <Button
+                type="button"
+                size="lg"
+                variant="outline"
+                onClick={handleWishlist}
+                aria-pressed={wishlisted}
+                aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                className="shrink-0"
+              >
+                <Heart className={`size-4 ${wishlisted ? 'fill-rose-500 text-rose-500' : ''}`} />
+                <span className="sr-only sm:not-sr-only sm:hidden">
+                  {wishlisted ? 'Saved' : 'Save'}
+                </span>
               </Button>
             </div>
 

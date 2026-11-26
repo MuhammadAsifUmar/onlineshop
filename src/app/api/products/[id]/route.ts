@@ -38,6 +38,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body.rating !== undefined) data.rating = Number(body.rating)
   if (body.reviewsCount !== undefined) data.reviewsCount = Number(body.reviewsCount)
   if (Array.isArray(body.tags)) data.tags = JSON.stringify(body.tags)
+  // Bulk tier pricing (Alibaba-style): [{qty: 3, price: 850}]
+  if (Array.isArray(body.priceBreaks)) {
+    data.priceBreaks = JSON.stringify(
+      body.priceBreaks
+        .filter((b: any) => Number(b?.qty) > 1 && Number(b?.price) > 0)
+        .map((b: any) => ({ qty: Math.round(Number(b.qty)), price: Number(b.price) }))
+    )
+  }
   if (body.name && body.name !== existing.name) {
     const slug = body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
     const conflict = await db.product.findUnique({ where: { slug } })

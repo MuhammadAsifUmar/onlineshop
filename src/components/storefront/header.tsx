@@ -1,7 +1,8 @@
 'use client'
 
-import { useState } from 'react'
-import { Search, ShoppingCart, Menu, X, Store, Settings, ChevronDown } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
+import { Search, ShoppingCart, Menu, X, Store, ChevronDown, Heart, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -21,13 +22,15 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { LocaleSwitcher } from '@/components/locale-switcher'
+import { LocaleSwitcher } from '@/components/shared/locale-switcher'
 import { useT } from '@/lib/i18n'
-import { useCustomPages, useCategories } from '@/lib/queries'
+import { useCustomPages, useCategories, useProducts } from '@/lib/queries'
 import { useCustomer } from '@/lib/customer-store'
+import { useWishlist } from '@/lib/wishlist-store'
+import { formatCurrency } from '@/lib/api'
 import { CategoriesMegaMenu } from './categories-mega-menu'
 import { User, Package, LogOut } from 'lucide-react'
-import type { Shop, SettingsMap } from '@/lib/types'
+import type { Shop, SettingsMap, Product } from '@/lib/types'
 
 type Props = {
   settings: SettingsMap | undefined
@@ -58,6 +61,8 @@ export function Header({
   const { data: categories } = useCategories()
   const customerProfile = useCustomer((s) => s.profile)
   const customerSignOut = useCustomer((s) => s.signOut)
+  const wishlistCount = useWishlist((s) => s.items.length)
+  const setWishlistOpen = useWishlist((s) => s.setOpen)
   const storeName = settings?.storeName || "Asif's Brothers Store"
   const announcementActive = settings?.announcementActive === 'true'
   const announcement = settings?.announcement
@@ -240,37 +245,32 @@ export function Header({
             ))}
           </nav>
 
-          {/* Search (desktop) */}
-          <div className="ml-auto hidden flex-1 max-w-md md:block">
-            <label htmlFor="desktop-search" className="sr-only">
-              Search products
-            </label>
-            <div className="relative">
-              <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                id="desktop-search"
-                type="search"
-                placeholder={t('search.acrossShops')}
-                value={searchValue}
-                onChange={(e) => onSearchChange(e.target.value)}
-                className="pl-9"
-              />
-              {searchValue && (
-                <button
-                  type="button"
-                  onClick={() => onSearchChange('')}
-                  aria-label="Clear search"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                >
-                  <X className="size-4" />
-                </button>
-              )}
-            </div>
-          </div>
+          {/* Search (desktop) + autocomplete suggestions */}
+          <SearchAutocomplete
+            searchValue={searchValue}
+            onSearchChange={onSearchChange}
+            placeholder={t('search.acrossShops')}
+            currency={settings?.currency || 'Rs. '}
+          />
 
           {/* Right actions */}
           <div className="ml-auto flex items-center gap-1 md:ml-2">
             <LocaleSwitcher />
+            {/* Wishlist (Amazon/AliExpress-style) */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="relative"
+              aria-label={`Wishlist with ${wishlistCount} saved item${wishlistCount === 1 ? '' : 's'}`}
+              onClick={() => setWishlistOpen(true)}
+            >
+              <Heart className="size-5" />
+              {wishlistCount > 0 && (
+                <span className="absolute -right-0.5 -top-0.5 flex min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold text-white shadow-sm">
+                  {wishlistCount > 99 ? '99+' : wishlistCount}
+                </span>
+              )}
+            </Button>
             {/* Customer account (replaces the old Admin button — admin is now only reachable via direct URL /?view=admin) */}
             {customerProfile?.email ? (
               <DropdownMenu>
@@ -340,5 +340,153 @@ export function Header({
         )}
       </header>
     </>
+  )
+}
+
+/* ---------------- Search autocomplete (Amazon/Daraz-style) ---------------- */
+
+function useDebouncedValue(value: string, delay = 250): string {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(id)
+  }, [value, delay])
+  return debounced
+}
+
+function SearchAutocomplete({
+  searchValue,
+  onSearchChange,
+  placeholder,
+}: {
+  searchValue: string
+  onSearchChange: (value: string) => void
+  placeholder: string
+  currency: string
+}) {
+  const [focused, setFocused] = useState(false)
+  const debounced = useDebouncedValue(searchValue.trim(), 250)
+
+  // Suggestions are a separate small query (limit 6); the main search view
+  // keeps its own larger query. Both hit /api/products with different params.
+  const { data: suggestions, isLoading } = useProducts(
+    debounced ? { search: debounced, limit: 6 } : undefined
+  )
+  const showPanel =
+    focused && debounced.length > 0 && (!!suggestions || isLoading)
+
+  const results = (suggestions ?? []).filter((p) => p.name)
+
+  return (
+    <div className="ml-auto hidden max-w-md flex-1 md:block">
+      <label htmlFor="desktop-search" className="sr-only">
+        Search products
+      </label>
+      <div
+        className="relative"
+        onBlur={(e) => {
+          // Close only when focus leaves the whole search group (panel links stay focusable).
+          if (!e.currentTarget.contains(e.relatedTarget as Node)) setFocused(false)
+        }}
+      >
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            id="desktop-search"
+            type="search"
+            placeholder={placeholder}
+            value={searchValue}
+            onChange={(e) => onSearchChange(e.target.value)}
+            onFocus={() => setFocused(true)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setFocused(false)
+            }}
+            className="pl-9"
+            role="combobox"
+            aria-expanded={showPanel}
+            aria-controls="search-suggestions"
+            aria-autocomplete="list"
+          />
+          {searchValue && (
+            <button
+              type="button"
+              onClick={() => {
+                onSearchChange('')
+                setFocused(false)
+              }}
+              aria-label="Clear search"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
+            >
+              <X className="size-4" />
+            </button>
+          )}
+        </div>
+
+        {showPanel && (
+          <div
+            id="search-suggestions"
+            role="listbox"
+            aria-label="Search suggestions"
+            className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+          >
+            {isLoading && (
+              <div className="flex items-center gap-2 px-3 py-3 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                Searching products…
+              </div>
+            )}
+            {!isLoading && results.length === 0 && (
+              <div className="px-3 py-3 text-sm text-muted-foreground">
+                No products match &ldquo;{debounced}&rdquo;
+              </div>
+            )}
+            {!isLoading && results.length > 0 && (
+              <>
+                <ul className="max-h-80 overflow-y-auto">
+                  {results.map((p) => (
+                    <li key={p.id} role="option" aria-selected={false}>
+                      <Link
+                        href={`/product/${p.slug}`}
+                        className="flex items-center gap-3 px-3 py-2 transition-colors hover:bg-accent focus:bg-accent focus:outline-none"
+                      >
+                        <span className="size-10 shrink-0 overflow-hidden rounded-md border bg-muted">
+                          {p.image ? (
+                            <img
+                              src={p.image}
+                              alt=""
+                              aria-hidden
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <span className="flex h-full w-full items-center justify-center text-[9px] text-muted-foreground">
+                              N/A
+                            </span>
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-sm font-medium">{p.name}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {p.shop?.name ?? ''} · {formatCurrency(p.price, currency)}
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 border-t bg-muted/40 px-3 py-2 text-xs font-medium text-primary transition-colors hover:bg-accent"
+                  onClick={() => setFocused(false)}
+                >
+                  <Search className="size-3.5" />
+                  See all results for &ldquo;{debounced}&rdquo; below
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Search, Package, Star } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Package, Star, Layers } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -49,6 +49,8 @@ import { useProducts, useShops, useSaveProduct, useDeleteProduct } from '@/lib/q
 import { formatCurrency } from '@/lib/api'
 import type { Product } from '@/lib/types'
 
+type TierForm = { qty: string; price: string }
+
 type FormState = {
   id?: string
   name: string
@@ -65,6 +67,7 @@ type FormState = {
   featured: boolean
   seoTitle: string
   seoDescription: string
+  priceBreaks: TierForm[]
 }
 
 const EMPTY_FORM: FormState = {
@@ -82,6 +85,7 @@ const EMPTY_FORM: FormState = {
   featured: false,
   seoTitle: '',
   seoDescription: '',
+  priceBreaks: [],
 }
 
 export function ProductsManager() {
@@ -128,6 +132,7 @@ export function ProductsManager() {
       featured: p.featured,
       seoTitle: p.seoTitle ?? '',
       seoDescription: p.seoDescription ?? '',
+      priceBreaks: (p.priceBreaks ?? []).map((b) => ({ qty: String(b.qty), price: String(b.price) })),
     })
     setDialogOpen(true)
   }
@@ -138,6 +143,18 @@ export function ProductsManager() {
     if (form.price === '' || isNaN(Number(form.price)))
       return toast.error('A valid price is required')
     if (!form.shopId) return toast.error('Please choose a shop')
+
+    // Bulk tiers: qty must be ≥ 2 and price must be positive & below base price
+    const tiers = form.priceBreaks
+      .map((t) => ({ qty: Number(t.qty), price: Number(t.price) }))
+      .filter((t) => Number.isFinite(t.qty) && Number.isFinite(t.price))
+    for (const t of tiers) {
+      if (t.qty < 2) return toast.error('Bulk tier quantity must be at least 2')
+      if (t.price <= 0) return toast.error('Bulk tier price must be positive')
+      if (t.price >= Number(form.price))
+        return toast.error('Bulk tier prices must be lower than the base price')
+    }
+    const sortedTiers = tiers.sort((a, b) => a.qty - b.qty)
 
     const payload = {
       id: form.id,
@@ -160,6 +177,7 @@ export function ProductsManager() {
       featured: form.featured,
       seoTitle: form.seoTitle.trim() || null,
       seoDescription: form.seoDescription.trim() || null,
+      priceBreaks: sortedTiers,
     }
 
     saveProduct.mutate(payload, {
@@ -515,6 +533,99 @@ export function ProductsManager() {
                 onChange={(e) => setForm({ ...form, tags: e.target.value })}
                 placeholder="bestseller, organic, raw"
               />
+            </div>
+
+            {/* Bulk tier pricing (Alibaba-style) */}
+            <div className="space-y-2 sm:col-span-2 rounded-lg border p-3">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Layers className="size-4 text-primary" />
+                  <Label className="text-sm">Bulk pricing tiers</Label>
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    setForm({
+                      ...form,
+                      priceBreaks: [
+                        ...form.priceBreaks,
+                        { qty: '', price: '' },
+                      ],
+                    })}
+                  >
+                  <Plus className="size-3.5" />
+                  Add tier
+                </Button>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                e.g. buy 3+ → Rs. 850 each. The cart applies the best tier automatically.
+                Tiers must be cheaper than the base price.
+              </p>
+              {form.priceBreaks.length > 0 && (
+                <div className="space-y-2">
+                  {form.priceBreaks.map((tier, i) => (
+                    <div key={i} className="flex items-center gap-2">
+                      <div className="flex-1">
+                        <Label htmlFor={`tier-qty-${i}`} className="sr-only">
+                          Tier {i + 1} minimum quantity
+                        </Label>
+                        <div className="relative">
+                          <Input
+                            id={`tier-qty-${i}`}
+                            type="number"
+                            min="2"
+                            placeholder="Qty (e.g. 3)"
+                            value={tier.qty}
+                            onChange={(e) => {
+                              const next = [...form.priceBreaks]
+                              next[i] = { ...next[i], qty: e.target.value }
+                              setForm({ ...form, priceBreaks: next })
+                            }}
+                          />
+                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                            + pcs
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex-1">
+                        <Label htmlFor={`tier-price-${i}`} className="sr-only">
+                          Tier {i + 1} unit price
+                        </Label>
+                        <Input
+                          id={`tier-price-${i}`}
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          placeholder="Unit price"
+                          value={tier.price}
+                          onChange={(e) => {
+                            const next = [...form.priceBreaks]
+                            next[i] = { ...next[i], price: e.target.value }
+                            setForm({ ...form, priceBreaks: next })
+                          }}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            priceBreaks: form.priceBreaks.filter((_, j) => j !== i),
+                          })
+                        }
+                        aria-label={`Remove tier ${i + 1}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* SEO fields */}

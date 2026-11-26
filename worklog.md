@@ -593,3 +593,46 @@ Stage Summary:
 - Files updated: prisma/schema.prisma (discountCode + discountAmount on Order), src/app/api/orders/route.ts (server-side discount validation + apply + usedCount increment), src/components/storefront/checkout-modal.tsx (coupon input + apply/remove + discount row + finalTotal).
 - Next: still awaiting user's .env (Supabase credentials).
 
+
+---
+
+## Session 6 — Area Separation + Marketplace Features (Daraz/Amazon/Alibaba/AliExpress/Shopify)
+
+### 1. Development separated into three areas (storefront / admin / shared)
+- Route groups in src/app:
+  * `(storefront)/` — home `/`, product/[slug], category/[slug], blog, pages/[slug], account, account/login
+  * `(admin)/admin/` — dedicated admin URL (own layout, no storefront chrome, noindex)
+  * `(auth)/login/` + `(auth)/auth/callback/` — staff auth
+- `/` renders StorefrontApp directly (no more client-side AppRouter view switching); `?view=admin` now 307-redirects to /admin (backward compat for old magic links/bookmarks)
+- Components: `components/shared/` (providers, loading-fallbacks, locale-switcher); components/storefront/ + components/admin/ unchanged locations; deleted app-router.tsx
+- Lib: `lib/auth/` (supabase-browser, supabase-server, supabase-helpers); all imports updated
+- proxy.ts middleware now guards /admin (redirects unauthenticated → /login when Supabase configured); robots.txt disallows /admin
+- AdminApp: auth gate — open in demo mode (no Supabase); when configured, checks session (user_metadata.role === 'admin' or NEXT_PUBLIC_ADMIN_EMAIL) else shows "Sign in required" screen
+
+### 2. New marketplace features (researched from Daraz, Amazon, Alibaba, AliExpress, Shopify)
+- **Flash Deals** (Daraz flash sale / Amazon lightning deals): new FlashSale Prisma model + /api/flash-sales (GET active-with-product, POST/PUT/DELETE admin); homepage rose strip with live countdown (per-second tick), deal price, -% badge, stock urgency, add-to-cart; admin "Flash Deals" manager (product picker, %, start/end, active toggle, status badges Live/Scheduled/Expired/Paused); seeded 6 deals (20% Sidr honey, 15% ghee, 25% walnuts, 12% chappal, 18% shilajit, 20% almonds)
+- **Tiered bulk pricing** (Alibaba MOQ/price breaks): Product.priceBreaks JSON [{qty,price}]; product page tier table with click-to-select qty + "Bulk price — save" badge; cart auto-applies best tier per qty (unit price recalculates when qty changes, "Bulk price" emerald badge); tier price flows through checkout + orders; admin Products form has tier editor (qty + unit price rows, validation: qty≥2, price < base); parsePriceBreaks helper tolerates string/array everywhere
+- **Wishlist** (Amazon/AliExpress saved items): persisted zustand store; heart on product cards + detail page; header heart button w/ count; wishlist drawer with move-to-cart (tier pricing applied), remove, clear
+- **Recently viewed** (Amazon): persisted store, tracked on product page visits, horizontal snap-scroll rail on homepage, clear history
+- **Search autocomplete** (Amazon/Daraz): desktop header dropdown with product thumbnails + prices, debounced, keyboard/ARIA combobox semantics, "See all results" footer
+- **Rating histogram** (Amazon): 5→1 star bars on product detail from approved reviews
+- **Free shipping badge** on product cards (threshold from admin settings); low-stock urgency ("Only X left") on deals + product page
+- **Payment method selection at checkout** (was pending from last session): RadioGroup of active admin-configured gateways (COD default; JazzCash/Easypaisa/bank transfer appear when admin enables), per-method instructions after selection, paymentMethod stored on order, confirmation shows "Payment method: Cash on Delivery"
+- **Customer account area** `/account` (Amazon My Orders): profile summary, stats (orders/delivered/in-progress/paid), order history by email lookup, sign-in prompt when signed out — fixes previously broken header link
+
+### 3. Verification (Agent Browser end-to-end)
+- Routes: /, /admin, /login, /product/[slug], /category/[slug], /blog, /account, /account/login, /pages/[slug] all 200; ?view=admin → 307 → /admin
+- Flash deals: 6 deals render with correct math (899→719 = -20%), countdown ticking (23:47:31 observed)
+- Wishlist: heart click → count 1 → drawer → "Add to cart" → cart drawer opened with item
+- Bulk pricing: qty 3 → Rs. 849 tier; cart showed Rs. 2,547 (849×3) + "Bulk price" badge; 6 items auto-upgraded to 799/each (Rs. 4,794, free shipping ≥4,000)
+- Product page: tier table, click "3+ pcs" → qty 3, price 849, "· selected" highlight, save badge
+- Checkout: form auto-filled from profile; EID15 applied → −719 → Rs. 4,075; payment radio (COD); order MM-MWX5AWT2-313 placed → DB: paymentMethod 'cod', discountCode 'EID15', discountAmount 719, total 4075, paymentStatus 'unpaid'
+- Admin: dashboard, Flash Deals manager (6 deals, toggles, dialog with product select + datetime), Products tier editor (3 tiers shown)
+- Account: sign-in → profile → 2 demo orders listed; localStorage cart/wishlist persist across reloads
+- Footer: mt-auto pattern — sticks on short pages, pushed naturally on long ones; mobile 390px + desktop 1440px both fine
+- bun run lint clean; dev log has no new errors (one historical ⨯ from before the priceBreaks parse fix)
+
+### Files
+- Added: (storefront)/page.tsx, (admin)/admin/page.tsx, (auth)/login/page.tsx, (storefront)/account/page.tsx, api/flash-sales/route.ts + [id]/route.ts, components/storefront/{flash-deals,wishlist-drawer,recently-viewed}.tsx, lib/{wishlist-store,recently-viewed-store}.ts, components/admin/flash-deals-manager.tsx, lib/auth/*
+- Updated: prisma/schema.prisma (FlashSale, Product.priceBreaks), prisma/seed.js, lib/{types,api,queries,cart-store}.ts, components/storefront/{header,product-card,product-detail-view,cart-drawer,checkout-modal,storefront-app,floating-whatsapp}.tsx, components/admin/{admin-app,sidebar,topbar,products-manager,login-form}.tsx, proxy.ts, robots.txt/route.ts, api/products routes, api/admin-setup
+- Next: user to add Supabase env vars (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, ADMIN_SEED_EMAIL, NEXT_PUBLIC_SITE_URL) + POST /api/admin-setup; for Vercel deploy switch prisma provider to postgresql w/ Supabase pooler URL

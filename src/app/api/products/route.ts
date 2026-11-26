@@ -78,6 +78,14 @@ export async function POST(req: NextRequest) {
   const finalSlug = existing ? `${slug}-${Date.now().toString(36).slice(-4)}` : slug
 
   const tags = Array.isArray(body.tags) ? body.tags : []
+  // Bulk tier pricing: [{qty: 3, price: 850}] → stored as JSON string
+  const priceBreaks = Array.isArray(body.priceBreaks)
+    ? JSON.stringify(
+        body.priceBreaks
+          .filter((b: any) => Number(b?.qty) > 1 && Number(b?.price) > 0)
+          .map((b: any) => ({ qty: Math.round(Number(b.qty)), price: Number(b.price) }))
+      )
+    : '[]'
   const product = await db.product.create({
     data: {
       name,
@@ -89,6 +97,7 @@ export async function POST(req: NextRequest) {
       stock: Number(body.stock || 0),
       category: body.category || null,
       tags: JSON.stringify(tags),
+      priceBreaks,
       rating: Number(body.rating || 4.5),
       reviewsCount: Number(body.reviewsCount || 0),
       isActive: body.isActive ?? true,

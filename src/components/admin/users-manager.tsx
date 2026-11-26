@@ -7,7 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { isSupabaseConfiguredSafe } from '@/lib/supabase-helpers'
+import { isSupabaseConfiguredSafe } from '@/lib/auth/supabase-helpers'
 
 type AdminUser = {
   id: string
@@ -34,7 +34,7 @@ export function UsersManager() {
     // For now, we use the browser client to read the current session + any listUsers isn't
     // available to the browser (that's a service-role call). So we show the signed-in user
     // and offer to seed the first admin via the admin-setup endpoint.
-    import('@/lib/supabase-browser').then(({ createBrowserClient }) => {
+    import('@/lib/auth/supabase-browser').then(({ createBrowserClient }) => {
       const supabase = createBrowserClient()
       if (!supabase) { setLoading(false); return }
       supabase.auth.getUser().then(({ data }) => {

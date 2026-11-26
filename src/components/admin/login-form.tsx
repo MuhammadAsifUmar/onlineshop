@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
-import { isSupabaseConfiguredSafe } from '@/lib/supabase-helpers'
+import { isSupabaseConfiguredSafe } from '@/lib/auth/supabase-helpers'
 
 export function LoginForm() {
   const router = useRouter()
@@ -31,7 +31,7 @@ export function LoginForm() {
     }
     setLoading(true)
     try {
-      const { createBrowserClient } = await import('@/lib/supabase-browser')
+      const { createBrowserClient } = await import('@/lib/auth/supabase-browser')
       const supabase = createBrowserClient()
       if (!supabase) {
         toast.error('Supabase not configured', {
@@ -47,7 +47,7 @@ export function LoginForm() {
         return
       }
       toast.success('Welcome back!')
-      router.push('/?view=admin')
+      router.push('/admin')
       router.refresh()
     } catch (err: any) {
       toast.error('Login failed', { description: err.message })
@@ -63,7 +63,7 @@ export function LoginForm() {
     }
     setLoading(true)
     try {
-      const { createBrowserClient } = await import('@/lib/supabase-browser')
+      const { createBrowserClient } = await import('@/lib/auth/supabase-browser')
       const supabase = createBrowserClient()
       if (!supabase) {
         toast.error('Supabase not configured')
@@ -72,7 +72,7 @@ export function LoginForm() {
       }
       const { error } = await supabase.auth.signInWithOtp({
         email,
-        options: { emailRedirectTo: `${window.location.origin}/?view=admin` },
+        options: { emailRedirectTo: `${window.location.origin}/admin` },
       })
       if (error) {
         toast.error('Failed to send magic link', { description: error.message })
@@ -129,7 +129,7 @@ export function LoginForm() {
                   variant="outline"
                   size="sm"
                   className="mt-3"
-                  onClick={() => router.push('/?view=admin')}
+                  onClick={() => router.push('/admin')}
                 >
                   Continue to admin (demo) →
                 </Button>

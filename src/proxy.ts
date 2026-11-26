@@ -6,8 +6,8 @@ import { createServerClient } from '@supabase/ssr'
  *
  * Responsibilities:
  *   1. Refresh the Supabase auth session on every request (so users stay logged in).
- *   2. Guard /?view=admin — redirect to /login if not authenticated.
- *   3. Allow /login to redirect to /?view=admin if already authenticated (avoid double-login).
+ *   2. Guard /admin (and legacy /?view=admin) — redirect to /login if not authenticated.
+ *   3. Allow /login to redirect to /admin if already authenticated (avoid double-login).
  *
  * NOTE: This only activates when Supabase is configured (real env vars).
  * Before that, the app runs in demo mode with no auth enforced.
@@ -48,7 +48,10 @@ export async function proxy(request: NextRequest) {
   } = await supabase.auth.getUser()
 
   const { pathname, searchParams } = request.nextUrl
-  const isAdmin = pathname === '/' && searchParams.get('view') === 'admin'
+  // /admin is the real admin area; /?view=admin is the legacy entry (page.tsx redirects it).
+  const isAdmin =
+    pathname.startsWith('/admin') ||
+    (pathname === '/' && searchParams.get('view') === 'admin')
   const isLogin = pathname === '/login'
 
   // Not logged in + trying to reach admin → redirect to login.
@@ -62,8 +65,8 @@ export async function proxy(request: NextRequest) {
   // Logged in + on /login → redirect to admin (avoid double-login).
   if (isLogin && user) {
     const adminUrl = request.nextUrl.clone()
-    adminUrl.pathname = '/'
-    adminUrl.search = '?view=admin'
+    adminUrl.pathname = '/admin'
+    adminUrl.search = ''
     return NextResponse.redirect(adminUrl)
   }
 
@@ -71,7 +74,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Run on the home route (storefront + admin share it) and /login.
+  // Run on the storefront home, the /admin area, and /login.
   // Skip _next/static, _next/image, favicon, and image/file assets.
-  matcher: ['/', '/login', '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  matcher: ['/', '/admin', '/login', '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
 }

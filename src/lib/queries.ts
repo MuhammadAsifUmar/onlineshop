@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review, Article } from '@/lib/types'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review, Article, FlashSale } from '@/lib/types'
 
 export const qk = {
   shops: ['shops'] as const,
@@ -12,6 +12,8 @@ export const qk = {
   categories: ['categories'] as const,
   hero: ['hero'] as const,
   settings: ['settings'] as const,
+  flashSales: ['flash-sales'] as const,
+  allFlashSales: ['flash-sales', 'all'] as const,
   orders: (params?: Record<string, any>) => ['orders', params] as const,
   stats: ['stats'] as const,
   gateways: ['gateways'] as const,
@@ -488,6 +490,39 @@ export function useDeleteArticle() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.articles })
       qc.invalidateQueries({ queryKey: qk.publishedArticles })
+    },
+  })
+}
+
+// ---------- FLASH DEALS (Daraz/Amazon-style lightning deals) ----------
+export function useFlashSales(all = false) {
+  return useQuery<FlashSale[]>({
+    queryKey: all ? qk.allFlashSales : qk.flashSales,
+    queryFn: () => apiFetch(`/api/flash-sales${all ? '?all=true' : ''}`),
+  })
+}
+
+export function useSaveFlashSale() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<FlashSale> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/flash-sales/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/flash-sales', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.flashSales })
+      qc.invalidateQueries({ queryKey: qk.allFlashSales })
+    },
+  })
+}
+
+export function useDeleteFlashSale() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/flash-sales/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.flashSales })
+      qc.invalidateQueries({ queryKey: qk.allFlashSales })
     },
   })
 }

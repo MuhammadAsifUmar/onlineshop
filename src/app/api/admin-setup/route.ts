@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase-server'
+import { createAdminClient } from '@/lib/auth/supabase-server'
 
 /**
  * POST /api/admin-setup
@@ -65,7 +65,7 @@ export async function POST() {
   // Also send a magic-link invite so they can log in immediately
   await adminClient.auth.signInWithOtp({
     email: seedEmail,
-    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/?view=admin` },
+    options: { emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'}/admin` },
   }).catch(() => {
     // Non-fatal — user can still request a magic link from /login
   })

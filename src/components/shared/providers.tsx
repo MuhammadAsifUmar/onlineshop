@@ -2,7 +2,7 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { LocaleDirSync } from '@/components/locale-switcher'
+import { LocaleDirSync } from '@/components/shared/locale-switcher'
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(

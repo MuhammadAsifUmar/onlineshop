@@ -27,6 +27,9 @@ import { ProductQuickView } from './product-quick-view'
 import { CartDrawer } from './cart-drawer'
 import { CheckoutModal } from './checkout-modal'
 import { FloatingWhatsApp } from './floating-whatsapp'
+import { FlashDeals } from './flash-deals'
+import { WishlistDrawer } from './wishlist-drawer'
+import { RecentlyViewed } from './recently-viewed'
 
 const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: 'newest', label: 'Newest' },
@@ -190,6 +193,8 @@ export function StorefrontApp({
         </AnimatePresence>
       </main>
 
+      {/* Wishlist drawer + floating WhatsApp live outside the animated view switcher */}
+
       <Footer settings={settings} shops={shops} onNavigateShop={navigateShop} />
 
       <CartDrawer
@@ -212,6 +217,7 @@ export function StorefrontApp({
         currency={currency}
         settings={settings}
       />
+      <WishlistDrawer currency={currency} />
       <FloatingWhatsApp />
     </div>
   )
@@ -260,6 +266,9 @@ function HomeView({
           <FallbackHero />
         )}
       </section>
+
+      {/* Flash deals (Daraz/Amazon-style lightning deals with countdown) */}
+      <FlashDeals currency={currency} onAddToCart={onAddToCart} />
 
       {/* Shops */}
       <section aria-labelledby="shops-heading">
@@ -343,6 +352,9 @@ function HomeView({
           onNavigateShop={(slug) => onNavigateShop(slug)}
         />
       </section>
+
+      {/* Recently viewed (Amazon/AliExpress-style) */}
+      <RecentlyViewed currency={currency} />
     </div>
   )
 }

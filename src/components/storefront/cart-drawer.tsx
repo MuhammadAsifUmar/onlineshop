@@ -1,6 +1,6 @@
 'use client'
 
-import { Minus, Plus, Trash2, ShoppingBag, Truck, ShieldCheck } from 'lucide-react'
+import { Minus, Plus, Trash2, ShoppingBag, Truck, ShieldCheck, Layers } from 'lucide-react'
 import {
   Sheet,
   SheetContent,
@@ -108,7 +108,15 @@ export function CartDrawer({
                           <p className="line-clamp-2 text-sm font-medium leading-snug">
                             {item.name}
                           </p>
-                          <p className="text-xs text-muted-foreground">{item.shopName}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-xs text-muted-foreground">{item.shopName}</p>
+                            {item.price < (item.basePrice ?? item.price) && (
+                              <Badge variant="secondary" className="h-4 gap-0.5 bg-emerald-100 text-emerald-700 text-[9px] dark:bg-emerald-950 dark:text-emerald-300">
+                                <Layers className="size-2.5" />
+                                Bulk price
+                              </Badge>
+                            )}
+                          </div>
                         </div>
                         <Button
                           type="button"

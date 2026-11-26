@@ -8,6 +8,7 @@ export async function GET() {
 Allow: /
 
 # Disallow the admin panel (no need to index it)
+Disallow: /admin
 Disallow: /?view=admin
 Disallow: /account
 Disallow: /api/

@@ -16,6 +16,9 @@ export type Shop = {
   productCount?: number
 }
 
+// Bulk tier pricing (Alibaba/wholesale style): buy qty+ → unit price
+export type PriceBreak = { qty: number; price: number }
+
 export type Product = {
   id: string
   name: string
@@ -27,6 +30,7 @@ export type Product = {
   stock: number
   category: string | null
   tags: string[]
+  priceBreaks: PriceBreak[]
   rating: number
   reviewsCount: number
   isActive: boolean
@@ -37,6 +41,21 @@ export type Product = {
   // SEO
   seoTitle: string | null
   seoDescription: string | null
+}
+
+// Flash deal / lightning deal (Daraz-style) with a live countdown window.
+// dealPrice = product.price * (1 - discountPercent/100), computed on the client.
+export type FlashSale = {
+  id: string
+  title: string
+  productId: string
+  discountPercent: number
+  startsAt: string
+  endsAt: string
+  isActive: boolean
+  sortOrder: number
+  createdAt: string
+  product?: Product
 }
 
 export type Category = {
@@ -218,11 +237,14 @@ export type CartItem = {
   productId: string
   name: string
   image: string
-  price: number
+  price: number // effective unit price (best bulk tier applied for current qty)
+  basePrice: number // original unit price (for showing "bulk price saved")
   qty: number
   shopId: string
   shopName: string
   stock: number
+  slug?: string
+  priceBreaks?: PriceBreak[]
 }
 
 export type DashboardStats = {

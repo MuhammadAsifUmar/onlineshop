@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Menu, ExternalLink, LogOut, User } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { LocaleSwitcher } from '@/components/locale-switcher'
+import { LocaleSwitcher } from '@/components/shared/locale-switcher'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,7 +14,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { toast } from 'sonner'
-import { isSupabaseConfiguredSafe } from '@/lib/supabase-helpers'
+import { isSupabaseConfiguredSafe } from '@/lib/auth/supabase-helpers'
 import type { AdminSection } from './admin-app'
 
 const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
@@ -26,6 +26,7 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   shipping: { title: 'Shipping', subtitle: 'Couriers, tracking, and rates' },
   users: { title: 'Users', subtitle: 'Admin users and access control' },
   discounts: { title: 'Discounts', subtitle: 'Coupon codes and promotions' },
+  deals: { title: 'Flash Deals', subtitle: 'Lightning deals with countdown timers' },
   reviews: { title: 'Reviews', subtitle: 'Moderate customer product reviews' },
   articles: { title: 'Blog', subtitle: 'Write articles for SEO + content marketing' },
   hero: { title: 'Hero Banners', subtitle: 'Manage storefront hero slides' },
@@ -51,7 +52,7 @@ export function Topbar({
     setConfigured(isSupabaseConfiguredSafe())
     // If configured, check who's logged in (for the "Signed in as" label).
     if (isSupabaseConfiguredSafe()) {
-      import('@/lib/supabase-browser').then(({ createBrowserClient }) => {
+      import('@/lib/auth/supabase-browser').then(({ createBrowserClient }) => {
         const supabase = createBrowserClient()
         if (!supabase) return
         supabase.auth.getUser().then(({ data }) => {
@@ -62,7 +63,7 @@ export function Topbar({
   }, [])
 
   const handleLogout = async () => {
-    const { createBrowserClient } = await import('@/lib/supabase-browser')
+    const { createBrowserClient } = await import('@/lib/auth/supabase-browser')
     const supabase = createBrowserClient()
     if (!supabase) {
       // Demo mode — just go to storefront.

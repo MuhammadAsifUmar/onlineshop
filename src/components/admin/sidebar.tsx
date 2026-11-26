@@ -15,6 +15,7 @@ import {
   Truck,
   Users,
   Ticket,
+  Zap,
   Star,
   Newspaper,
 } from 'lucide-react'
@@ -36,6 +37,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'shipping', label: 'Shipping', icon: Truck },
   { id: 'users', label: 'Users', icon: Users },
   { id: 'discounts', label: 'Discounts', icon: Ticket },
+  { id: 'deals', label: 'Flash Deals', icon: Zap },
   { id: 'reviews', label: 'Reviews', icon: Star },
   { id: 'articles', label: 'Blog', icon: Newspaper },
   { id: 'hero', label: 'Hero Banners', icon: ImagePlus },

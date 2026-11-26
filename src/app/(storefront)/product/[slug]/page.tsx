@@ -5,13 +5,24 @@ import { ProductDetailView } from '@/components/storefront/product-detail-view'
 
 type Props = { params: Promise<{ slug: string }> }
 
-// Normalize a Prisma product (tags as JSON string) to the public Product type.
+// Normalize a Prisma product (tags/priceBreaks as JSON strings) to the public Product type.
 function normalize(p: any) {
   let tags: string[] = []
   try { tags = JSON.parse(p.tags || '[]') } catch { tags = [] }
+  let priceBreaks: { qty: number; price: number }[] = []
+  try {
+    const parsed = JSON.parse(p.priceBreaks || '[]')
+    if (Array.isArray(parsed)) {
+      priceBreaks = parsed
+        .filter((b: any) => b && Number(b.qty) > 1 && Number(b.price) > 0)
+        .map((b: any) => ({ qty: Math.round(Number(b.qty)), price: Number(b.price) }))
+        .sort((a: any, b: any) => a.qty - b.qty)
+    }
+  } catch { priceBreaks = [] }
   return {
     ...p,
     tags,
+    priceBreaks,
     createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : String(p.createdAt),
     shop: p.shop
       ? {

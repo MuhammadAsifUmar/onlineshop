@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ShoppingBag, Loader2, MessageCircle, ChevronRight, User, Zap } from 'lucide-react'
+import { Check, ShoppingBag, Loader2, MessageCircle, ChevronRight, User, Zap, CreditCard, Banknote } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -15,11 +15,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Separator } from '@/components/ui/separator'
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { useCart } from '@/lib/cart-store'
-import { useCreateOrder, useSettings } from '@/lib/queries'
+import { useCreateOrder, useSettings, usePaymentGateways } from '@/lib/queries'
 import { useCustomer } from '@/lib/customer-store'
 import { formatCurrency } from '@/lib/api'
-import type { SettingsMap } from '@/lib/types'
+import type { SettingsMap, PaymentGateway } from '@/lib/types'
 
 type Props = {
   open: boolean
@@ -54,7 +55,7 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
   const createOrder = useCreateOrder()
   const customerProfile = useCustomer((s) => s.profile)
   const customerSignIn = useCustomer((s) => s.signIn)
-  const [confirmedOrder, setConfirmedOrder] = useState<{ number: string; total: number } | null>(null)
+  const [confirmedOrder, setConfirmedOrder] = useState<{ number: string; total: number; paymentLabel?: string } | null>(null)
 
   const flatRate = parseFloat(settings?.shippingFlatRate ?? '5') || 0
   const freeThreshold = parseFloat(settings?.shippingFreeThreshold ?? '50') || 0
@@ -106,7 +107,7 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
             total={total}
             createOrder={createOrder}
             clearCart={clearCart}
-            onConfirmed={(number, total) => setConfirmedOrder({ number, total })}
+            onConfirmed={(number, total, paymentLabel) => setConfirmedOrder({ number, total, paymentLabel })}
           />
         )}
       </DialogContent>
@@ -135,7 +136,7 @@ function CheckoutForm({
   total: number
   createOrder: any
   clearCart: () => void
-  onConfirmed: (number: string, total: number) => void
+  onConfirmed: (number: string, total: number, paymentLabel?: string) => void
 }) {
   const [form, setForm] = useState<FormState>(() => ({
     customerName: customerProfile?.name ?? '',
@@ -166,6 +167,14 @@ function CheckoutForm({
   const [discountInfo, setDiscountInfo] = useState<{ code: string; amount: number; description?: string } | null>(null)
   const [discountError, setDiscountError] = useState<string | null>(null)
   const [discountLoading, setDiscountLoading] = useState(false)
+
+  // Payment method — admin-configured gateways (COD, JazzCash, Easypaisa, …)
+  const { data: gateways } = usePaymentGateways(true)
+  const [paymentMethod, setPaymentMethod] = useState<string>('')
+  const activeGateways = (gateways ?? []).sort((a, b) => a.sortOrder - b.sortOrder)
+  // Derived fallback: before the user picks anything, the first gateway (usually COD) applies.
+  const effectiveMethod = paymentMethod || activeGateways[0]?.key || ''
+  const selectedGateway = activeGateways.find((g) => g.key === effectiveMethod)
 
   const finalTotal = Math.max(0, total - discountAmount)
 
@@ -255,6 +264,7 @@ function CheckoutForm({
         city: form.city.trim(),
         zip: form.zip.trim(),
         notes: form.notes.trim() || undefined,
+        paymentMethod: effectiveMethod || null,
         discountCode: discountInfo?.code || null,
         discountAmount: discountAmount || 0,
         items: items.map((i) => ({
@@ -274,7 +284,7 @@ function CheckoutForm({
             description: `Order ${number} confirmed. Thank you!`,
           })
           clearCart()
-          onConfirmed(number, finalTotal)
+          onConfirmed(number, finalTotal, selectedGateway?.displayName)
         },
         onError: (err: any) => {
           toast.error('Failed to place order', {
@@ -500,6 +510,39 @@ function CheckoutForm({
             )}
           </ul>
 
+          {/* Payment method — admin-configured gateways (COD / JazzCash / Easypaisa / …) */}
+          <div className="mt-3">
+            <h4 className="mb-2 text-sm font-semibold">Payment method</h4>
+            {activeGateways.length === 0 ? (
+              <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                No payment methods configured yet — the store will contact you to arrange payment.
+              </p>
+            ) : (
+              <RadioGroup
+                value={effectiveMethod}
+                onValueChange={setPaymentMethod}
+                className="gap-2"
+                aria-label="Choose a payment method"
+              >
+                {activeGateways.map((g) => (
+                  <GatewayOption key={g.key} gateway={g} selected={effectiveMethod === g.key} />
+                ))}
+              </RadioGroup>
+            )}
+            {/* Instructions for the chosen method (e.g. JazzCash/Easypaisa account details) */}
+            {selectedGateway?.instructions && (
+              <div className="mt-2 rounded-md border bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  {selectedGateway.displayName} — how to pay:
+                </span>{' '}
+                {selectedGateway.instructions}
+                <span className="mt-1 block text-[11px]">
+                  Your order is confirmed immediately; we verify the payment before dispatch.
+                </span>
+              </div>
+            )}
+          </div>
+
           {/* Discount code input */}
           <div className="mt-3">
             {discountInfo ? (
@@ -610,7 +653,7 @@ function ConfirmedView({
   settings,
   onContinue,
 }: {
-  order: { number: string; total: number }
+  order: { number: string; total: number; paymentLabel?: string }
   customerName: string
   currency: string
   settings?: SettingsMap
@@ -636,6 +679,12 @@ function ConfirmedView({
           <span className="text-muted-foreground">Order total</span>
           <span className="font-semibold">{formatCurrency(order.total, currency)}</span>
         </div>
+        {order.paymentLabel && (
+          <div className="mt-1 flex items-center justify-between">
+            <span className="text-muted-foreground">Payment method</span>
+            <span className="font-semibold">{order.paymentLabel}</span>
+          </div>
+        )}
       </div>
 
       <WhatsAppConfirmCard
@@ -677,6 +726,58 @@ function Field({
       {children}
       {error && <p className="text-xs text-destructive">{error}</p>}
     </div>
+  )
+}
+
+/**
+ * A single payment gateway radio option (Daraz-style payment picker).
+ * Shows the admin-configured display name, description, and icon.
+ */
+function GatewayOption({
+  gateway,
+  selected,
+}: {
+  gateway: PaymentGateway
+  selected: boolean
+}) {
+  const id = `pay-${gateway.key}`
+  const Icon = gateway.key === 'cod' ? Banknote : CreditCard
+  return (
+    <label
+      htmlFor={id}
+      className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition-colors ${
+        selected ? 'border-primary bg-primary/5 ring-1 ring-primary' : 'hover:bg-muted/40'
+      }`}
+    >
+      <RadioGroupItem value={gateway.key} id={id} className="mt-0.5" />
+      <span className="flex min-w-0 flex-1 items-start gap-2.5">
+        <span
+          className="flex size-8 shrink-0 items-center justify-center rounded-md text-sm"
+          aria-hidden
+        >
+          {gateway.icon ? (
+            <span className="text-lg leading-none">{gateway.icon}</span>
+          ) : (
+            <Icon className="size-4 text-primary" />
+          )}
+        </span>
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-sm font-medium">
+            {gateway.displayName}
+            {gateway.isTestMode && (
+              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+                Test
+              </span>
+            )}
+          </span>
+          {gateway.description && (
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              {gateway.description}
+            </span>
+          )}
+        </span>
+      </span>
+    </label>
   )
 }
 

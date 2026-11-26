@@ -9,14 +9,17 @@ import { useSettings } from '@/lib/queries'
  * Floating WhatsApp button — appears on every storefront page.
  * Uses settings.socialWhatsapp for the link (admin-managed).
  * Shows a small greeting card on first interaction, then collapses to a button.
- * Hidden on admin pages (detected via ?view=admin).
+ * Hidden on admin pages (detected via the /admin path or legacy ?view=admin).
  *
  * Initial state is derived synchronously from window/sessionStorage so there's
  * no flash + no setState-in-effect lint issue.
  */
 function getInitialIsAdmin(): boolean {
   if (typeof window === 'undefined') return false
-  return new URLSearchParams(window.location.search).get('view') === 'admin'
+  return (
+    window.location.pathname.startsWith('/admin') ||
+    new URLSearchParams(window.location.search).get('view') === 'admin'
+  )
 }
 function getInitialDismissed(): boolean {
   if (typeof window === 'undefined') return false

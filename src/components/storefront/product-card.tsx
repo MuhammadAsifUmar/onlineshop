@@ -1,11 +1,14 @@
 'use client'
 
-import { Star, ShoppingBag, Eye } from 'lucide-react'
+import { Star, ShoppingBag, Eye, Heart, Truck, Layers } from 'lucide-react'
+import { toast } from 'sonner'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AspectRatio } from '@/components/ui/aspect-ratio'
-import { formatCurrency } from '@/lib/api'
+import { formatCurrency, parsePriceBreaks } from '@/lib/api'
+import { useSettings } from '@/lib/queries'
+import { useWishlist } from '@/lib/wishlist-store'
 import type { Product } from '@/lib/types'
 
 /** Star rating row: shows 5 stars with fractional fill via rating value. */
@@ -66,6 +69,22 @@ export function ProductCard({
   const outOfStock = product.stock <= 0
   const discounted = product.compareAtPrice && product.compareAtPrice > product.price
 
+  const wishlisted = useWishlist((s) => s.has(product.id))
+  const toggleWishlist = useWishlist((s) => s.toggle)
+
+  // Free-shipping threshold comes from admin settings (courier policy).
+  const { data: settings } = useSettings()
+  const freeThreshold = parseFloat(settings?.shippingFreeThreshold ?? '0') || 0
+  const freeShipping = freeThreshold > 0 && product.price >= freeThreshold
+
+  // Best bulk tier (Alibaba-style) — surfaced as a "from" hint.
+  // parsePriceBreaks tolerates raw JSON strings (server-rendered pages) and arrays.
+  const breaks = parsePriceBreaks((product as any).priceBreaks)
+  const bestTier = breaks.reduce<number | null>(
+    (best, b) => (best === null || b.price < best ? b.price : best),
+    null
+  )
+
   const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation()
     if (outOfStock) return
@@ -80,6 +99,16 @@ export function ProductCard({
   const handleShopClick = (e: React.MouseEvent) => {
     e.stopPropagation()
     if (shop) onNavigateShop?.(shop.slug)
+  }
+
+  const handleWishlist = (e: React.MouseEvent) => {
+    e.stopPropagation()
+    const result = toggleWishlist(product)
+    if (result === 'added') {
+      toast.success('Saved to wishlist', { description: product.name })
+    } else {
+      toast('Removed from wishlist', { description: product.name })
+    }
   }
 
   return (
@@ -112,7 +141,7 @@ export function ProductCard({
           )}
         </AspectRatio>
 
-        {/* Discount / Out-of-stock badge */}
+        {/* Discount / Featured / Sold-out / Free shipping badges */}
         <div className="absolute left-2 top-2 flex flex-col gap-1">
           {discounted && (
             <Badge className="bg-rose-600 text-white shadow-sm">
@@ -124,12 +153,29 @@ export function ProductCard({
               Featured
             </Badge>
           )}
+          {freeShipping && (
+            <Badge className="bg-emerald-600 text-white shadow-sm">
+              <Truck className="size-3" />
+              Free shipping
+            </Badge>
+          )}
           {outOfStock && (
             <Badge variant="secondary" className="bg-zinc-900/80 text-white shadow-sm">
               Sold out
             </Badge>
           )}
         </div>
+
+        {/* Wishlist heart (Amazon/AliExpress-style) — z-10 keeps it clickable above the quick-view overlay */}
+        <button
+          type="button"
+          onClick={handleWishlist}
+          aria-label={wishlisted ? `Remove ${product.name} from wishlist` : `Save ${product.name} to wishlist`}
+          aria-pressed={wishlisted}
+          className="absolute right-2 top-2 z-10 flex size-8 items-center justify-center rounded-full bg-white/90 text-rose-500 shadow-sm backdrop-blur transition-all hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          <Heart className={`size-4 ${wishlisted ? 'fill-rose-500' : ''}`} />
+        </button>
 
         {/* Quick view overlay */}
         <div className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition-all duration-300 group-hover:bg-black/20 group-hover:opacity-100">
@@ -158,18 +204,32 @@ export function ProductCard({
           </button>
         )}
         <h3 className="line-clamp-2 text-sm font-medium leading-snug text-foreground sm:text-base">
-          {product.name}
+          <a
+            href={`/product/${product.slug}`}
+            onClick={(e) => e.stopPropagation()}
+            className="transition-colors hover:underline hover:underline-offset-2"
+          >
+            {product.name}
+          </a>
         </h3>
 
         <StarRating rating={product.rating} count={product.reviewsCount} />
 
-        <div className="mt-1 flex items-baseline gap-2">
-          <span className="text-base font-semibold text-foreground sm:text-lg">
-            {formatCurrency(product.price, currency)}
-          </span>
-          {discounted && (
-            <span className="text-xs text-muted-foreground line-through sm:text-sm">
-              {formatCurrency(product.compareAtPrice as number, currency)}
+        <div className="mt-1 flex flex-col gap-0.5">
+          <div className="flex items-baseline gap-2">
+            <span className="text-base font-semibold text-foreground sm:text-lg">
+              {formatCurrency(product.price, currency)}
+            </span>
+            {discounted && (
+              <span className="text-xs text-muted-foreground line-through sm:text-sm">
+                {formatCurrency(product.compareAtPrice as number, currency)}
+              </span>
+            )}
+          </div>
+          {bestTier !== null && bestTier < product.price && (
+            <span className="flex items-center gap-1 text-[11px] text-muted-foreground">
+              <Layers className="size-3 text-primary" />
+              Bulk from {formatCurrency(bestTier, currency)}
             </span>
           )}
         </div>

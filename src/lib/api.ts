@@ -34,7 +34,7 @@ export const formatShortDate = (iso: string) => {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
-// Convert a Prisma product (with tags as JSON string) to the public Product type.
+// Convert a Prisma product (with tags/priceBreaks as JSON strings) to the public Product type.
 export function normalizeProduct(p: {
   id: string
   name: string
@@ -46,6 +46,7 @@ export function normalizeProduct(p: {
   stock: number
   category: string | null
   tags: string
+  priceBreaks?: string
   rating: number
   reviewsCount: number
   isActive: boolean
@@ -60,14 +61,39 @@ export function normalizeProduct(p: {
   } catch {
     tags = []
   }
+  let priceBreaks: { qty: number; price: number }[] = []
+  try {
+    priceBreaks = parsePriceBreaks((p as any).priceBreaks)
+  } catch {
+    priceBreaks = []
+  }
   return {
     ...p,
     tags,
+    priceBreaks,
     createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : String(p.createdAt),
     shop: p.shop
       ? { ...p.shop, createdAt: p.shop.createdAt instanceof Date ? p.shop.createdAt.toISOString() : String(p.shop.createdAt) }
       : undefined,
   }
+}
+
+// Parse priceBreaks from either a JSON string (raw Prisma) or an array.
+// Returns a clean, sorted PriceBreak[] — safe to call anywhere.
+export function parsePriceBreaks(value: unknown): { qty: number; price: number }[] {
+  let list: any = value
+  if (typeof list === 'string') {
+    try {
+      list = JSON.parse(list || '[]')
+    } catch {
+      return []
+    }
+  }
+  if (!Array.isArray(list)) return []
+  return list
+    .filter((b: any) => b && Number(b.qty) > 1 && Number(b.price) > 0)
+    .map((b: any) => ({ qty: Math.round(Number(b.qty)), price: Number(b.price) }))
+    .sort((a: any, b: any) => a.qty - b.qty)
 }
 
 export function normalizeShop(s: any) {

@@ -56,8 +56,12 @@ model Product {
   reviewsCount  Int      @default(0)
   isActive      Boolean  @default(true)
   featured      Boolean  @default(false)
+  // Bulk tier pricing (Alibaba/wholesale style): JSON [{qty: 3, price: 850}]
+  // Cart applies the best tier automatically as quantity grows.
+  priceBreaks   String   @default("[]")
   shopId        String
   shop          Shop     @relation(fields: [shopId], references: [id], onDelete: Cascade)
+  flashSales    FlashSale[]
   // SEO fields — admin editable, used in <title>, meta description, JSON-LD
   seoTitle      String?
   seoDescription String?
@@ -103,6 +107,26 @@ model Order {
   @@index([shopId])
   @@index([paymentStatus])
   @@index([customerEmail])
+}
+
+// Flash deals / lightning deals (Daraz-style) — limited-time discounted products
+// shown on the storefront homepage with a live countdown timer.
+// The deal price = product.price * (1 - discountPercent/100).
+model FlashSale {
+  id              String   @id @default(cuid())
+  title           String   @default("Flash Deals")
+  productId       String
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  discountPercent Int      @default(10) // 25 = 25% off
+  startsAt        DateTime @default(now())
+  endsAt          DateTime
+  isActive        Boolean  @default(true)
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([isActive])
+  @@index([endsAt])
 }
 
 // Hero carousel slides shown on the storefront homepage (controlled by admin)
