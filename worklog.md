@@ -543,3 +543,53 @@ Stage Summary:
 - Files updated: src/components/storefront/header.tsx (CategoriesMegaMenu import + use), src/components/storefront/footer.tsx (SocialIcon import + use), src/components/admin/social-links-manager.tsx (SocialIcon import + list/dropdown/preview updates).
 - Next: still awaiting user's .env (Supabase credentials) for real auth + Postgres + image storage.
 
+
+---
+Task ID: 13
+Agent: main
+Task: Product detail pages (/product/[slug] — fixes sitemap 404s, critical SEO) + discount codes at checkout (customers can now apply coupons)
+
+Work Log:
+- CRITICAL SEO FIX: The sitemap referenced /product/[slug] URLs but those routes didn't exist → Google would index 404s. Built the missing product detail page.
+- Built /product/[slug] route (src/app/product/[slug]/page.tsx — server component):
+  * generateMetadata uses product.seoTitle/seoDescription (fallbacks to name + description)
+  * ProductJsonLd component: schema.org Product with name, description, image, sku, brand, offers (price, PKR currency, InStock/OutOfStock, NewCondition, seller), aggregateRating (if reviews exist) — helps Google show price + rating + availability in search results
+  * BreadcrumbList JSON-Ld: Home → Category → Product
+  * normalize() helper to parse tags from JSON string + ISO dates (fixed 500 error from tags.map not a function)
+  * Fetches related products (same category, top 4 by rating)
+- Built ProductDetailView component (src/components/storefront/product-detail-view.tsx — client):
+  * Breadcrumb (Home / Category / Product), product image with discount badge, shop badge, title, star rating, price (with compareAt strikethrough), stock status (In stock / Only N left / Out of stock), description, tags, qty selector + Add to cart button, shipping info line
+  * Customer reviews section (approved reviews with avatars, stars, photos, store replies) + ReviewForm (rating + title + body + photo upload)
+  * Related products grid (4 products from the same category)
+  * Add-to-cart navigates to storefront home — the cart drawer auto-opens there (cart state including isOpen persists via localStorage)
+- Built /api/discounts/validate endpoint (POST { code, subtotal }):
+  * Validates: exists, isActive, startsAt/endsAt window, usageLimit, minOrder threshold
+  * Calculates discount: percent (with maxDiscount cap) or flat (capped at subtotal)
+  * Returns { valid, code, type, amount, description } or { valid: false, error }
+  * Tested via curl: WELCOME10 (10%, cap 500) with subtotal 1500 → valid, Rs. 150. FLAT200 (flat 200) with subtotal 3500 → valid, Rs. 200. INVALID → "Invalid coupon code."
+- Added discount code UI to checkout modal (CheckoutForm):
+  * Coupon input + Apply button in the order summary section
+  * On success: green badge showing code + description + Remove button, "Discount (CODE)" row in summary, total updates
+  * On failure: inline error message ("This coupon requires a minimum order of Rs. 1,000.")
+  * handleSubmit sends discountCode + discountAmount with the order
+  * Place order button + confirmation view use finalTotal (total - discount)
+- Added discountCode + discountAmount fields to Order model in prisma/schema.prisma. Pushed schema.
+- Updated /api/orders POST: validates the discount server-side (prevents client-side tampering — recalculates from the DB, not trusting the client amount), increments the coupon's usedCount, stores discountCode + discountAmount on the order, subtracts from total.
+- Agent Browser end-to-end verification:
+  1. /product/pure-sidr-honey-250g renders: title "Pure Sidr Honey 250g — Asif's Brothers Store", breadcrumb, Rs. 899 (Rs. 1,100 strikethrough), "In stock", description, "Add 1 to cart" button, shipping info. 3 JSON-LD schemas present: Store + Product + BreadcrumbList. Customer reviews section + Write a review. "More in Honey" related products. ✅
+  2. Product page add-to-cart: clicked Add → navigated to storefront home → cart drawer auto-opened with "Your cart 4" + Checkout button. ✅
+  3. Checkout: opened, coupon input + Apply button present, "Place order · Rs. 14,399". ✅
+  4. Applied WELCOME10: "Coupon applied: WELCOME10" toast + "You saved Rs. 500." + green discount badge + "Discount (WELCOME10)" row in summary + total updated to Rs. 13,899 + "Place order · Rs. 13,899". ✅
+  5. Placed order (filled guest form): Order MM-MWX41D6Q-480 confirmed. Verified in DB: discountCode "WELCOME10", discountAmount 500, subtotal 14399, total 13899, paymentStatus "unpaid". ✅
+  6. Tested invalid code + below-minimum: proper error messages shown. ✅
+  7. Cleaned up test order.
+- bun run lint → clean. Dev log → zero errors.
+
+Stage Summary:
+- Product detail pages COMPLETE: /product/[slug] with full product info + reviews + related products + 3 JSON-LD schemas (Store, Product with offers/ratings/availability, BreadcrumbList). Fixes the critical SEO gap where the sitemap pointed to 404s. Google can now index products with rich results (price, rating, availability in search).
+- Discount codes at checkout COMPLETE: Customers can enter a coupon code in the checkout → validated (active, expiry, usage limit, min order) → discount calculated (percent with cap, or flat) → applied to the total → stored on the order with the code + amount → coupon usage count incremented. Server-side validation prevents tampering. The admin Discounts manager was already built — now the full loop works: admin creates coupon → customer applies at checkout → order records the discount.
+- Add-to-cart from product page: navigates to storefront → cart drawer auto-opens (via persisted isOpen state). Works across pages.
+- Files added: src/app/product/[slug]/page.tsx, src/components/storefront/product-detail-view.tsx, src/app/api/discounts/validate/route.ts.
+- Files updated: prisma/schema.prisma (discountCode + discountAmount on Order), src/app/api/orders/route.ts (server-side discount validation + apply + usedCount increment), src/components/storefront/checkout-modal.tsx (coupon input + apply/remove + discount row + finalTotal).
+- Next: still awaiting user's .env (Supabase credentials).
+

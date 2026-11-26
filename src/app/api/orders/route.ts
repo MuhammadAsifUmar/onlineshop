@@ -33,7 +33,7 @@ export async function GET(req: NextRequest) {
 // POST /api/orders — create an order (storefront checkout)
 export async function POST(req: NextRequest) {
   const body = await req.json()
-  const { customerName, customerEmail, customerPhone, address, city, zip, notes, items, paymentMethod } = body
+  const { customerName, customerEmail, customerPhone, address, city, zip, notes, items, paymentMethod, discountCode, discountAmount } = body
   if (!customerName || !customerEmail || !address || !city || !zip || !Array.isArray(items) || items.length === 0) {
     return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
   }
@@ -44,7 +44,35 @@ export async function POST(req: NextRequest) {
   const flat = Number(smap.shippingFlatRate || '5.99')
   const freeThreshold = Number(smap.shippingFreeThreshold || '50')
   const shipping = subtotal >= freeThreshold ? 0 : flat
-  const total = subtotal + shipping
+
+  // Apply discount (validate against the DB to prevent client-side tampering)
+  let validatedDiscount = 0
+  if (discountCode) {
+    const discount = await db.discount.findUnique({
+      where: { code: discountCode.toUpperCase().trim() },
+    })
+    if (discount && discount.isActive) {
+      let amount = 0
+      if (discount.type === 'percent') {
+        amount = (subtotal * discount.value) / 100
+        if (discount.maxDiscount && amount > discount.maxDiscount) {
+          amount = discount.maxDiscount
+        }
+      } else {
+        amount = discount.value
+      }
+      if (amount > subtotal) amount = subtotal
+      validatedDiscount = Math.round(amount)
+
+      // Increment the coupon's used count
+      await db.discount.update({
+        where: { id: discount.id },
+        data: { usedCount: { increment: 1 } },
+      }).catch(() => {})
+    }
+  }
+
+  const total = Math.max(0, subtotal + shipping - validatedDiscount)
 
   // Determine primary shop: if all items belong to one shop, set shopId; otherwise null (multi-shop)
   const shopIds = new Set(items.map((i: any) => i.shopId))
@@ -67,6 +95,8 @@ export async function POST(req: NextRequest) {
       status: 'pending',
       itemsJson: JSON.stringify(items),
       shopId: primaryShopId,
+      discountCode: discountCode || null,
+      discountAmount: validatedDiscount,
       // Payment always starts as "unpaid" — admin must manually confirm receipt
       // (applies to COD, JazzCash, Easypaisa, Raast, Bank Transfer, Stripe — all need manual verification)
       paymentStatus: 'unpaid',

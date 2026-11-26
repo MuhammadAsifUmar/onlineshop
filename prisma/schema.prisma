@@ -87,6 +87,9 @@ model Order {
   itemsJson     String  // JSON-encoded array of {productId, name, image, price, qty, shopId, shopName}
   shopId        String?  // primary shop (for filtering), null = multi-shop
   shop          Shop?   @relation(fields: [shopId], references: [id])
+  // Discount applied at checkout
+  discountCode  String?  // coupon code used (e.g. WELCOME10)
+  discountAmount Float   @default(0) // amount saved in PKR
   // Payment confirmation workflow — admin manually confirms receipt before revenue counts.
   paymentStatus     String    @default("unpaid") // unpaid | received | refunded
   paymentMethod     String?   // cod, jazzcash, easypaisa, raast, banktransfer, stripe

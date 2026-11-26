@@ -160,6 +160,56 @@ function CheckoutForm({
   )
   const [showEdit, setShowEdit] = useState(!expressMode) // signed-in customers with complete profile start in express view
 
+  // Discount code state
+  const [discountCode, setDiscountCode] = useState('')
+  const [discountAmount, setDiscountAmount] = useState(0)
+  const [discountInfo, setDiscountInfo] = useState<{ code: string; amount: number; description?: string } | null>(null)
+  const [discountError, setDiscountError] = useState<string | null>(null)
+  const [discountLoading, setDiscountLoading] = useState(false)
+
+  const finalTotal = Math.max(0, total - discountAmount)
+
+  const handleApplyDiscount = async () => {
+    const code = discountCode.trim().toUpperCase()
+    if (!code) {
+      setDiscountError('Please enter a coupon code.')
+      return
+    }
+    setDiscountLoading(true)
+    setDiscountError(null)
+    try {
+      const res = await fetch('/api/discounts/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data.valid) {
+        setDiscountError(data.error || 'Invalid coupon code.')
+        setDiscountAmount(0)
+        setDiscountInfo(null)
+        setDiscountLoading(false)
+        return
+      }
+      setDiscountAmount(data.amount)
+      setDiscountInfo({ code: data.code, amount: data.amount, description: data.description })
+      toast.success(`Coupon applied: ${data.code}`, {
+        description: `You saved Rs. ${data.amount.toLocaleString()}.`,
+      })
+      setDiscountLoading(false)
+    } catch (err: any) {
+      setDiscountError('Failed to validate coupon. Please try again.')
+      setDiscountLoading(false)
+    }
+  }
+
+  const handleRemoveDiscount = () => {
+    setDiscountCode('')
+    setDiscountAmount(0)
+    setDiscountInfo(null)
+    setDiscountError(null)
+  }
+
   const set = (key: keyof FormState, value: string) => {
     setForm((f) => ({ ...f, [key]: value }))
     if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined }))
@@ -205,6 +255,8 @@ function CheckoutForm({
         city: form.city.trim(),
         zip: form.zip.trim(),
         notes: form.notes.trim() || undefined,
+        discountCode: discountInfo?.code || null,
+        discountAmount: discountAmount || 0,
         items: items.map((i) => ({
           productId: i.productId,
           name: i.name,
@@ -222,7 +274,7 @@ function CheckoutForm({
             description: `Order ${number} confirmed. Thank you!`,
           })
           clearCart()
-          onConfirmed(number, total)
+          onConfirmed(number, finalTotal)
         },
         onError: (err: any) => {
           toast.error('Failed to place order', {
@@ -448,11 +500,71 @@ function CheckoutForm({
             )}
           </ul>
 
+          {/* Discount code input */}
+          <div className="mt-3">
+            {discountInfo ? (
+              <div className="flex items-center justify-between rounded-md border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm">
+                <div className="flex items-center gap-2">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="size-4 text-emerald-600 shrink-0" aria-hidden>
+                    <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" strokeLinecap="round" strokeLinejoin="round"/>
+                    <path d="M13 5v2" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 17v2" strokeLinecap="round" strokeLinejoin="round"/><path d="M13 11v2" strokeLinecap="round" strokeLinejoin="round"/>
+                  </svg>
+                  <div>
+                    <span className="font-mono font-semibold text-emerald-800">{discountInfo.code}</span>
+                    {discountInfo.description && (
+                      <span className="text-xs text-emerald-700 ml-2">{discountInfo.description}</span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRemoveDiscount}
+                  className="text-xs text-emerald-700 hover:text-emerald-900 underline"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={discountCode}
+                    onChange={(e) => {
+                      setDiscountCode(e.target.value.toUpperCase())
+                      setDiscountError(null)
+                    }}
+                    placeholder="Coupon code (e.g. WELCOME10)"
+                    className="h-9 font-mono text-sm flex-1 rounded-md border border-input bg-background px-3 outline-none focus:ring-2 focus:ring-ring"
+                    aria-label="Coupon code"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleApplyDiscount}
+                    disabled={discountLoading || items.length === 0}
+                    className="h-9 px-3 rounded-md border text-sm font-medium hover:bg-accent disabled:opacity-50 transition-colors"
+                  >
+                    {discountLoading ? 'Checking…' : 'Apply'}
+                  </button>
+                </div>
+                {discountError && (
+                  <p className="text-xs text-destructive">{discountError}</p>
+                )}
+              </div>
+            )}
+          </div>
+
           <div className="mt-3 flex flex-col gap-1.5 text-sm">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Subtotal</span>
               <span className="font-medium">{formatCurrency(subtotal, currency)}</span>
             </div>
+            {discountAmount > 0 && (
+              <div className="flex justify-between text-emerald-600">
+                <span>Discount ({discountInfo?.code})</span>
+                <span className="font-medium">−{formatCurrency(discountAmount, currency)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-muted-foreground">Shipping</span>
               {shipping === 0 ? (
@@ -464,7 +576,7 @@ function CheckoutForm({
             <Separator className="my-1" />
             <div className="flex items-center justify-between text-base">
               <span className="font-semibold">Total</span>
-              <span className="font-bold">{formatCurrency(total, currency)}</span>
+              <span className="font-bold">{formatCurrency(finalTotal, currency)}</span>
             </div>
           </div>
         </div>
@@ -483,7 +595,7 @@ function CheckoutForm({
               Placing order…
             </>
           ) : (
-            <>Place order · {formatCurrency(total, currency)}</>
+            <>Place order · {formatCurrency(finalTotal, currency)}</>
           )}
         </Button>
       </div>
