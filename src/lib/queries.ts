@@ -2,7 +2,7 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review, Article, FlashSale } from '@/lib/types'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review, Article, FlashSale, SiteTag, VisitStats } from '@/lib/types'
 
 export const qk = {
   shops: ['shops'] as const,
@@ -12,6 +12,9 @@ export const qk = {
   categories: ['categories'] as const,
   hero: ['hero'] as const,
   settings: ['settings'] as const,
+  tags: ['site-tags'] as const,
+  activeTags: (location?: string) => ['site-tags', 'active', location] as const,
+  visitStats: ['visit-stats'] as const,
   flashSales: ['flash-sales'] as const,
   allFlashSales: ['flash-sales', 'all'] as const,
   orders: (params?: Record<string, any>) => ['orders', params] as const,
@@ -524,6 +527,57 @@ export function useDeleteFlashSale() {
       qc.invalidateQueries({ queryKey: qk.flashSales })
       qc.invalidateQueries({ queryKey: qk.allFlashSales })
     },
+  })
+}
+
+// ---------- SITE TAGS & BADGES (admin-managed storefront labels) ----------
+export function useSiteTags(activeOnly = false, location?: string) {
+  return useQuery<SiteTag[]>({
+    queryKey: activeOnly ? qk.activeTags(location) : qk.tags,
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (activeOnly) qs.set('active', 'true')
+      if (location) qs.set('location', location)
+      const q = qs.toString()
+      return apiFetch(`/api/tags${q ? `?${q}` : ''}`)
+    },
+    // Tags rarely change and are shown site-wide — cache longer
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useSaveSiteTag() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<SiteTag> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/tags/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/tags', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.tags })
+      qc.invalidateQueries({ queryKey: ['site-tags'] })
+    },
+  })
+}
+
+export function useDeleteSiteTag() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/tags/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.tags })
+      qc.invalidateQueries({ queryKey: ['site-tags'] })
+    },
+  })
+}
+
+// ---------- VISITOR ANALYTICS ----------
+export function useVisitStats() {
+  return useQuery<VisitStats>({
+    queryKey: qk.visitStats,
+    queryFn: () => apiFetch('/api/visits'),
+    staleTime: 60 * 1000,
+    refetchInterval: 90 * 1000, // keep the "live now" pill fresh
   })
 }
 

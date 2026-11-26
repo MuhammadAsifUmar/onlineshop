@@ -3,6 +3,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { LocaleDirSync } from '@/components/shared/locale-switcher'
+import { VisitTracker } from '@/components/shared/visit-tracker'
 
 export function Providers({ children }: { children: ReactNode }) {
   const [client] = useState(
@@ -21,6 +22,8 @@ export function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={client}>
       <LocaleDirSync />
       {children}
+      {/* Anonymous visitor tracking + public "live visitors" pill (storefront only) */}
+      <VisitTracker />
     </QueryClientProvider>
   )
 }

@@ -197,6 +197,31 @@ export type Article = {
 
 export type SettingsMap = Record<string, string>
 
+// Admin-managed tag / badge — rendered on the storefront (trust strip,
+// announcement bar, footer, product-card labels). Nothing hardcoded.
+export type SiteTag = {
+  id: string
+  key: string | null
+  label: string
+  text: string
+  icon: string
+  color: string
+  location: 'trust-strip' | 'announcement' | 'footer'
+  link: string | null
+  isActive: boolean
+  sortOrder: number
+  createdAt: string
+}
+
+// Anonymous visitor analytics (aggregate numbers only — no personal data)
+export type VisitStats = {
+  totalVisitors: number
+  totalViews: number
+  todayVisitors: number
+  liveNow: number
+  last7Days: { date: string; visitors: number; views: number }[]
+}
+
 export type OrderItem = {
   productId: string
   name: string

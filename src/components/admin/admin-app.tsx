@@ -22,6 +22,7 @@ import { DiscountManager } from './discount-manager'
 import { ReviewsManager } from './reviews-manager'
 import { ArticlesManager } from './articles-manager'
 import { FlashDealsManager } from './flash-deals-manager'
+import { TagsManager } from './tags-manager'
 import { isSupabaseConfiguredSafe } from '@/lib/auth/supabase-helpers'
 
 export type AdminSection =
@@ -37,6 +38,7 @@ export type AdminSection =
   | 'reviews'
   | 'articles'
   | 'hero'
+  | 'tags'
   | 'payments'
   | 'pages'
   | 'social'
@@ -163,6 +165,7 @@ export function AdminApp() {
           {section === 'reviews' && <ReviewsManager />}
           {section === 'articles' && <ArticlesManager />}
           {section === 'hero' && <HeroManager />}
+          {section === 'tags' && <TagsManager />}
           {section === 'payments' && <PaymentManager />}
           {section === 'pages' && <CustomPagesManager />}
           {section === 'social' && <SocialLinksManager />}

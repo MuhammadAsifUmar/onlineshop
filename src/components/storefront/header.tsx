@@ -25,11 +25,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { LocaleSwitcher } from '@/components/shared/locale-switcher'
 import { StoreLogo } from '@/components/shared/store-logo'
 import { useT } from '@/lib/i18n'
-import { useCustomPages, useCategories, useProducts } from '@/lib/queries'
+import { useCustomPages, useCategories, useProducts, useSiteTags } from '@/lib/queries'
 import { useCustomer } from '@/lib/customer-store'
 import { useWishlist } from '@/lib/wishlist-store'
 import { formatCurrency } from '@/lib/api'
 import { CategoriesMegaMenu } from './categories-mega-menu'
+import { resolveTagIcon } from '@/lib/tag-icons'
 import { User, Package, LogOut } from 'lucide-react'
 import type { Shop, SettingsMap, Product } from '@/lib/types'
 
@@ -67,6 +68,7 @@ export function Header({
   const storeName = settings?.storeName || "Asif's Brothers Store"
   const announcementActive = settings?.announcementActive === 'true'
   const announcement = settings?.announcement
+  const { data: announcementTags } = useSiteTags(true, 'announcement')
   const activeShops = (shops ?? []).filter((s) => s.isActive)
   const navPages = (customPages ?? []).filter((p) => p.showInNav).sort((a,b) => a.sortOrder - b.sortOrder)
 
@@ -81,13 +83,34 @@ export function Header({
 
   return (
     <>
-      {announcementActive && announcement && (
+      {/* Announcement bar — text from Settings, badge pills from Tags & Badges (admin) */}
+      {(announcementActive && announcement) || (announcementTags && announcementTags.length > 0) ? (
         <div className="bg-primary text-primary-foreground">
-          <div className="mx-auto max-w-7xl px-4 py-2 text-center text-xs font-medium sm:px-6 sm:text-sm">
-            {announcement}
+          <div className="mx-auto max-w-7xl px-4 py-2 sm:px-6">
+            <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-center text-xs font-medium sm:text-sm">
+              {announcementActive && announcement && <span>{announcement}</span>}
+              {(announcementTags ?? []).map((tag) => {
+                const Icon = resolveTagIcon(tag.icon)
+                return tag.link ? (
+                  <a
+                    key={tag.id}
+                    href={tag.link}
+                    className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-primary-foreground/15 px-2.5 py-0.5 transition hover:bg-primary-foreground/25"
+                  >
+                    <Icon className="size-3" aria-hidden />
+                    {tag.label}
+                  </a>
+                ) : (
+                  <span key={tag.id} className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                    <Icon className="size-3" aria-hidden style={{ color: tag.color }} />
+                    {tag.label}
+                  </span>
+                )
+              })}
+            </div>
           </div>
         </div>
-      )}
+      ) : null}
 
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">

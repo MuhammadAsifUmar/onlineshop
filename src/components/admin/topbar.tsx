@@ -30,6 +30,7 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   reviews: { title: 'Reviews', subtitle: 'Moderate customer product reviews' },
   articles: { title: 'Blog', subtitle: 'Write articles for SEO + content marketing' },
   hero: { title: 'Hero Banners', subtitle: 'Manage storefront hero slides' },
+  tags: { title: 'Tags & Badges', subtitle: 'Storefront labels — Free Delivery, COD, and more' },
   payments: { title: 'Payments', subtitle: 'Configure payment methods and credentials' },
   pages: { title: 'Pages', subtitle: 'Create and manage storefront pages' },
   social: { title: 'Social Links', subtitle: 'Manage social media links in the footer' },

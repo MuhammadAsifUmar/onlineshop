@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { AspectRatio } from '@/components/ui/aspect-ratio'
 import { formatCurrency, parsePriceBreaks } from '@/lib/api'
-import { useSettings } from '@/lib/queries'
+import { useSettings, useSiteTags } from '@/lib/queries'
 import { useWishlist } from '@/lib/wishlist-store'
 import type { Product } from '@/lib/types'
 
@@ -72,10 +72,14 @@ export function ProductCard({
   const wishlisted = useWishlist((s) => s.has(product.id))
   const toggleWishlist = useWishlist((s) => s.toggle)
 
-  // Free-shipping threshold comes from admin settings (courier policy).
+  // Free-shipping threshold + badge label both come from admin (courier
+  // settings + the Tags & Badges manager — tag with key "free-shipping").
   const { data: settings } = useSettings()
+  const { data: siteTags } = useSiteTags(true)
   const freeThreshold = parseFloat(settings?.shippingFreeThreshold ?? '0') || 0
   const freeShipping = freeThreshold > 0 && product.price >= freeThreshold
+  const freeShippingLabel =
+    siteTags?.find((t) => t.key === 'free-shipping' && t.isActive)?.label || 'Free shipping'
 
   // Best bulk tier (Alibaba-style) — surfaced as a "from" hint.
   // parsePriceBreaks tolerates raw JSON strings (server-rendered pages) and arrays.
@@ -154,9 +158,15 @@ export function ProductCard({
             </Badge>
           )}
           {freeShipping && (
-            <Badge className="bg-emerald-600 text-white shadow-sm">
+            <Badge
+              className="shadow-sm"
+              style={{
+                backgroundColor: siteTags?.find((t) => t.key === 'free-shipping')?.color || '#16a34a',
+                color: 'white',
+              }}
+            >
               <Truck className="size-3" />
-              Free shipping
+              {freeShippingLabel}
             </Badge>
           )}
           {outOfStock && (

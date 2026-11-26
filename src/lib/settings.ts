@@ -3,6 +3,26 @@
  */
 
 /**
+ * Substitute dynamic placeholders inside admin-written tag text:
+ *   {{freeThreshold}} → "Rs. 4,000" (formatted shipping-free threshold)
+ *   {{whatsapp}}      → "+92 300 1234567" (the admin's WhatsApp number)
+ * Keeps tag copy 100% admin-editable while numbers stay in sync with settings.
+ */
+export function substituteTagText(
+  text: string | undefined | null,
+  values: { freeThreshold?: string; whatsapp?: string }
+): string {
+  let out = text ?? ''
+  if (values.freeThreshold !== undefined) {
+    out = out.replace(/\{\{\s*freeThreshold\s*\}\}/gi, values.freeThreshold)
+  }
+  if (values.whatsapp !== undefined) {
+    out = out.replace(/\{\{\s*whatsapp\s*\}\}/gi, values.whatsapp)
+  }
+  return out
+}
+
+/**
  * Normalize whatever the admin typed into a working wa.me link.
  *   "0300 1234567"      → https://wa.me/923001234567
  *   "+92 300 1234567"   → https://wa.me/923001234567

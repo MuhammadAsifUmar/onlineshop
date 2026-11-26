@@ -272,6 +272,52 @@ model Subscriber {
   createdAt DateTime @default(now())
 }
 
+// Admin-managed tags & badges — replaces ALL hardcoded storefront labels.
+// Powers: the homepage trust strip ("Free Delivery", "Cash on Delivery", …),
+// the announcement bar, footer badges, and product-card badge labels.
+// Admin can edit label/text/icon/color/order or add as many new tags as they like.
+//
+// `location` decides where the tag renders:
+//   trust-strip  → service promise cards under the hero (homepage)
+//   announcement → top announcement bar (scrolling marquee)
+//   footer       → small trust badges in the storefront footer
+//
+// `key` (optional, unique) is a reserved semantic hook: e.g. the tag with
+// key="free-shipping" also controls the "Free shipping" product-card badge text.
+model SiteTag {
+  id        String   @id @default(cuid())
+  key       String?  @unique // reserved: free-shipping | cod | returns | … (null = plain tag)
+  label     String   // main text, e.g. "Free Delivery"
+  text      String   @default("") // sub text, e.g. "On orders over Rs. 4,000"
+  icon      String   @default("BadgeCheck") // lucide icon name from the curated set
+  color     String   @default("#16a34a") // accent color
+  location  String   @default("trust-strip") // trust-strip | announcement | footer
+  link      String?  // optional href when clicked
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([location])
+  @@index([isActive])
+}
+
+// Anonymous visitor analytics — powers the public visitor counter and the
+// admin dashboard traffic section. No personal data: just an anonymous
+// session id (random UUID stored in the visitor's localStorage), the page
+// path and referrer.
+model Visit {
+  id        String   @id @default(cuid())
+  sessionId String   // anonymous UUID (localStorage)
+  path      String   @default("/") // page path viewed
+  referrer  String?
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([path])
+  @@index([createdAt])
+}
+
 // Blog articles — content marketing (recipes, honey benefits, ghee uses, etc.)
 // Boosts SEO + engages customers. Admin-managed with SEO fields.
 model Article {

@@ -11,6 +11,8 @@ import {
   ArrowRight,
   Mail,
   Download,
+  Eye,
+  Activity,
 } from 'lucide-react'
 import {
   Card,
@@ -29,7 +31,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
-import { useStats, useSeed, useSettings, useSubscribers } from '@/lib/queries'
+import { useStats, useSeed, useSettings, useSubscribers, useVisitStats } from '@/lib/queries'
 import { formatCurrency, formatShortDate } from '@/lib/api'
 import {
   AreaChart,
@@ -478,9 +480,112 @@ export function Dashboard({
         </Card>
       </div>
 
+      {/* Visitor analytics */}
+      <VisitorsCard />
+
       {/* Newsletter subscribers */}
       <SubscribersCard />
     </div>
+  )
+}
+
+/* ---------------- Visitor analytics ---------------- */
+
+function VisitorsCard() {
+  const { data: visits, isLoading } = useVisitStats()
+
+  const days = visits?.last7Days ?? []
+  const maxVisitors = Math.max(1, ...days.map((d) => d.visitors))
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <div>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Activity className="size-4" /> Visitor traffic
+          </CardTitle>
+          <CardDescription>
+            Anonymous page-view analytics from your storefront — no personal data stored
+          </CardDescription>
+        </div>
+        {(visits?.liveNow ?? 0) > 0 && (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-800 px-3 py-1 text-xs font-medium shrink-0">
+            <span className="relative flex size-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex size-2 rounded-full bg-emerald-500" />
+            </span>
+            {visits?.liveNow} live now
+          </span>
+        )}
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <Skeleton className="h-40 w-full" />
+        ) : (
+          <>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5">
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Eye className="size-3.5" /> Total visitors
+                </div>
+                <div className="text-2xl font-bold tabular-nums">
+                  {(visits?.totalVisitors ?? 0).toLocaleString()}
+                </div>
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Activity className="size-3.5" /> Live now
+                </div>
+                <div className="text-2xl font-bold tabular-nums text-emerald-600">
+                  {visits?.liveNow ?? 0}
+                </div>
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Users className="size-3.5" /> Today
+                </div>
+                <div className="text-2xl font-bold tabular-nums">
+                  {(visits?.todayVisitors ?? 0).toLocaleString()}
+                </div>
+              </div>
+              <div className="rounded-lg border bg-muted/30 p-3">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <TrendingUp className="size-3.5" /> Page views
+                </div>
+                <div className="text-2xl font-bold tabular-nums">
+                  {(visits?.totalViews ?? 0).toLocaleString()}
+                </div>
+              </div>
+            </div>
+
+            {/* Last 7 days mini bar chart */}
+            <div className="flex items-end gap-2 h-28" aria-label="Visitors, last 7 days">
+              {days.map((d) => (
+                <div key={d.date} className="flex-1 flex flex-col items-center gap-1 h-full justify-end group">
+                  <span className="text-[10px] font-medium text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity tabular-nums">
+                    {d.visitors}
+                  </span>
+                  <div
+                    className="w-full rounded-t bg-primary/70 transition-all group-hover:bg-primary"
+                    style={{
+                      height: `${Math.max(4, (d.visitors / maxVisitors) * 100)}%`,
+                      minHeight: 4,
+                    }}
+                    title={`${d.date}: ${d.visitors} visitor${d.visitors === 1 ? '' : 's'} · ${d.views} view${d.views === 1 ? '' : 's'}`}
+                  />
+                  <span className="text-[10px] text-muted-foreground tabular-nums">
+                    {new Date(d.date + 'T00:00:00').toLocaleDateString('en', { weekday: 'short' })}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              The visitor counter also appears publicly on your storefront (stats bar + live pill).
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 

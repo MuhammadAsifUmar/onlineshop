@@ -693,3 +693,50 @@ New sections on the homepage (all animated, all data-driven):
 ### Files
 - Added: src/app/api/upload/route.ts, src/app/api/newsletter/route.ts, src/components/shared/store-logo.tsx, src/components/shared/reveal.tsx, src/components/storefront/{trust-strip,stats-bar,category-tiles,testimonials,newsletter}.tsx, src/components/admin/invoice-print.tsx, src/lib/settings.ts, gen-images.mjs, update-images.mjs, public/products/* (27 images)
 - Updated: prisma/schema.prisma (+Subscriber), src/components/admin/{settings-manager,orders-manager,sidebar,dashboard}.tsx, src/components/storefront/{header,footer,hero-carousel,floating-whatsapp,checkout-modal,track-order-form,storefront-app}.tsx, src/app/layout.tsx, src/lib/queries.ts, src/app/globals.css (print CSS), prisma/seed.js (local images)
+
+---
+
+## Session 8 — Admin-Managed Tags & Badges + Public Visitor Counter
+
+### 1. Tags & Badges manager (user request #1 — nothing hardcoded)
+- New `SiteTag` Prisma model (label, text, icon, color, location, key, link, isActive, sortOrder) + `db:push`
+- **`/api/tags`** (GET auto-seeds 5 defaults on a fresh DB, POST) + **`/api/tags/[id]`** (PUT/DELETE) with unique-`key` conflict handling (409)
+- Default trust-strip tags seeded automatically: Cash on Delivery (cod), Free Delivery (free-shipping), 100% Authentic (authentic), Easy Returns (returns), Secure Packaging — admin can edit/delete/re-add any of them
+- **Admin → Tags & Badges** section (sidebar, topbar, admin-app wired): full CRUD with grouped icon picker (60+ lucide icons in 8 groups), color presets + custom color, location select (trust-strip / announcement bar / footer badges), sort order, optional link, active toggle, and a **live preview card** that updates while typing
+- Location tabs with counts; per-row toggle/edit/delete
+- **`lib/tag-icons.tsx`** shared icon registry: `TAG_ICONS` map + `TAG_ICON_GROUPS` (admin picker) + `renderTagIcon()` element helper (linter-safe)
+- Storefront rendering, all data-driven:
+  - **TrustStrip** — now renders active trust-strip tags (icon in tag color, label, sub-text) with staggered entrance; dynamic placeholders in sub-text: `{{freeThreshold}}` → "Rs.4,000", `{{whatsapp}}` → +92 number (stays in sync with settings, no hardcoding); graceful pre-data fallback
+  - **Announcement bar** (header) — announcement-location tags render as pills alongside the settings announcement text; pills link when a tag link is set
+  - **Footer badges** — footer-location tags render as colored trust pills above the copyright row (animated reveal)
+  - **Product-card badges** — the tag with `key="free-shipping"` controls the free-shipping badge label + color on every product card (was hardcoded "Free shipping")
+- Verified end-to-end in the browser: renamed "Free Delivery" → "Super Fast Free Delivery" in admin → storefront trust strip AND product-card badges updated instantly; added "Money-Back Guarantee" footer tag → renders in storefront footer; created + deleted an announcement tag → pill appeared/disappeared in the bar
+
+### 2. Public visitor counter + traffic analytics (user request #2)
+- New `Visit` Prisma model — anonymous analytics only (random UUID in localStorage, path, referrer; no personal data)
+- **`/api/visits`**: POST records a page view (server-side de-dupe: same visitor + same path only recounts after 30 min) and returns fresh stats; GET returns aggregates (total visitors, total views, today, live now = active in last 5 min, last-7-days trend)
+- **`VisitTracker`** (mounted globally in Providers): records on every route change, never tracks /admin or /login, feeds the React Query cache, refreshes stats every 60s
+- **Storefront surfaces:**
+  - Floating **"N online · N visitors"** pill (bottom-center, pulsing green live dot, ARIA live region) — repositioned from bottom-left after detecting overlap with the Next.js dev indicator
+  - **StatsBar** gains a 5th "Happy visitors" CountUp counter (grid now 2/3/5-col responsive)
+  - Footer copyright row shows total visitors
+- **Admin dashboard** — new "Visitor traffic" card: total visitors / live now / today / page views stat tiles, "N live now" pulsing badge, last-7-days mini bar chart with hover tooltips
+- Verified: visit recorded + deduped via API tests; counters increment live in browser (pill 1→2 online across sessions); dashboard card renders all four metrics + chart
+
+### 3. Fixes found during verification
+- **`createMany({ skipDuplicates })`** is unsupported on SQLite → removed (only runs on an empty table anyway)
+- Dev server was dying silently (OOM during full-route compilation) → restarted with a **watchdog** (`/tmp/dev-watchdog.sh`) that auto-restarts it; Prisma client needed a server restart to pick up new models
+- **Mobile horizontal overflow (415px > 390px)**: settings announcement span had `whitespace-nowrap` → removed, page now exactly 390px
+- Mobile trust-strip labels were cut mid-word → icon now size-9, labels/sub-text wrap with `line-clamp-2` on mobile, `truncate` on desktop
+- `react-hooks/static-components` lint errors on dynamic icons → replaced component-wrappers with a `renderTagIcon()` element function
+
+### 4. Verification (Agent Browser end-to-end)
+- Storefront home: 5 trust-strip tags with icons + substituted placeholders; stats bar "Happy visitors" CountUp animates on scroll; live pill bottom-center; footer badge "Money-Back Guarantee" + "N visitors"
+- Admin: Tags manager CRUD (rename → storefront reflects, add footer tag → footer reflects, icon picker groups + live preview update, key-conflict 409, delete via API); dashboard Visitor traffic card (total/live/today/views + 7-day bars)
+- Product page: tag-driven "Free Delivery" badge on related-product cards; blog + account pages track visits
+- Mobile 390px: zero horizontal scroll; trust strip fully readable (2-line wrap); pill visible; sticky-footer pattern intact (mt-auto)
+- `bun run lint` clean; dev.log shows only 200s (the 2 historical 500s were pre-fix)
+
+### Files
+- Added: src/app/api/tags/route.ts, src/app/api/tags/[id]/route.ts, src/app/api/visits/route.ts, src/lib/tag-icons.tsx, src/components/admin/tags-manager.tsx, src/components/shared/visit-tracker.tsx
+- Updated: prisma/schema.prisma (+SiteTag, +Visit), src/lib/types.ts, src/lib/queries.ts, src/lib/settings.ts (+substituteTagText), src/components/shared/providers.tsx, src/components/storefront/{trust-strip,header,footer,stats-bar,product-card}.tsx, src/components/admin/{admin-app,sidebar,topbar,dashboard}.tsx

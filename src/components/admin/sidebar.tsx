@@ -18,6 +18,7 @@ import {
   Zap,
   Star,
   Newspaper,
+  Tags,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { StoreLogo } from '@/components/shared/store-logo'
@@ -43,6 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'reviews', label: 'Reviews', icon: Star },
   { id: 'articles', label: 'Blog', icon: Newspaper },
   { id: 'hero', label: 'Hero Banners', icon: ImagePlus },
+  { id: 'tags', label: 'Tags & Badges', icon: Tags },
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'pages', label: 'Pages', icon: FileText },
   { id: 'social', label: 'Social Links', icon: Share2 },

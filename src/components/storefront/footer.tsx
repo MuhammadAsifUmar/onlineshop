@@ -1,8 +1,10 @@
 'use client'
 
+import { motion } from 'framer-motion'
 import { Mail, Phone, MapPin } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
-import { useSocialLinks, useCustomPages } from '@/lib/queries'
+import { useSocialLinks, useCustomPages, useSiteTags, useVisitStats } from '@/lib/queries'
+import { resolveTagIcon } from '@/lib/tag-icons'
 import { StoreLogo } from '@/components/shared/store-logo'
 import { SocialIcon } from './social-icon'
 
@@ -25,6 +27,9 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
   // Dynamic social links + footer pages from the DB (admin-managed)
   const { data: socialLinks } = useSocialLinks(true)
   const { data: customPages } = useCustomPages(true)
+  // Admin-managed footer badges + anonymous visitor stats (public counter)
+  const { data: footerTags } = useSiteTags(true, 'footer')
+  const { data: visitStats } = useVisitStats()
 
   const activeSocial = (socialLinks ?? []).filter((s) => s.url).sort((a, b) => a.sortOrder - b.sortOrder)
   const companyPages = (customPages ?? [])
@@ -164,11 +169,59 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
           </div>
         )}
 
+        {/* Admin-managed trust badges (Tags & Badges → footer) */}
+        {(footerTags ?? []).length > 0 && (
+          <div className="mt-8 pt-6 border-t">
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {(footerTags ?? []).map((tag, i) => {
+                const Icon = resolveTagIcon(tag.icon)
+                const pill = (
+                  <>
+                    <Icon className="size-3.5 shrink-0" aria-hidden />
+                    {tag.label}
+                  </>
+                )
+                const cls =
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition hover:-translate-y-0.5'
+                return tag.link ? (
+                  <motion.a
+                    key={tag.id}
+                    href={tag.link}
+                    initial={{ opacity: 0, y: 8 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.05 * i }}
+                    className={cls}
+                    style={{ color: tag.color, borderColor: `${tag.color}55`, backgroundColor: `${tag.color}0d` }}
+                  >
+                    {pill}
+                  </motion.a>
+                ) : (
+                  <motion.span
+                    key={tag.id}
+                    initial={{ opacity: 0, y: 8 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: 0.05 * i }}
+                    className={cls}
+                    style={{ color: tag.color, borderColor: `${tag.color}55`, backgroundColor: `${tag.color}0d` }}
+                  >
+                    {pill}
+                  </motion.span>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t pt-6 text-xs text-muted-foreground sm:flex-row">
           <p>
             &copy; {year} {storeName}. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
+            {(visitStats?.totalVisitors ?? 0) > 0 && (
+              <span title="Total visitors since launch">{visitStats?.totalVisitors.toLocaleString()} visitors</span>
+            )}
             <span>{settings?.footerTag || 'Crafted in Charsadda, KPK'}</span>
           </div>
         </div>

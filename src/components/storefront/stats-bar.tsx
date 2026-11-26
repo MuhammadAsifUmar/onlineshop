@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { motion, useInView } from 'framer-motion'
-import { Package, Store, Star, HeartHandshake } from 'lucide-react'
-import { useShops, useProducts, useReviews } from '@/lib/queries'
+import { Package, Store, Star, HeartHandshake, Users } from 'lucide-react'
+import { useShops, useProducts, useReviews, useVisitStats } from '@/lib/queries'
 import { Reveal } from '@/components/shared/reveal'
 
 /**
@@ -46,6 +46,7 @@ export function StatsBar() {
   const { data: shops } = useShops()
   const { data: products } = useProducts({ limit: 500 })
   const { data: reviews } = useReviews({ status: 'approved' })
+  const { data: visitStats } = useVisitStats()
 
   const activeProducts = (products ?? []).filter((p) => p.isActive).length
   const activeShops = (shops ?? []).filter((s) => s.isActive).length
@@ -59,6 +60,7 @@ export function StatsBar() {
       : 0
 
   const stats = [
+    { icon: Users, value: visitStats?.totalVisitors ?? 0, label: 'Happy visitors', suffix: '' },
     { icon: Package, value: activeProducts, label: 'Products', suffix: '' },
     { icon: Store, value: activeShops, label: 'Shops', suffix: '' },
     { icon: HeartHandshake, value: totalReviews, label: 'Happy reviews', suffix: '+' },
@@ -67,7 +69,7 @@ export function StatsBar() {
 
   return (
     <Reveal as="section" className="sm:rounded-2xl" y={24}>
-      <div className="grid grid-cols-2 gap-3 rounded-2xl border bg-gradient-to-br from-card to-secondary/40 p-5 shadow-sm sm:grid-cols-4 sm:p-6">
+      <div className="grid grid-cols-2 gap-3 rounded-2xl border bg-gradient-to-br from-card to-secondary/40 p-5 shadow-sm sm:grid-cols-3 lg:grid-cols-5 sm:p-6">
         {stats.map((s) => {
           const Icon = s.icon
           return (
