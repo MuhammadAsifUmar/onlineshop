@@ -20,6 +20,8 @@ import {
   Newspaper,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { StoreLogo } from '@/components/shared/store-logo'
+import { useSettings } from '@/lib/queries'
 import type { AdminSection } from './admin-app'
 
 type NavItem = {
@@ -58,15 +60,16 @@ export function Sidebar({
   section: AdminSection
   onNavigate: (s: AdminSection) => void
 }) {
+  const { data: settings } = useSettings()
+  const storeName = settings?.storeName || "Asif's Brothers"
+
   return (
     <aside className="w-60 h-screen sticky top-0 bg-sidebar text-sidebar-foreground border-r flex flex-col">
-      {/* Brand */}
+      {/* Brand — logo + name come from admin Settings (nothing hardcoded) */}
       <div className="h-16 flex items-center gap-2.5 px-5 border-b shrink-0">
-        <div className="size-9 rounded-lg bg-primary text-primary-foreground flex items-center justify-center shadow-sm">
-          <Store className="size-5" />
-        </div>
+        <StoreLogo className="size-9 rounded-lg" iconClassName="size-5" alt={`${storeName} logo`} />
         <div className="min-w-0">
-          <div className="font-semibold leading-tight truncate">Asif's Brothers</div>
+          <div className="font-semibold leading-tight truncate">{storeName}</div>
           <div className="text-[11px] text-muted-foreground leading-tight">
             Admin Panel
           </div>

@@ -261,6 +261,17 @@ model Review {
   @@index([status])
 }
 
+// Newsletter subscribers — captured from the storefront subscribe section.
+// Admin can export these later for email campaigns (Markaz/Shopify-style marketing).
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  source    String   @default("footer") // where the signup happened (footer, home, checkout)
+  isActive  Boolean  @default(true) // unsubscribed = false
+  createdAt DateTime @default(now())
+}
+
 // Blog articles — content marketing (recipes, honey benefits, ghee uses, etc.)
 // Boosts SEO + engages customers. Admin-managed with SEO fields.
 model Article {

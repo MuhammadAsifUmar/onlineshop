@@ -545,3 +545,20 @@ export function useSeed() {
     },
   })
 }
+
+// ---------- NEWSLETTER SUBSCRIBERS ----------
+export type Subscriber = {
+  id: string
+  email: string
+  name: string | null
+  source: string
+  isActive: boolean
+  createdAt: string
+}
+
+export function useSubscribers() {
+  return useQuery<Subscriber[]>({
+    queryKey: ['subscribers'],
+    queryFn: () => apiFetch('/api/newsletter'),
+  })
+}

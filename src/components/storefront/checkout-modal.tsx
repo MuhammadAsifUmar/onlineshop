@@ -20,6 +20,7 @@ import { useCart } from '@/lib/cart-store'
 import { useCreateOrder, useSettings, usePaymentGateways } from '@/lib/queries'
 import { useCustomer } from '@/lib/customer-store'
 import { formatCurrency } from '@/lib/api'
+import { toWhatsAppUrl } from '@/lib/settings'
 import type { SettingsMap, PaymentGateway } from '@/lib/types'
 
 type Props = {
@@ -792,7 +793,7 @@ function WhatsAppConfirmCard({
   total: number
   settings?: SettingsMap
 }) {
-  const whatsapp = settings?.socialWhatsapp || 'https://wa.me/923000000000'
+  const whatsapp = toWhatsAppUrl(settings?.socialWhatsapp) || 'https://wa.me/923000000000'
   const message = `Assalamualaikum! I just placed an order on your website and want to confirm it.
 
 Order number: ${orderNumber}

@@ -1,8 +1,9 @@
 'use client'
 
-import { Mail, Phone, MapPin, Store } from 'lucide-react'
+import { Mail, Phone, MapPin } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
 import { useSocialLinks, useCustomPages } from '@/lib/queries'
+import { StoreLogo } from '@/components/shared/store-logo'
 import { SocialIcon } from './social-icon'
 
 type Props = {
@@ -43,9 +44,7 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
           {/* Brand + about + social icons */}
           <div className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
-              <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
-                <Store className="size-5" />
-              </span>
+              <StoreLogo className="size-9" iconClassName="size-5" alt={`${storeName} logo`} />
               <span className="text-lg font-bold tracking-tight">{storeName}</span>
             </div>
             <p className="text-sm font-medium text-foreground">{tagline}</p>
@@ -170,7 +169,7 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
             &copy; {year} {storeName}. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            <span>Crafted in Charsadda, KPK</span>
+            <span>{settings?.footerTag || 'Crafted in Charsadda, KPK'}</span>
           </div>
         </div>
       </div>

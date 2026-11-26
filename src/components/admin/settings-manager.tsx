@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Save, Store, Megaphone, Truck, MapPin, Share2, RotateCcw, Check } from 'lucide-react'
+import { Save, Store, Megaphone, Truck, MapPin, RotateCcw, Check, MessageCircle, FileText, ImageIcon, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -10,8 +10,15 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ImageUpload } from './image-upload'
 import { useSettings, useSaveSettings } from '@/lib/queries'
+import { toWhatsAppUrl } from '@/lib/settings'
 import type { SettingsMap } from '@/lib/types'
+
+/**
+ * Normalize whatever the admin types into a working wa.me link — see lib/settings.ts.
+ */
+export { toWhatsAppUrl }
 
 export function SettingsManager() {
   const { data: settings, isLoading } = useSettings()
@@ -58,6 +65,8 @@ export function SettingsManager() {
     )
   }
 
+  const whatsappPreview = toWhatsAppUrl(val('socialWhatsapp'))
+
   return (
     <div className="space-y-4">
       {/* Sticky save bar */}
@@ -97,57 +106,169 @@ export function SettingsManager() {
           <CardTitle className="flex items-center gap-2 text-base">
             <Store className="size-4" /> Store identity
           </CardTitle>
-          <CardDescription>Your marketplace name, tagline, and currency.</CardDescription>
+          <CardDescription>
+            Name, logo, tagline and currency — shown across the storefront, invoices and this admin panel.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <ImageUpload
+            label="Store logo"
+            value={val('storeLogo')}
+            onChange={(url) => setField('storeLogo', url)}
+            size="lg"
+            hint="Shown in the storefront header & footer, admin panel, and on printed invoices. Square PNG/WebP works best — max 10 MB. Leave empty to use the default icon."
+          />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="s-storeName">Store name</Label>
+              <Input
+                id="s-storeName"
+                value={val('storeName', "Asif's Brothers Store")}
+                onChange={(e) => setField('storeName', e.target.value)}
+                placeholder="Asif's Brothers Store"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="s-storeTagline">Store tagline</Label>
+              <Input
+                id="s-storeTagline"
+                value={val('storeTagline', 'Authentic KPK, delivered nationwide.')}
+                onChange={(e) => setField('storeTagline', e.target.value)}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="s-currency">Currency symbol</Label>
+              <Input
+                id="s-currency"
+                value={val('currency', '$')}
+                onChange={(e) => setField('currency', e.target.value)}
+                placeholder="$"
+                className="max-w-24"
+              />
+              <p className="text-xs text-muted-foreground">
+                Single symbol used across the storefront ($, €, £, ₨…).
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="s-primaryColor">Primary color</Label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={val('primaryColor', '#d97706')}
+                  onChange={(e) => setField('primaryColor', e.target.value)}
+                  className="size-9 rounded-md border bg-transparent cursor-pointer shrink-0"
+                  aria-label="Pick primary color"
+                />
+                <Input
+                  id="s-primaryColor"
+                  value={val('primaryColor', '#d97706')}
+                  onChange={(e) => setField('primaryColor', e.target.value)}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Applied to buttons &amp; accents on the storefront.
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* WhatsApp + contact */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <MessageCircle className="size-4" /> WhatsApp &amp; contact
+          </CardTitle>
+          <CardDescription>
+            The WhatsApp number powers the floating chat button, order tracking and checkout help links.
+          </CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="s-storeName">Store name</Label>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="s-whatsapp">WhatsApp number</Label>
             <Input
-              id="s-storeName"
-              value={val('storeName', "Asif's Brothers Store")}
-              onChange={(e) => setField('storeName', e.target.value)}
-              placeholder="Asif's Brothers Store"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-storeTagline">Store tagline</Label>
-            <Input
-              id="s-storeTagline"
-              value={val('storeTagline', 'Authentic KPK, delivered nationwide.')}
-              onChange={(e) => setField('storeTagline', e.target.value)}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-currency">Currency symbol</Label>
-            <Input
-              id="s-currency"
-              value={val('currency', '$')}
-              onChange={(e) => setField('currency', e.target.value)}
-              placeholder="$"
-              className="max-w-24"
+              id="s-whatsapp"
+              value={val('socialWhatsapp')}
+              onChange={(e) => setField('socialWhatsapp', e.target.value)}
+              placeholder="0300 1234567  or  +92 300 1234567"
+              inputMode="tel"
             />
             <p className="text-xs text-muted-foreground">
-              Single symbol used across the storefront ($, €, £, ¥…).
+              Type it however you like — we convert it to a proper wa.me link.{' '}
+              {whatsappPreview ? (
+                <>
+                  Customers will chat via{' '}
+                  <a
+                    href={whatsappPreview}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-emerald-700 underline underline-offset-2 inline-flex items-center gap-0.5"
+                  >
+                    {whatsappPreview.replace('https://wa.me/', '+')}
+                    <ExternalLink className="size-3" />
+                  </a>
+                </>
+              ) : (
+                'Leave empty to hide the floating chat button.'
+              )}
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="s-primaryColor">Primary color</Label>
-            <div className="flex items-center gap-2">
-              <input
-                type="color"
-                value={val('primaryColor', '#d97706')}
-                onChange={(e) => setField('primaryColor', e.target.value)}
-                className="size-9 rounded-md border bg-transparent cursor-pointer shrink-0"
-                aria-label="Pick primary color"
-              />
-              <Input
-                id="s-primaryColor"
-                value={val('primaryColor', '#d97706')}
-                onChange={(e) => setField('primaryColor', e.target.value)}
-              />
-            </div>
+            <Label htmlFor="s-email">Contact email</Label>
+            <Input
+              id="s-email"
+              type="email"
+              value={val('footerEmail')}
+              onChange={(e) => setField('footerEmail', e.target.value)}
+              placeholder="hello@yourstore.com"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="s-phone">Contact phone</Label>
+            <Input
+              id="s-phone"
+              value={val('footerPhone')}
+              onChange={(e) => setField('footerPhone', e.target.value)}
+              placeholder="+92 300 1234567"
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="s-address">Address</Label>
+            <Input
+              id="s-address"
+              value={val('footerAddress')}
+              onChange={(e) => setField('footerAddress', e.target.value)}
+              placeholder="128 Market Lane, Charsadda, KPK"
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="s-about">Footer about blurb</Label>
+            <Textarea
+              id="s-about"
+              value={val('footerAbout')}
+              onChange={(e) => setField('footerAbout', e.target.value)}
+              rows={3}
+              placeholder="Asif's Brothers Store brings the finest of KPK to your doorstep…"
+            />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="s-footerTag">Footer closing line</Label>
+            <Input
+              id="s-footerTag"
+              value={val('footerTag')}
+              onChange={(e) => setField('footerTag', e.target.value)}
+              placeholder="Crafted with love in Charsadda, KPK"
+            />
             <p className="text-xs text-muted-foreground">
-              Applied to buttons & accents on the storefront.
+              Small line next to the copyright at the bottom of every page.
+            </p>
+          </div>
+          <div className="sm:col-span-2 rounded-lg border bg-muted/30 p-3 text-xs text-muted-foreground flex items-start gap-2">
+            <MapPin className="size-4 shrink-0 mt-0.5" />
+            <p>
+              Facebook, Instagram, TikTok and other social links are managed on the{' '}
+              <strong className="text-foreground">Social Links</strong> page — they appear in the
+              footer automatically once added there.
             </p>
           </div>
         </CardContent>
@@ -179,9 +300,9 @@ export function SettingsManager() {
             <Label htmlFor="s-announcement">Announcement message</Label>
             <Input
               id="s-announcement"
-              value={val('announcement', '')}
+              value={val('announcement')}
               onChange={(e) => setField('announcement', e.target.value)}
-              placeholder="Free shipping on orders over $50 — across all our shops."
+              placeholder="Free shipping on orders over Rs. 4,000 — nationwide."
             />
           </div>
         </CardContent>
@@ -236,91 +357,36 @@ export function SettingsManager() {
         </CardContent>
       </Card>
 
-      {/* Footer */}
+      {/* Invoice / packing slip */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
-            <MapPin className="size-4" /> Footer & contact
+            <FileText className="size-4" /> Invoice &amp; packing slip
           </CardTitle>
-          <CardDescription>Shown in the storefront footer.</CardDescription>
+          <CardDescription>
+            Printed when packing orders for delivery. Uses your logo and contact details above.
+          </CardDescription>
         </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="s-about">About blurb</Label>
+        <CardContent className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="s-invoiceNote">Invoice thank-you note</Label>
             <Textarea
-              id="s-about"
-              value={val('footerAbout', '')}
-              onChange={(e) => setField('footerAbout', e.target.value)}
-              rows={3}
-              placeholder="Asif's Brothers Store brings the finest of KPK to your doorstep…"
+              id="s-invoiceNote"
+              value={val('invoiceNote')}
+              onChange={(e) => setField('invoiceNote', e.target.value)}
+              rows={2}
+              placeholder="Thank you for shopping with us! If you have any questions about this order, WhatsApp us."
             />
+            <p className="text-xs text-muted-foreground">
+              Printed at the bottom of every invoice, under the totals.
+            </p>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-email">Contact email</Label>
-            <Input
-              id="s-email"
-              type="email"
-              value={val('footerEmail', '')}
-              onChange={(e) => setField('footerEmail', e.target.value)}
-              placeholder="hello@mallmart.shop"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-phone">Contact phone</Label>
-            <Input
-              id="s-phone"
-              value={val('footerPhone', '')}
-              onChange={(e) => setField('footerPhone', e.target.value)}
-              placeholder="+1 (555) 010-2024"
-            />
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label htmlFor="s-address">Address</Label>
-            <Input
-              id="s-address"
-              value={val('footerAddress', '')}
-              onChange={(e) => setField('footerAddress', e.target.value)}
-              placeholder="128 Market Lane, Portland, OR"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Social */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Share2 className="size-4" /> Social links
-          </CardTitle>
-          <CardDescription>Leave blank to hide an icon from the footer.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="s-twitter">Twitter</Label>
-            <Input
-              id="s-twitter"
-              value={val('socialTwitter', '')}
-              onChange={(e) => setField('socialTwitter', e.target.value)}
-              placeholder="https://twitter.com/yourshop"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-instagram">Instagram</Label>
-            <Input
-              id="s-instagram"
-              value={val('socialInstagram', '')}
-              onChange={(e) => setField('socialInstagram', e.target.value)}
-              placeholder="https://instagram.com/yourshop"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="s-facebook">Facebook</Label>
-            <Input
-              id="s-facebook"
-              value={val('socialFacebook', '')}
-              onChange={(e) => setField('socialFacebook', e.target.value)}
-              placeholder="https://facebook.com/yourshop"
-            />
+          <div className="flex items-start gap-3 rounded-lg border bg-muted/30 p-3">
+            <ImageIcon className="size-4 shrink-0 mt-0.5 text-muted-foreground" />
+            <p className="text-xs text-muted-foreground">
+              Print an invoice from <strong className="text-foreground">Orders → print icon</strong> or
+              inside any order&apos;s detail view. A4-friendly, one page per order.
+            </p>
           </div>
         </CardContent>
       </Card>

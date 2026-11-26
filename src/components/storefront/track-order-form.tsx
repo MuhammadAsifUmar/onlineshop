@@ -5,6 +5,7 @@ import { Search, Package, Loader2, MessageCircle, CheckCircle2, Truck, Clock, XC
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatCurrency, formatShortDate } from '@/lib/api'
+import { toWhatsAppUrl } from '@/lib/settings'
 import type { SettingsMap } from '@/lib/types'
 
 const STATUS_META: Record<string, { label: string; icon: typeof Package; cls: string }> = {
@@ -33,7 +34,7 @@ export function TrackOrderForm({ settings }: { settings?: SettingsMap }) {
   const [order, setOrder] = useState<TrackedOrder | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const whatsapp = settings?.socialWhatsapp || 'https://wa.me/923000000000'
+  const whatsapp = toWhatsAppUrl(settings?.socialWhatsapp) || 'https://wa.me/923000000000'
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault()

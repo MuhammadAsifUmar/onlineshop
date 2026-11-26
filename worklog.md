@@ -636,3 +636,60 @@ Stage Summary:
 - Added: (storefront)/page.tsx, (admin)/admin/page.tsx, (auth)/login/page.tsx, (storefront)/account/page.tsx, api/flash-sales/route.ts + [id]/route.ts, components/storefront/{flash-deals,wishlist-drawer,recently-viewed}.tsx, lib/{wishlist-store,recently-viewed-store}.ts, components/admin/flash-deals-manager.tsx, lib/auth/*
 - Updated: prisma/schema.prisma (FlashSale, Product.priceBreaks), prisma/seed.js, lib/{types,api,queries,cart-store}.ts, components/storefront/{header,product-card,product-detail-view,cart-drawer,checkout-modal,storefront-app,floating-whatsapp}.tsx, components/admin/{admin-app,sidebar,topbar,products-manager,login-form}.tsx, proxy.ts, robots.txt/route.ts, api/products routes, api/admin-setup
 - Next: user to add Supabase env vars (NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY, ADMIN_SEED_EMAIL, NEXT_PUBLIC_SITE_URL) + POST /api/admin-setup; for Vercel deploy switch prisma provider to postgresql w/ Supabase pooler URL
+
+
+## Session 7 — Upload Bug Fix + Logo/Branding System + Invoice Printing + Storefront Beauty Pass
+
+### 1. CRITICAL BUG FIXED: admin image uploads (banner, product, logo) failing
+- Root cause: the ImageUpload component POSTs to `/api/upload` but **the route did not exist** — the request fell through to the plain-text root `/api` handler, so `res.json()` blew up with "Unexpected token 'S', ... is not valid JSON" (the toast the user saw).
+- Fix: created `src/app/api/upload/route.ts` — multipart `file` field → validates mime (jpg/png/webp/gif/svg/avif) + 10 MB cap → rejects scripted SVGs → saves to `public/uploads/<timestamp>-<id>.<ext>` → returns `{ url, fileName, size }`.
+- Verified end-to-end IN THE BROWSER: admin → Hero Banners → edit slide → upload image → preview shows `/uploads/…` → Save Slide → file on disk + DB updated. Also verified via curl (PNG + SVG + oversize rejection paths).
+- This single route fixes uploads everywhere: hero banners, product images, shop logo/banner, blog covers, settings logo, customer review photos.
+
+### 2. Nothing hardcoded — admin-controlled branding (user request #2)
+- **Logo upload**: new `storeLogo` setting with ImageUpload in Settings → Store identity. Rendered by a new shared `<StoreLogo>` component in: storefront header, storefront footer, admin sidebar, printed invoices. Falls back to the Store icon when unset.
+- **Dynamic favicon + page title**: root layout now uses `generateMetadata()` reading storeName/storeTagline/storeLogo from the DB server-side — title, favicon, Apple icon, OpenGraph, and the Organization JSON-LD `logo` all follow admin settings.
+- **WhatsApp**: new "WhatsApp & contact" card in Settings — accepts raw numbers ("0300 1234567", "+92 …") or full URLs; `toWhatsAppUrl()` (lib/settings.ts) normalizes to wa.me links. Feeds the floating chat button, checkout help, and order-tracking links. Previously this setting existed but had NO admin input (fell back to a hardcoded number).
+- Also added admin-editable: footer closing line (`footerTag`), invoice thank-you note (`invoiceNote`).
+- Removed the dead socialTwitter/Instagram/Facebook setting inputs (they were never displayed anywhere — the Social Links manager is the real source) and left a pointer card instead.
+- Admin sidebar brand is now dynamic (logo + store name from settings).
+
+### 3. Invoice / packing slip printing (user request #3)
+- New `components/admin/invoice-print.tsx`: full-screen A4-friendly overlay that auto-fires `window.print()`.
+- Contains: store logo + name + contacts (settings), INVOICE header with order # + date + payment-status badge, Ship-to block, Payment & shipping block, items table (item/shop/unit/qty/total), totals with discount line + COD amount-to-collect highlight, **Packer's checklist** with checkboxes + packed-by/date signature lines, decorative **barcode strip** + order number, thank-you note from settings.
+- Print CSS in globals.css (`@media print`): only `#invoice-print-root` prints (classic visibility technique), `@page A4`, break-inside rules, `.no-print` toolbar.
+- Entry points: printer icon on every order row + "Invoice" button inside the order detail dialog + "Print again" in the overlay.
+- Verified in browser: overlay opens with correct data (order MM-MWX5AWT2-313, Rs. 4,794 subtotal, EID15 −719, Rs. 4,075 total, barcode, checklist).
+
+### 4. Storefront beauty pass (user request #2)
+New sections on the homepage (all animated, all data-driven):
+- **TrustStrip** (Daraz-style): COD, free-shipping threshold (from settings), 100% authentic, easy returns, WhatsApp support (or pure & natural) — staggered entrance animation.
+- **CategoryTiles**: "Shop by category" grid linking to /category/[slug], deterministic pastel gradients, live product counts.
+- **StatsBar**: animated count-up counters (products, shops, reviews, avg rating) computed from real data — grows with the store.
+- **Testimonials**: real admin-approved reviews (rating ≥ 4); honest product-rating fallback when no approved reviews exist yet.
+- **Newsletter**: email capture → `/api/newsletter` → new `Subscriber` Prisma model (dedupe + resubscribe). Success state replaces the form.
+- **Scroll-reveal** wrapper (`shared/reveal.tsx`, framer-motion whileInView) applied to section headers.
+- **Hero carousel**: Ken Burns slow-zoom on slide images; when a slide has no image the background is now a dark brand gradient (was: pale bgColor + white text = washed out).
+- Admin dashboard: **Newsletter subscribers card** with CSV export; stat cards restyled (3-col md / 6-col xl, adaptive text, title tooltips).
+
+### 5. All images now local (fixes broken images in preview)
+- Discovered all seeded images were Unsplash URLs — unreachable from the preview browser (this is why the user saw broken banners/thumbnails).
+- Generated **27 local images** via image-generation (23 marketplace assets + 4 blog covers + store logo): heroes (honey/ghee/chappal, 1536×768), shop logo/banner, and one image per product family (honey ×3, ghee, chappals ×3, walnuts/pine-nuts/almonds/apricots, shilajit, oils ×2, khaddar, shawl, hampers ×2) in `public/products/`.
+- `update-images.mjs` rewrote every DB image URL (22 products, 3 hero slides, shop logo+banner, 4 blog covers). `prisma/seed.js` updated to the same local paths so reseeds stay local. Zero `images.unsplash.com` references remain (verified in DB + rendered DOM: 29 imgs, 0 broken, 0 external).
+
+### 6. Verification (Agent Browser, end-to-end)
+- Uploads: admin UI upload → preview → save → disk + DB ✅; curl PNG/SVG/oversize ✅
+- Logo: set via settings API → renders in header, favicon <link>, JSON-LD ✅ (fresh browser: 0 broken images)
+- Settings page: logo upload input, WhatsApp input (value present), footerTag, invoiceNote all present ✅
+- Invoice print: overlay + all sections (ship-to, items, totals w/ discount, checklist, barcode, thank-you) ✅
+- Newsletter: form fill → submit → success state → Subscriber row in DB → dedupe on repeat ✅ (test rows cleaned up)
+- Home: trust strip (5), category tiles (7 + counts), stats bar (22/1/1877+/4.8★), shop card, testimonials (Wall of Love), newsletter, footer (518px, grid, 7 social icons, logo, copyright) ✅
+- Product page: 5 imgs 0 broken, JSON-LD, correct title ✅; category + blog pages 0 broken ✅
+- Mobile 390px: no horizontal scroll; desktop 1440px footer sits at page bottom ✅
+- Admin: sidebar logo, dashboard stats, subscribers card, hero manager, orders (15 print buttons) ✅
+- `bun run lint` clean; dev.log zero errors.
+- One transient issue found & fixed during verification: stale Turbopack chunk made `cn` appear undefined in the compiled HeroCarousel (import was present in source) — resolved by fresh browser session; SSR output + dev log were always clean.
+
+### Files
+- Added: src/app/api/upload/route.ts, src/app/api/newsletter/route.ts, src/components/shared/store-logo.tsx, src/components/shared/reveal.tsx, src/components/storefront/{trust-strip,stats-bar,category-tiles,testimonials,newsletter}.tsx, src/components/admin/invoice-print.tsx, src/lib/settings.ts, gen-images.mjs, update-images.mjs, public/products/* (27 images)
+- Updated: prisma/schema.prisma (+Subscriber), src/components/admin/{settings-manager,orders-manager,sidebar,dashboard}.tsx, src/components/storefront/{header,footer,hero-carousel,floating-whatsapp,checkout-modal,track-order-form,storefront-app}.tsx, src/app/layout.tsx, src/lib/queries.ts, src/app/globals.css (print CSS), prisma/seed.js (local images)

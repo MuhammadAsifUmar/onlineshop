@@ -30,6 +30,12 @@ import { FloatingWhatsApp } from './floating-whatsapp'
 import { FlashDeals } from './flash-deals'
 import { WishlistDrawer } from './wishlist-drawer'
 import { RecentlyViewed } from './recently-viewed'
+import { TrustStrip } from './trust-strip'
+import { StatsBar } from './stats-bar'
+import { CategoryTiles } from './category-tiles'
+import { Testimonials } from './testimonials'
+import { Newsletter } from './newsletter'
+import { Reveal } from '@/components/shared/reveal'
 
 const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: 'newest', label: 'Newest' },
@@ -267,25 +273,36 @@ function HomeView({
         )}
       </section>
 
+      {/* Service promises (Daraz-style trust strip) — values from admin settings */}
+      <TrustStrip />
+
       {/* Flash deals (Daraz/Amazon-style lightning deals with countdown) */}
       <FlashDeals currency={currency} onAddToCart={onAddToCart} />
 
+      {/* Shop by category */}
+      <CategoryTiles />
+
+      {/* Live marketplace stats (animated counters from real data) */}
+      <StatsBar />
+
       {/* Shops */}
       <section aria-labelledby="shops-heading">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
-          <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-              <StoreIcon className="size-3.5" />
-              {t('home.shopsEyebrow')}
+        <Reveal>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
+            <div>
+              <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                <StoreIcon className="size-3.5" />
+                {t('home.shopsEyebrow')}
+              </div>
+              <h2 id="shops-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
+                {t('home.shopsTitle')}
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {t('home.shopsSubtitle')}
+              </p>
             </div>
-            <h2 id="shops-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
-              {t('home.shopsTitle')}
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {t('home.shopsSubtitle')}
-            </p>
           </div>
-        </div>
+        </Reveal>
         <ShopsGrid
           shops={shops ?? []}
           loading={shopsLoading}
@@ -295,18 +312,20 @@ function HomeView({
 
       {/* Featured products */}
       <section aria-labelledby="featured-heading">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
-          <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-              <Sparkles className="size-3.5" />
-              Featured
+        <Reveal>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
+            <div>
+              <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                <Sparkles className="size-3.5" />
+                Featured
+              </div>
+              <h2 id="featured-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Featured products
+              </h2>
             </div>
-            <h2 id="featured-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Featured products
-            </h2>
+            {featuredHeader}
           </div>
-          {featuredHeader}
-        </div>
+        </Reveal>
         <ProductsSection
           params={{ featured: true, limit: 8, sort: 'rating' }}
           currency={currency}
@@ -320,28 +339,30 @@ function HomeView({
 
       {/* All products */}
       <section aria-labelledby="all-heading">
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
-          <div>
-            <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
-              <Package className="size-3.5" />
-              Everything
+        <Reveal>
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3 sm:mb-6">
+            <div>
+              <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
+                <Package className="size-3.5" />
+                Everything
+              </div>
+              <h2 id="all-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
+                All products
+              </h2>
             </div>
-            <h2 id="all-heading" className="text-2xl font-bold tracking-tight sm:text-3xl">
-              All products
-            </h2>
+            {(shops ?? []).filter((s) => s.isActive).length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => onNavigateShop((shops ?? [])[0]?.slug ?? null)}
+              >
+                Browse by shop
+                <ArrowRight className="size-4" />
+              </Button>
+            )}
           </div>
-          {(shops ?? []).filter((s) => s.isActive).length > 0 && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => onNavigateShop((shops ?? [])[0]?.slug ?? null)}
-            >
-              Browse by shop
-              <ArrowRight className="size-4" />
-            </Button>
-          )}
-        </div>
+        </Reveal>
         <ProductsSection
           params={{ limit: 12, sort: 'newest' }}
           currency={currency}
@@ -355,6 +376,12 @@ function HomeView({
 
       {/* Recently viewed (Amazon/AliExpress-style) */}
       <RecentlyViewed currency={currency} />
+
+      {/* Customer testimonials — real approved reviews */}
+      <Testimonials />
+
+      {/* Newsletter signup — emails land in the Subscriber table */}
+      <Newsletter />
     </div>
   )
 }

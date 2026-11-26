@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { MessageCircle, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useSettings } from '@/lib/queries'
+import { toWhatsAppUrl } from '@/lib/settings'
 
 /**
  * Floating WhatsApp button — appears on every storefront page.
@@ -28,7 +29,8 @@ function getInitialDismissed(): boolean {
 
 export function FloatingWhatsApp() {
   const { data: settings } = useSettings()
-  const whatsapp = settings?.socialWhatsapp || ''
+  // Admin sets the number in Settings → WhatsApp & contact. Accepts raw numbers or full URLs.
+  const whatsapp = toWhatsAppUrl(settings?.socialWhatsapp)
   const [open, setOpen] = useState(false)
   // Lazy initializers run only once, synchronously, on first render — no effect.
   const [dismissed, setDismissed] = useState(getInitialDismissed)

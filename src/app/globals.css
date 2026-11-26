@@ -120,3 +120,41 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* ---------------- Print styles (invoices / packing slips) ----------------
+ * When #invoice-print-root is mounted, only it prints — everything else on
+ * the page is hidden via the classic visibility trick (layout is preserved
+ * but ink is not), then the sheet itself is repositioned to the page flow.
+ */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #invoice-print-root,
+  #invoice-print-root * {
+    visibility: visible;
+  }
+  #invoice-print-root {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    overflow: visible !important;
+    backdrop-filter: none !important;
+    box-shadow: none !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .avoid-break {
+    break-inside: avoid;
+  }
+  @page {
+    size: A4;
+    margin: 10mm;
+  }
+}

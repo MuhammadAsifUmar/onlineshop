@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Search, Eye, Trash2, ShoppingCart, Mail, Phone, MapPin, Package, DollarSign, CheckCircle2 } from 'lucide-react'
+import { Search, Eye, Trash2, ShoppingCart, Mail, Phone, MapPin, Package, DollarSign, CheckCircle2, Printer } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -48,6 +48,7 @@ import { useOrders, useUpdateOrderStatus, useConfirmPayment, useDeleteOrder } fr
 import { formatCurrency, formatShortDate } from '@/lib/api'
 import type { Order, OrderItem } from '@/lib/types'
 import { STATUS_COLOR, STATUS_LABEL, ORDER_STATUSES, StatusBadge, PaymentBadge, PAYMENT_STATUSES, PAYMENT_LABEL } from './status-helpers'
+import { InvoicePrint } from './invoice-print'
 
 function parseItems(order: Order): OrderItem[] {
   try {
@@ -66,6 +67,7 @@ export function OrdersManager() {
   const [paymentStatus, setPaymentStatus] = useState<'unpaid' | 'received' | 'refunded'>('received')
   const [paymentMethod, setPaymentMethod] = useState('')
   const [paymentNotes, setPaymentNotes] = useState('')
+  const [printTarget, setPrintTarget] = useState<Order | null>(null)
 
   const { data: orders, isLoading } = useOrders({
     status: statusFilter !== 'all' ? statusFilter : undefined,
@@ -291,6 +293,15 @@ export function OrdersManager() {
                           <Button
                             variant="ghost"
                             size="icon"
+                            onClick={() => setPrintTarget(o)}
+                            aria-label={`Print invoice for ${o.orderNumber}`}
+                            title="Print invoice / packing slip"
+                          >
+                            <Printer className="size-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon"
                             onClick={() => setViewing(o)}
                             aria-label={`View ${o.orderNumber}`}
                           >
@@ -316,10 +327,13 @@ export function OrdersManager() {
         )}
       </Card>
 
+      {/* Invoice / packing-slip print overlay */}
+      {printTarget && <InvoicePrint order={printTarget} onClose={() => setPrintTarget(null)} />}
+
       {/* View order dialog */}
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-          {viewing && <OrderDetails order={viewing} onStatusChange={handleStatusChange} />}
+          {viewing && <OrderDetails order={viewing} onStatusChange={handleStatusChange} onPrint={() => setPrintTarget(viewing)} />}
         </DialogContent>
       </Dialog>
 
@@ -449,9 +463,11 @@ export function OrdersManager() {
 function OrderDetails({
   order,
   onStatusChange,
+  onPrint,
 }: {
   order: Order
   onStatusChange: (order: Order, status: string) => void
+  onPrint: () => void
 }) {
   const items = useMemo(() => parseItems(order), [order])
   const units = items.reduce((n, i) => n + i.qty, 0)
@@ -467,7 +483,13 @@ function OrderDetails({
               {units === 1 ? 'unit' : 'units'}
             </DialogDescription>
           </div>
-          <StatusBadge status={order.status} />
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={onPrint} className="gap-1.5">
+              <Printer className="size-3.5" />
+              Invoice
+            </Button>
+            <StatusBadge status={order.status} />
+          </div>
         </div>
       </DialogHeader>
 

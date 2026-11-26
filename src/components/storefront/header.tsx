@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Search, ShoppingCart, Menu, X, Store, ChevronDown, Heart, Loader2 } from 'lucide-react'
+import { Search, ShoppingCart, Menu, X, ChevronDown, Heart, Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -23,6 +23,7 @@ import {
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LocaleSwitcher } from '@/components/shared/locale-switcher'
+import { StoreLogo } from '@/components/shared/store-logo'
 import { useT } from '@/lib/i18n'
 import { useCustomPages, useCategories, useProducts } from '@/lib/queries'
 import { useCustomer } from '@/lib/customer-store'
@@ -213,16 +214,14 @@ export function Header({
             </SheetContent>
           </Sheet>
 
-          {/* Logo */}
+          {/* Logo — admin-uploaded image via Settings, falls back to the store icon */}
           <button
             type="button"
             onClick={goHome}
             className="flex items-center gap-2 text-left transition-opacity hover:opacity-80"
             aria-label={`${storeName} home`}
           >
-            <span className="flex size-9 items-center justify-center rounded-md bg-primary text-primary-foreground shadow-sm">
-              <Store className="size-5" />
-            </span>
+            <StoreLogo className="size-9" iconClassName="size-5" />
             <span className="hidden text-lg font-bold tracking-tight sm:inline">{storeName}</span>
           </button>
 

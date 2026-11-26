@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import type { HeroSlide } from '@/lib/types'
 
 type Props = {
@@ -47,8 +48,16 @@ export function HeroCarousel({ slides, onCtaClick }: Props) {
     >
       <div
         className="relative min-h-[280px] sm:min-h-[360px] md:min-h-[440px]"
-        style={{ backgroundColor: slide.bgColor || 'var(--primary)' }}
+        // No image → dark brand gradient so white text stays readable.
+        style={
+          slide.image
+            ? { backgroundColor: slide.bgColor || 'var(--primary)' }
+            : undefined
+        }
       >
+        {!slide.image && (
+          <div className="absolute inset-0 bg-gradient-to-br from-primary via-primary/90 to-amber-800" aria-hidden />
+        )}
         <AnimatePresence mode="wait">
           <motion.div
             key={slide.id}
@@ -59,14 +68,24 @@ export function HeroCarousel({ slides, onCtaClick }: Props) {
             className="absolute inset-0"
           >
             {slide.image && (
-              <img
+              <motion.img
                 src={slide.image}
                 alt={slide.title}
                 className="absolute inset-0 h-full w-full object-cover"
                 loading="eager"
+                // Ken Burns — slow zoom while the slide is on screen
+                initial={{ scale: 1 }}
+                animate={{ scale: 1.1 }}
+                transition={{ duration: 6.5, ease: 'easeOut' }}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" aria-hidden />
+            <div
+              className={cn(
+                'absolute inset-0',
+                slide.image ? 'bg-gradient-to-r from-black/60 via-black/30 to-transparent' : ''
+              )}
+              aria-hidden
+            />
           </motion.div>
         </AnimatePresence>
 

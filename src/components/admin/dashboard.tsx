@@ -9,6 +9,8 @@ import {
   TrendingUp,
   Sparkles,
   ArrowRight,
+  Mail,
+  Download,
 } from 'lucide-react'
 import {
   Card,
@@ -27,7 +29,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
-import { useStats, useSeed, useSettings } from '@/lib/queries'
+import { useStats, useSeed, useSettings, useSubscribers } from '@/lib/queries'
 import { formatCurrency, formatShortDate } from '@/lib/api'
 import {
   AreaChart,
@@ -58,16 +60,18 @@ function StatCard({
 }) {
   return (
     <Card>
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className="size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-          <Icon className="size-5" />
+      <CardContent className="p-3 sm:p-4 flex items-center gap-3">
+        <div className="size-9 sm:size-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+          <Icon className="size-4 sm:size-5" />
         </div>
-        <div className="min-w-0">
-          <div className="text-xs text-muted-foreground truncate">{label}</div>
+        <div className="min-w-0 flex-1">
+          <div className="text-[11px] sm:text-xs text-muted-foreground truncate">{label}</div>
           {loading ? (
             <Skeleton className="h-6 w-24 mt-1" />
           ) : (
-            <div className="text-xl font-semibold truncate">{value}</div>
+            <div className="text-base sm:text-lg xl:text-xl font-semibold truncate" title={value}>
+              {value}
+            </div>
           )}
         </div>
       </CardContent>
@@ -132,7 +136,7 @@ export function Dashboard({
       )}
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
         <StatCard
           icon={DollarSign}
           label="Confirmed revenue"
@@ -473,6 +477,93 @@ export function Dashboard({
           </CardContent>
         </Card>
       </div>
+
+      {/* Newsletter subscribers */}
+      <SubscribersCard />
     </div>
+  )
+}
+
+/* ---------------- Newsletter subscribers ---------------- */
+
+function SubscribersCard() {
+  const { data: subscribers, isLoading } = useSubscribers()
+  const active = (subscribers ?? []).filter((s) => s.isActive)
+
+  const exportCsv = () => {
+    const rows = [
+      ['email', 'name', 'source', 'status', 'subscribed_at'],
+      ...(subscribers ?? []).map((s) => [
+        s.email,
+        s.name ?? '',
+        s.source,
+        s.isActive ? 'active' : 'unsubscribed',
+        new Date(s.createdAt).toISOString(),
+      ]),
+    ]
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `newsletter-subscribers-${new Date().toISOString().slice(0, 10)}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+    toast.success(`Exported ${(subscribers ?? []).length} subscribers`)
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center justify-between space-y-0">
+        <div>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Mail className="size-4" /> Newsletter subscribers
+          </CardTitle>
+          <CardDescription>
+            Emails captured from the storefront subscribe section — export for email campaigns
+          </CardDescription>
+        </div>
+        {(subscribers ?? []).length > 0 && (
+          <Button variant="outline" size="sm" onClick={exportCsv} className="shrink-0 gap-1.5">
+            <Download className="size-3.5" />
+            Export CSV
+          </Button>
+        )}
+      </CardHeader>
+      <CardContent>
+        {isLoading ? (
+          <Skeleton className="h-24 w-full" />
+        ) : active.length === 0 ? (
+          <div className="py-8 text-center text-sm text-muted-foreground">
+            No subscribers yet — the storefront newsletter section feeds this list.
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap gap-2">
+              {active.slice(0, 8).map((s) => (
+                <span
+                  key={s.id}
+                  className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-3 py-1 text-xs"
+                >
+                  <span className="size-1.5 rounded-full bg-emerald-500" aria-hidden />
+                  {s.email}
+                </span>
+              ))}
+              {active.length > 8 && (
+                <span className="inline-flex items-center rounded-full border px-3 py-1 text-xs text-muted-foreground">
+                  +{active.length - 8} more
+                </span>
+              )}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">
+              {active.length} active subscriber{active.length === 1 ? '' : 's'}
+              {(subscribers ?? []).length !== active.length
+                ? ` · ${(subscribers ?? []).length - active.length} unsubscribed`
+                : ''}
+            </p>
+          </>
+        )}
+      </CardContent>
+    </Card>
   )
 }
