@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
 import { Mail, Phone, MapPin } from 'lucide-react'
 import type { Shop, SettingsMap } from '@/lib/types'
@@ -21,7 +22,9 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
   const email = settings?.footerEmail
   const phone = settings?.footerPhone
   const address = settings?.footerAddress
-  const year = new Date().getFullYear()
+  // Use a stable year: the server and client must render the same text to avoid
+  // a hydration mismatch, so we compute it once and freeze it.
+  const [year] = useState(() => new Date().getFullYear())
   const activeShops = (shops ?? []).filter((s) => s.isActive)
 
   // Dynamic social links + footer pages from the DB (admin-managed)
@@ -30,6 +33,16 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
   // Admin-managed footer badges + anonymous visitor stats (public counter)
   const { data: footerTags } = useSiteTags(true, 'footer')
   const { data: visitStats } = useVisitStats()
+
+  // The visitor count comes from a client-only query (no SSR data), so we must
+  // not render it during the first paint — only after mount — to keep the
+  // server and client's first render identical (avoids hydration mismatch).
+  const [mounted, setMounted] = useState(false)
+  // One-time mount flag so client-only data (visit count) renders only after
+  // hydration, keeping the server and client first render identical.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setMounted(true), [])
+  const showVisitors = mounted && (visitStats?.totalVisitors ?? 0) > 0
 
   const activeSocial = (socialLinks ?? []).filter((s) => s.url).sort((a, b) => a.sortOrder - b.sortOrder)
   const companyPages = (customPages ?? [])
@@ -219,7 +232,7 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
             &copy; {year} {storeName}. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
-            {(visitStats?.totalVisitors ?? 0) > 0 && (
+            {showVisitors && (
               <span title="Total visitors since launch">{visitStats?.totalVisitors.toLocaleString()} visitors</span>
             )}
             <span>{settings?.footerTag || 'Crafted in Charsadda, KPK'}</span>
