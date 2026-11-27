@@ -45,7 +45,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
-import { useProducts, useShops, useSaveProduct, useDeleteProduct } from '@/lib/queries'
+import { useProducts, useShops, useSaveProduct, useDeleteProduct, useBrands, useCities } from '@/lib/queries'
 import { formatCurrency } from '@/lib/api'
 import type { Product } from '@/lib/types'
 
@@ -63,6 +63,9 @@ type FormState = {
   tags: string
   rating: string
   shopId: string
+  brandId: string
+  cityId: string
+  freeShipping: boolean
   isActive: boolean
   featured: boolean
   seoTitle: string
@@ -81,6 +84,9 @@ const EMPTY_FORM: FormState = {
   tags: '',
   rating: '4.5',
   shopId: '',
+  brandId: '',
+  cityId: '',
+  freeShipping: false,
   isActive: true,
   featured: false,
   seoTitle: '',
@@ -98,6 +104,8 @@ export function ProductsManager() {
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
 
   const { data: shops } = useShops()
+  const { data: brands } = useBrands(true)
+  const { data: cities } = useCities(true)
   const { data: products, isLoading } = useProducts({
     active: 'all',
     shopId: shopFilter !== 'all' ? shopFilter : undefined,
@@ -128,6 +136,9 @@ export function ProductsManager() {
       tags: Array.isArray(p.tags) ? p.tags.join(', ') : '',
       rating: String(p.rating ?? 4.5),
       shopId: p.shopId,
+      brandId: p.brandId ?? '',
+      cityId: p.cityId ?? '',
+      freeShipping: !!p.freeShipping,
       isActive: p.isActive,
       featured: p.featured,
       seoTitle: p.seoTitle ?? '',
@@ -173,6 +184,9 @@ export function ProductsManager() {
         .filter(Boolean),
       rating: Number(form.rating || 4.5),
       shopId: form.shopId,
+      brandId: form.brandId || null,
+      cityId: form.cityId || null,
+      freeShipping: form.freeShipping,
       isActive: form.isActive,
       featured: form.featured,
       seoTitle: form.seoTitle.trim() || null,
@@ -464,6 +478,37 @@ export function ProductsManager() {
                 placeholder="e.g. Raw Honey"
               />
             </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="p-brand">Brand</Label>
+              <Select value={form.brandId || '__none__'} onValueChange={(v) => setForm({ ...form, brandId: v === '__none__' ? '' : v })}>
+                <SelectTrigger id="p-brand" className="w-full"><SelectValue placeholder="No brand" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">No brand</SelectItem>
+                  {(brands ?? []).map((b) => (
+                    <SelectItem key={b.id} value={b.id}>{b.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="p-city">City (sourcing / "near you")</Label>
+              <Select value={form.cityId || '__none__'} onValueChange={(v) => setForm({ ...form, cityId: v === '__none__' ? '' : v })}>
+                <SelectTrigger id="p-city" className="w-full"><SelectValue placeholder="Use shop's city" /></SelectTrigger>
+                <SelectContent className="max-h-72">
+                  <SelectItem value="__none__">Use shop's city</SelectItem>
+                  {(cities ?? []).map((c) => (
+                    <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer sm:col-span-2">
+              <Switch checked={form.freeShipping} onCheckedChange={(v) => setForm({ ...form, freeShipping: v })} />
+              <span className="text-sm">Free shipping badge (shown on card + filterable)</span>
+            </label>
 
             <div className="space-y-1.5">
               <Label htmlFor="p-price">Price *</Label>

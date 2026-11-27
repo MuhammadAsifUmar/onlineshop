@@ -106,16 +106,23 @@ export default async function ProductPage({ params }: Props) {
   const product = await resolveProduct(slug)
   if (!product || !product.isActive) notFound()
 
-  // Fetch related products (same category, excluding this product)
+  // Fetch related products — same category, brand, or shop (excluding this one),
+  // ranked by rating. This mirrors the recommendation engine's "related" logic
+  // but runs server-side so the detail page ships with related items immediately.
+  const relatedWhere: any = {
+    isActive: true,
+    id: { not: product.id },
+    OR: [
+      ...(product.category ? [{ category: product.category }] : []),
+      ...(product.brandId ? [{ brandId: product.brandId }] : []),
+      { shopId: product.shopId },
+    ],
+  }
   const related = await db.product.findMany({
-    where: {
-      category: product.category,
-      isActive: true,
-      id: { not: product.id },
-    },
-    take: 4,
+    where: relatedWhere,
+    take: 8,
     orderBy: { rating: 'desc' },
-    include: { shop: true },
+    include: { shop: true, brand: true, city: true },
   })
 
   const settings = await db.setting.findMany()

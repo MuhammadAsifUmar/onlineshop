@@ -35,10 +35,13 @@ import { StatsBar } from './stats-bar'
 import { CategoryTiles } from './category-tiles'
 import { Testimonials } from './testimonials'
 import { Newsletter } from './newsletter'
+import { RecommendationsSection } from './recommendations-section'
+import { ProductFiltersSidebar, EMPTY_FILTERS, countActiveFilters, type FilterState } from './product-filters'
 import { Reveal } from '@/components/shared/reveal'
 
 const SORT_OPTIONS: { value: string; label: string }[] = [
   { value: 'newest', label: 'Newest' },
+  { value: 'popular', label: 'Most Popular' },
   { value: 'price-asc', label: 'Price: Low to High' },
   { value: 'price-desc', label: 'Price: High to Low' },
   { value: 'rating', label: 'Top Rated' },
@@ -279,6 +282,14 @@ function HomeView({
       {/* Flash deals (Daraz/Amazon-style lightning deals with countdown) */}
       <FlashDeals currency={currency} onAddToCart={onAddToCart} />
 
+      {/* Recommendation engine: Trending now, Near you, Recommended for you */}
+      <RecommendationsSection
+        currency={currency}
+        onQuickView={onQuickView}
+        onAddToCart={onAddToCart}
+        onNavigateShop={(slug) => onNavigateShop(slug)}
+      />
+
       {/* Shop by category */}
       <CategoryTiles />
 
@@ -428,8 +439,22 @@ function SearchView({
   onAddToCart: (p: Product) => void
   onNavigateShop: (slug: string | null) => void
 }) {
-  // Reuse useProducts here so we can show a result count.
-  const { data, isLoading } = useProducts({ search: query, sort, limit: 60 })
+  const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS)
+  const activeCount = countActiveFilters(filters)
+
+  // Build the query params from the search term + sort + all advanced filters.
+  const params: Record<string, any> = { search: query, sort, limit: 60 }
+  if (filters.freeShipping) params.freeShipping = 'true'
+  if (filters.cityId) params.cityId = filters.cityId
+  if (filters.priceMin > 0) params.priceMin = filters.priceMin
+  if (filters.priceMax > 0) params.priceMax = filters.priceMax
+  if (filters.brandId) params.brandId = filters.brandId
+  if (filters.ratingMin > 0) params.ratingMin = filters.ratingMin
+  if (filters.discount) params.discount = 'true'
+  if (filters.inStock) params.inStock = 'true'
+  if (filters.tags.length) params.tags = filters.tags.join(',')
+
+  const { data, isLoading } = useProducts(params)
   const count = data?.length ?? 0
 
   return (
@@ -438,22 +463,26 @@ function SearchView({
         <div>
           <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-primary">
             <Search className="size-3.5" />
-            Search results
+            {query ? 'Search results' : 'Browse all products'}
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            &ldquo;{rawQuery || query}&rdquo;
+            {query ? <>&ldquo;{rawQuery || query}&rdquo;</> : 'All products'}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {isLoading
               ? 'Searching…'
-              : `${count} product${count === 1 ? '' : 's'} found${query !== rawQuery ? ' (still typing…)' : ''}`}
+              : `${count} product${count === 1 ? '' : 's'} found${
+                  activeCount > 0 ? ` · ${activeCount} filter${activeCount === 1 ? '' : 's'} applied` : ''
+                }${query !== rawQuery ? ' (still typing…)' : ''}`}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={onClear}>
-            <X className="size-4" />
-            Clear
-          </Button>
+          {query && (
+            <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+              <X className="size-4" />
+              Clear search
+            </Button>
+          )}
           <label htmlFor="search-sort" className="text-xs text-muted-foreground">
             Sort
           </label>
@@ -472,15 +501,30 @@ function SearchView({
         </div>
       </div>
 
-      <ProductsSection
-        params={{ search: query, sort, limit: 60 }}
-        currency={currency}
-        cols={4}
-        emptyMessage={`No products match “${query}”. Try a different keyword.`}
-        onQuickView={onQuickView}
-        onAddToCart={onAddToCart}
-        onNavigateShop={(slug) => onNavigateShop(slug)}
-      />
+      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+        {/* Filter sidebar — sticky on desktop, inline on mobile */}
+        <aside className="lg:sticky lg:top-20 lg:self-start">
+          <div className="rounded-xl border bg-card p-4 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+            <ProductFiltersSidebar value={filters} onChange={setFilters} maxPrice={20000} />
+          </div>
+        </aside>
+
+        <div>
+          <ProductsSection
+            params={params}
+            currency={currency}
+            cols={3}
+            emptyMessage={
+              query
+                ? `No products match "${query}". Try a different keyword or loosen your filters.`
+                : 'No products match these filters. Try widening the price range or clearing a filter.'
+            }
+            onQuickView={onQuickView}
+            onAddToCart={onAddToCart}
+            onNavigateShop={(slug) => onNavigateShop(slug)}
+          />
+        </div>
+      </div>
     </div>
   )
 }

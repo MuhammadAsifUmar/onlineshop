@@ -1,8 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { Menu, ExternalLink, LogOut, User } from 'lucide-react'
+import { Menu, ExternalLink, LogOut, User, Crown, ShieldCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { LocaleSwitcher } from '@/components/shared/locale-switcher'
 import {
@@ -14,7 +12,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { toast } from 'sonner'
-import { isSupabaseConfiguredSafe } from '@/lib/auth/supabase-helpers'
+import { useLogout } from '@/lib/queries'
+import { useAuthStore } from '@/lib/auth-store'
 import type { AdminSection } from './admin-app'
 
 const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
@@ -24,7 +23,7 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   orders: { title: 'Orders', subtitle: 'Track and fulfill customer orders' },
   inventory: { title: 'Inventory', subtitle: 'Stock levels and low-stock alerts' },
   shipping: { title: 'Shipping', subtitle: 'Couriers, tracking, and rates' },
-  users: { title: 'Users', subtitle: 'Admin users and access control' },
+  users: { title: 'Users & Sellers', subtitle: 'Manage accounts and access control' },
   discounts: { title: 'Discounts', subtitle: 'Coupon codes and promotions' },
   deals: { title: 'Flash Deals', subtitle: 'Lightning deals with countdown timers' },
   reviews: { title: 'Reviews', subtitle: 'Moderate customer product reviews' },
@@ -35,6 +34,9 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   pages: { title: 'Pages', subtitle: 'Create and manage storefront pages' },
   social: { title: 'Social Links', subtitle: 'Manage social media links in the footer' },
   settings: { title: 'Settings', subtitle: 'Site-wide configuration' },
+  brands: { title: 'Brands', subtitle: 'Product brands for filters and listings' },
+  cities: { title: 'Cities & Areas', subtitle: 'Locations powering "near you" + area filters' },
+  myshop: { title: 'My Shop', subtitle: 'Customize your storefront, logo and banner' },
 }
 
 export function Topbar({
@@ -45,36 +47,13 @@ export function Topbar({
   onMenuClick: () => void
 }) {
   const meta = TITLES[section]
-  const router = useRouter()
-  const [configured, setConfigured] = useState<boolean | null>(null)
-  const [userEmail, setUserEmail] = useState<string | null>(null)
-
-  useEffect(() => {
-    setConfigured(isSupabaseConfiguredSafe())
-    // If configured, check who's logged in (for the "Signed in as" label).
-    if (isSupabaseConfiguredSafe()) {
-      import('@/lib/auth/supabase-browser').then(({ createBrowserClient }) => {
-        const supabase = createBrowserClient()
-        if (!supabase) return
-        supabase.auth.getUser().then(({ data }) => {
-          setUserEmail(data.user?.email ?? null)
-        })
-      })
-    }
-  }, [])
+  const authUser = useAuthStore((s) => s.user)
+  const logout = useLogout()
 
   const handleLogout = async () => {
-    const { createBrowserClient } = await import('@/lib/auth/supabase-browser')
-    const supabase = createBrowserClient()
-    if (!supabase) {
-      // Demo mode — just go to storefront.
-      router.push('/')
-      return
-    }
-    await supabase.auth.signOut()
+    await logout.mutateAsync()
     toast.success('Signed out')
-    router.push('/')
-    router.refresh()
+    window.location.href = '/'
   }
 
   return (
@@ -112,19 +91,27 @@ export function Topbar({
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col gap-0.5">
-              <span className="text-sm font-medium">
-                {configured ? (userEmail ?? 'Loading…') : 'Demo mode'}
+              <span className="text-sm font-medium truncate">
+                {authUser ? authUser.name : 'Guest'}
               </span>
-              <span className="text-xs text-muted-foreground">
-                {configured ? 'Signed in' : 'No auth configured'}
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                {authUser?.role === 'super_admin' ? (
+                  <><Crown className="size-3" /> Super admin</>
+                ) : authUser?.role === 'shop_admin' ? (
+                  <><ShieldCheck className="size-3" /> Seller</>
+                ) : (
+                  'Not signed in'
+                )}
               </span>
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={handleLogout} className="text-destructive focus:text-destructive">
-            <LogOut className="size-4" />
-            Sign out
-          </DropdownMenuItem>
+          {authUser && (
+            <DropdownMenuItem onSelect={handleLogout} className="text-destructive focus:text-destructive">
+              <LogOut className="size-4" />
+              Sign out
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
     </header>

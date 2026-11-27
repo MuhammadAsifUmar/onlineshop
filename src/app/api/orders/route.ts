@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { getCurrentUser, getCurrentShop } from '@/lib/auth/session'
 
-// GET /api/orders — list orders. Query: status, shopId, search
+// GET /api/orders — list orders.
+//   super_admin → all orders (with optional status/shopId/search filters).
+//   shop_admin  → only orders that include products from their own shop
+//                 (matched against the itemsJson shopId fields + the primary shopId).
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const where: any = {}
@@ -17,6 +21,32 @@ export async function GET(req: NextRequest) {
       { customerEmail: { contains: search } },
     ]
   }
+
+  // Seller scoping: a shop_admin must only ever see orders touching their shop.
+  const me = await getCurrentUser()
+  if (me?.role === 'shop_admin') {
+    const shop = await getCurrentShop(me)
+    if (!shop) return NextResponse.json([])
+    // SQLite has no JSON filter, so we fetch orders and filter by itemsJson.
+    const all = await db.order.findMany({ orderBy: { createdAt: 'desc' } })
+    const mine = all.filter((o) => {
+      if (o.shopId === shop.id) return true
+      try {
+        const items = JSON.parse(o.itemsJson || '[]')
+        return Array.isArray(items) && items.some((i: any) => i.shopId === shop.id)
+      } catch {
+        return false
+      }
+    })
+    return NextResponse.json(
+      mine.map((o) => ({
+        ...o,
+        createdAt: o.createdAt.toISOString(),
+        paymentConfirmedAt: o.paymentConfirmedAt ? o.paymentConfirmedAt.toISOString() : null,
+      }))
+    )
+  }
+
   const orders = await db.order.findMany({
     where,
     orderBy: { createdAt: 'desc' },

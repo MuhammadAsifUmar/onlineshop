@@ -14,8 +14,9 @@ import { AspectRatio } from '@/components/ui/aspect-ratio'
 import { useCart, tierPrice } from '@/lib/cart-store'
 import { useWishlist } from '@/lib/wishlist-store'
 import { useRecentlyViewed } from '@/lib/recently-viewed-store'
-import { useReviews, useCreateReview } from '@/lib/queries'
+import { useReviews, useCreateReview, trackProductView } from '@/lib/queries'
 import { formatCurrency, formatShortDate, parsePriceBreaks } from '@/lib/api'
+import { useLocationStore } from '@/lib/location-store'
 import { StarRating, ProductCard } from './product-card'
 import { ReviewForm } from './review-form'
 import type { Product } from '@/lib/types'
@@ -35,11 +36,14 @@ export function ProductDetailView({ product, related, storeName }: Props) {
   const wishlisted = useWishlist((s) => s.has(product.id))
   const toggleWishlist = useWishlist((s) => s.toggle)
   const trackRecent = useRecentlyViewed((s) => s.track)
+  const visitorCityId = useLocationStore((s) => s.cityId)
 
-  // Amazon-style "recently viewed" tracking
+  // Amazon-style "recently viewed" tracking + anonymous product view signal
+  // (the raw feed for the Trending + Recommended-for-you recommendation engine).
   useEffect(() => {
     trackRecent(product)
-  }, [product, trackRecent])
+    trackProductView(product.id, visitorCityId || undefined)
+  }, [product, trackRecent, visitorCityId])
 
   const { data: reviews, isLoading: reviewsLoading } = useReviews({
     productId: product.id,

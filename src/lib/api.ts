@@ -52,8 +52,13 @@ export function normalizeProduct(p: {
   isActive: boolean
   featured: boolean
   shopId: string
+  brandId?: string | null
+  freeShipping?: boolean
+  cityId?: string | null
   createdAt: Date
   shop?: any
+  brand?: any
+  city?: any
 }) {
   let tags: string[] = []
   try {
@@ -71,10 +76,17 @@ export function normalizeProduct(p: {
     ...p,
     tags,
     priceBreaks,
+    brandId: p.brandId ?? null,
+    freeShipping: p.freeShipping ?? false,
+    cityId: p.cityId ?? null,
     createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : String(p.createdAt),
     shop: p.shop
       ? { ...p.shop, createdAt: p.shop.createdAt instanceof Date ? p.shop.createdAt.toISOString() : String(p.shop.createdAt) }
       : undefined,
+    brand: p.brand
+      ? { ...p.brand, createdAt: p.brand.createdAt instanceof Date ? p.brand.createdAt.toISOString() : String(p.brand.createdAt) }
+      : undefined,
+    city: p.city ? { ...p.city } : undefined,
   }
 }
 

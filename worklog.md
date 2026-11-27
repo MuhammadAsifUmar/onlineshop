@@ -740,3 +740,90 @@ New sections on the homepage (all animated, all data-driven):
 ### Files
 - Added: src/app/api/tags/route.ts, src/app/api/tags/[id]/route.ts, src/app/api/visits/route.ts, src/lib/tag-icons.tsx, src/components/admin/tags-manager.tsx, src/components/shared/visit-tracker.tsx
 - Updated: prisma/schema.prisma (+SiteTag, +Visit), src/lib/types.ts, src/lib/queries.ts, src/lib/settings.ts (+substituteTagText), src/components/shared/providers.tsx, src/components/storefront/{trust-strip,header,footer,stats-bar,product-card}.tsx, src/components/admin/{admin-app,sidebar,topbar,dashboard}.tsx
+
+---
+## Multi-vendor marketplace + recommendations + advanced filtering
+
+### What was built
+Turned the single-shop storefront into a true multi-vendor marketplace (Daraz/Amazon-style)
+with seller self-registration, role-based admin inheritance, a recommendation engine and
+advanced product filtering.
+
+### Data model (prisma/schema.prisma)
+- `User` — marketplace accounts with roles `super_admin | shop_admin | customer`.
+  Password hashing via Node scrypt; first registered user becomes super admin.
+- `Brand` — admin-managed product brands (powers the brand filter).
+- `City` + `Area` — locations powering the "Area wise" filter + "near you" feed.
+  Auto-seeded with 10 Pakistani cities + areas on first load.
+- `ProductView` — anonymous product-detail views (the recommendation signal).
+- `Shop.ownerId`, `Shop.cityId` — shop ownership + physical location.
+- `Product.brandId`, `Product.freeShipping`, `Product.cityId`, `Product.views` — discovery fields.
+- `Order.userId` — optional link to a logged-in buyer account.
+
+### Auth (works with OR without Supabase)
+- `src/lib/auth/session.ts` — scrypt hashing, HMAC-signed httpOnly `mp_uid` cookie,
+  `getCurrentUser / requireSuperAdmin / requireShopAdmin / requireShopAccess` helpers.
+- APIs: `/api/auth/register|login|logout|me`. `/api/auth/me` returns `needsBootstrap`
+  (true when no users exist) so the admin shows a "register as super admin" CTA.
+
+### Role inheritance (admin app)
+- `admin-app.tsx` resolves the session, clamps the active section to the role's allowed set.
+- `sidebar.tsx` filters sections: super admin sees everything (incl. Brands, Cities & Areas,
+  Users & Sellers); a shop_admin sees only Dashboard, Products, Orders, Inventory, My Shop.
+- `topbar.tsx` shows the signed-in user + role + sign-out.
+- `admin-login-card.tsx` — credential login shown when locked.
+- APIs enforce scoping: products/orders GET filter to the seller's shop; product PUT/DELETE
+  and order status updates are blocked for other shops; sellers can't confirm payments or
+  delete orders (platform owner only).
+
+### Seller portal
+- `/sell` — public self-registration (account + shop in one step). On success the seller is
+  logged in and redirected to `/admin`.
+- `MyShopManager` — the seller's storefront editor (name, tagline, description, logo, banner,
+  accent color, city, live toggle). Scoped to their own shop.
+- "Sell" CTA in the header (desktop + mobile) and a benefits panel on /sell.
+
+### Advanced filtering (storefront)
+- `product-filters.tsx` — Daraz/Amazon-style sidebar: free shipping toggle, area (city)
+  select, dual-thumb price range slider, brand select, minimum rating, on-discount toggle,
+  in-stock toggle, plus most-popular sort.
+- `SearchView` rebuilt with a sticky sidebar + results grid; result count + active-filter count.
+- `/api/products` GET extended with `freeShipping, cityId, areaId, priceMin, priceMax,
+  brandId, ratingMin, discount, inStock, tags, sort=popular`.
+
+### Recommendation engine
+- `ProductView` tracking via `/api/products/view` (POST, de-duped per session for 10 min)
+  called from `ProductDetailView`.
+- `/api/recommendations/[kind]` with four feeds, each with graceful fallbacks:
+  - `trending` — most-viewed in 7 days, city-tinted, fallback to top-rated.
+  - `foryou` — content-based: matches the visitor's viewed categories/brands/shops.
+  - `nearyou` — products in the visitor's selected city, fallback to trending.
+  - `related` — same category/brand/shop + co-viewed items.
+- `RecommendationsSection` on the homepage (Trending now / Near you / Recommended for you).
+- Related products on the product page (server-side, category OR brand OR shop).
+- Visitor city stored in `location-store` (zustand + persist, anonymous localStorage).
+- `CitySelector` in the header drives "near you".
+
+### Admin catalog managers (super admin)
+- `BrandsManager` — CRUD for brands with product counts.
+- `CitiesManager` — CRUD cities + nested areas (collapsible per city).
+- `UsersManager` rewritten on the Prisma User table (role badges, shop link, activate/reset).
+- `ProductsManager` form gained brand, city and free-shipping fields.
+
+### Verification (agent-browser + curl)
+- Register first user -> becomes super admin -> redirected to /admin. [PASS]
+- Login as super admin -> dashboard; sidebar shows Brands/Cities/Users, My Shop hidden. [PASS]
+- Home renders Trending now + Recommended for you rails. [PASS]
+- City selector works (persisted). [PASS]
+- Filter sidebar renders all controls (free shipping, price, brand, rating, area, discount). [PASS]
+- API checks: nearyou returns 20 products for Peshawar; related returns 8; trending now
+  ranks the just-viewed product #1; popular sort reflects views; inStock+ratingMin and
+  discount filters return products. [PASS]
+- ESLint clean. [PASS]
+
+### How to use
+1. Open `/sell`, register (the first account becomes the super admin) -> land in /admin.
+2. Add brands + cities in the admin. Edit the marketplace in Settings.
+3. New sellers register at /sell -> get a scoped seller dashboard (their shop only).
+4. Shoppers pick a city in the header (Near you feed), use the filter sidebar in search,
+   and get recommendations on the home page + product detail.

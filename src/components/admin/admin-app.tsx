@@ -1,9 +1,8 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Loader2, ShieldAlert, LogIn } from 'lucide-react'
+import { useState } from 'react'
+import { Loader2 } from 'lucide-react'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
-import { Button } from '@/components/ui/button'
 import { Sidebar } from './sidebar'
 import { Topbar } from './topbar'
 import { Dashboard } from './dashboard'
@@ -23,7 +22,11 @@ import { ReviewsManager } from './reviews-manager'
 import { ArticlesManager } from './articles-manager'
 import { FlashDealsManager } from './flash-deals-manager'
 import { TagsManager } from './tags-manager'
-import { isSupabaseConfiguredSafe } from '@/lib/auth/supabase-helpers'
+import { BrandsManager } from './brands-manager'
+import { CitiesManager } from './cities-manager'
+import { MyShopManager } from './myshop-manager'
+import { AdminLoginCard } from './admin-login-card'
+import { useAuth } from '@/lib/queries'
 
 export type AdminSection =
   | 'dashboard'
@@ -43,133 +46,98 @@ export type AdminSection =
   | 'pages'
   | 'social'
   | 'settings'
+  | 'brands'
+  | 'cities'
+  | 'myshop'
 
 /**
- * Asif's Brothers Store admin control panel — mounted at /admin.
+ * Marketplace admin / seller control panel — mounted at /admin.
  *
- * Auth behavior:
- *  - No Supabase configured → open DEMO mode (local preview only).
- *  - Supabase configured    → the session is verified and only users with the
- *    `admin` role (or the configured admin email) may enter; everyone else
- *    gets a "sign in required" screen. The middleware (proxy.ts) enforces the
- *    same rule at the network level.
+ * Auth is credential-based (Prisma User table + httpOnly signed cookie) and
+ * works in demo mode too. Three states:
+ *   1. needsBootstrap (no users yet) → login card with a "register as super admin" banner.
+ *   2. Not signed in (users exist)   → credential login card.
+ *   3. Signed in                      → full admin (super_admin) or scoped seller admin (shop_admin).
  */
 export function AdminApp() {
+  const { data: auth, isLoading } = useAuth()
   const [section, setSection] = useState<AdminSection>('dashboard')
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
 
-  // 'checking' while we verify the session, 'open' when allowed, 'locked' otherwise.
-  const [authState, setAuthState] = useState<'checking' | 'open' | 'locked'>('checking')
+  const user = auth?.user ?? null
+  const needsBootstrap = !!auth?.needsBootstrap
+  const isSeller = user?.role === 'shop_admin'
 
-  useEffect(() => {
-    let cancelled = false
-    // Demo mode — no auth provider configured (local sandbox / preview).
-    if (!isSupabaseConfiguredSafe()) {
-      setAuthState('open')
-      return
-    }
-    import('@/lib/auth/supabase-browser')
-      .then(async ({ createBrowserClient }) => {
-        const supabase = createBrowserClient()
-        if (!supabase) {
-          if (!cancelled) setAuthState('open')
-          return
-        }
-        const { data } = await supabase.auth.getUser()
-        if (cancelled) return
-        const user = data.user
-        const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.toLowerCase()
-        const isAdmin =
-          (user?.user_metadata as Record<string, unknown> | undefined)?.role === 'admin' ||
-          (user?.email && adminEmail && user.email.toLowerCase() === adminEmail)
-        setAuthState(user && isAdmin ? 'open' : 'locked')
-      })
-      .catch(() => {
-        if (!cancelled) setAuthState('open')
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
+  // Clamp the active section to what the role is allowed to see. Sellers get a
+  // restricted set; super admins never see the per-seller "My Shop" page. Done
+  // at render-time (not in an effect) so no cascading re-render.
+  const SELLER_ALLOWED: AdminSection[] = ['dashboard', 'products', 'orders', 'inventory', 'myshop']
+  const effectiveSection: AdminSection = isSeller
+    ? SELLER_ALLOWED.includes(section)
+      ? section
+      : 'dashboard'
+    : section === 'myshop'
+    ? 'dashboard'
+    : section
 
   const navigate = (s: AdminSection) => {
     setSection(s)
     setMobileNavOpen(false)
   }
 
-  if (authState === 'checking') {
+  if (isLoading || auth === undefined) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3 text-muted-foreground">
           <Loader2 className="size-8 animate-spin text-primary" />
-          <p className="text-sm">Verifying admin session…</p>
+          <p className="text-sm">Loading your dashboard…</p>
         </div>
       </div>
     )
   }
 
-  if (authState === 'locked') {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-4">
-        <div className="w-full max-w-md rounded-xl border bg-card p-8 text-center shadow-sm">
-          <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <ShieldAlert className="size-7" />
-          </div>
-          <h1 className="mt-4 text-xl font-bold">Sign in required</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            This admin area is protected. Sign in with an authorized staff account to continue.
-          </p>
-          <div className="mt-6 flex flex-col gap-2">
-            <Button asChild>
-              <a href="/login">
-                <LogIn className="size-4" />
-                Go to admin login
-              </a>
-            </Button>
-            <Button asChild variant="outline">
-              <a href="/">Back to storefront</a>
-            </Button>
-          </div>
-        </div>
-      </div>
-    )
+  if (!user) {
+    return <AdminLoginCard needsBootstrap={needsBootstrap} />
   }
 
   return (
     <div className="min-h-screen flex bg-background text-foreground">
       {/* Desktop sidebar — fixed left column */}
       <div className="hidden md:flex">
-        <Sidebar section={section} onNavigate={navigate} />
+        <Sidebar section={effectiveSection} onNavigate={navigate} />
       </div>
 
       {/* Mobile sidebar — Sheet drawer */}
       <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
         <SheetContent side="left" className="w-72 p-0">
-          <Sidebar section={section} onNavigate={navigate} />
+          <Sidebar section={effectiveSection} onNavigate={navigate} />
         </SheetContent>
       </Sheet>
 
       {/* Main app column */}
       <div className="flex-1 flex flex-col min-w-0">
-        <Topbar section={section} onMenuClick={() => setMobileNavOpen(true)} />
+        <Topbar section={effectiveSection} onMenuClick={() => setMobileNavOpen(true)} />
         <main className="flex-1 p-4 md:p-6">
-          {section === 'dashboard' && <Dashboard onNavigate={setSection} />}
-          {section === 'shops' && <ShopsManager />}
-          {section === 'products' && <ProductsManager />}
-          {section === 'orders' && <OrdersManager />}
-          {section === 'inventory' && <InventoryManager />}
-          {section === 'shipping' && <ShippingManager />}
-          {section === 'users' && <UsersManager />}
-          {section === 'discounts' && <DiscountManager />}
-          {section === 'deals' && <FlashDealsManager />}
-          {section === 'reviews' && <ReviewsManager />}
-          {section === 'articles' && <ArticlesManager />}
-          {section === 'hero' && <HeroManager />}
-          {section === 'tags' && <TagsManager />}
-          {section === 'payments' && <PaymentManager />}
-          {section === 'pages' && <CustomPagesManager />}
-          {section === 'social' && <SocialLinksManager />}
-          {section === 'settings' && <SettingsManager />}
+          {effectiveSection === 'dashboard' && <Dashboard onNavigate={setSection} />}
+          {effectiveSection === 'shops' && <ShopsManager />}
+          {effectiveSection === 'products' && <ProductsManager />}
+          {effectiveSection === 'orders' && <OrdersManager />}
+          {effectiveSection === 'inventory' && <InventoryManager />}
+          {effectiveSection === 'brands' && <BrandsManager />}
+          {effectiveSection === 'cities' && <CitiesManager />}
+          {effectiveSection === 'shipping' && <ShippingManager />}
+          {effectiveSection === 'users' && <UsersManager />}
+          {effectiveSection === 'discounts' && <DiscountManager />}
+          {effectiveSection === 'deals' && <FlashDealsManager />}
+          {effectiveSection === 'reviews' && <ReviewsManager />}
+          {effectiveSection === 'articles' && <ArticlesManager />}
+          {effectiveSection === 'hero' && <HeroManager />}
+          {effectiveSection === 'tags' && <TagsManager />}
+          {effectiveSection === 'payments' && <PaymentManager />}
+          {effectiveSection === 'pages' && <CustomPagesManager />}
+          {effectiveSection === 'social' && <SocialLinksManager />}
+          {effectiveSection === 'settings' && <SettingsManager />}
+          {effectiveSection === 'myshop' && <MyShopManager />}
         </main>
       </div>
     </div>

@@ -1,0 +1,714 @@
+     1→'use client'
+     2→
+     3→import { useState } from 'react'
+     4→import { Plus, Pencil, Trash2, Search, Package, Star, Layers } from 'lucide-react'
+     5→import { toast } from 'sonner'
+     6→import { Button } from '@/components/ui/button'
+     7→import { Card } from '@/components/ui/card'
+     8→import { Input } from '@/components/ui/input'
+     9→import { ImageUpload } from './image-upload'
+    10→import { Label } from '@/components/ui/label'
+    11→import { Textarea } from '@/components/ui/textarea'
+    12→import { Switch } from '@/components/ui/switch'
+    13→import { Badge } from '@/components/ui/badge'
+    14→import { Skeleton } from '@/components/ui/skeleton'
+    15→import {
+    16→  Select,
+    17→  SelectContent,
+    18→  SelectItem,
+    19→  SelectTrigger,
+    20→  SelectValue,
+    21→} from '@/components/ui/select'
+    22→import {
+    23→  Dialog,
+    24→  DialogContent,
+    25→  DialogDescription,
+    26→  DialogFooter,
+    27→  DialogHeader,
+    28→  DialogTitle,
+    29→} from '@/components/ui/dialog'
+    30→import {
+    31→  AlertDialog,
+    32→  AlertDialogAction,
+    33→  AlertDialogCancel,
+    34→  AlertDialogContent,
+    35→  AlertDialogDescription,
+    36→  AlertDialogFooter,
+    37→  AlertDialogHeader,
+    38→  AlertDialogTitle,
+    39→} from '@/components/ui/alert-dialog'
+    40→import {
+    41→  Table,
+    42→  TableHeader,
+    43→  TableBody,
+    44→  TableRow,
+    45→  TableHead,
+    46→  TableCell,
+    47→} from '@/components/ui/table'
+    48→import { useProducts, useShops, useSaveProduct, useDeleteProduct } from '@/lib/queries'
+    49→import { formatCurrency } from '@/lib/api'
+    50→import type { Product } from '@/lib/types'
+    51→
+    52→type TierForm = { qty: string; price: string }
+    53→
+    54→type FormState = {
+    55→  id?: string
+    56→  name: string
+    57→  description: string
+    58→  price: string
+    59→  compareAtPrice: string
+    60→  image: string
+    61→  stock: string
+    62→  category: string
+    63→  tags: string
+    64→  rating: string
+    65→  shopId: string
+    66→  isActive: boolean
+    67→  featured: boolean
+    68→  seoTitle: string
+    69→  seoDescription: string
+    70→  priceBreaks: TierForm[]
+    71→}
+    72→
+    73→const EMPTY_FORM: FormState = {
+    74→  name: '',
+    75→  description: '',
+    76→  price: '',
+    77→  compareAtPrice: '',
+    78→  image: '',
+    79→  stock: '0',
+    80→  category: '',
+    81→  tags: '',
+    82→  rating: '4.5',
+    83→  shopId: '',
+    84→  isActive: true,
+    85→  featured: false,
+    86→  seoTitle: '',
+    87→  seoDescription: '',
+    88→  priceBreaks: [],
+    89→}
+    90→
+    91→export function ProductsManager() {
+    92→  const [search, setSearch] = useState('')
+    93→  const [shopFilter, setShopFilter] = useState<string>('all')
+    94→  const [sort, setSort] = useState<string>('newest')
+    95→  const [dialogOpen, setDialogOpen] = useState(false)
+    96→  const [editing, setEditing] = useState<Product | null>(null)
+    97→  const [form, setForm] = useState<FormState>(EMPTY_FORM)
+    98→  const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
+    99→
+   100→  const { data: shops } = useShops()
+   101→  const { data: products, isLoading } = useProducts({
+   102→    active: 'all',
+   103→    shopId: shopFilter !== 'all' ? shopFilter : undefined,
+   104→    search: search.trim() || undefined,
+   105→    sort,
+   106→    limit: 200,
+   107→  })
+   108→  const saveProduct = useSaveProduct()
+   109→  const deleteProduct = useDeleteProduct()
+   110→
+   111→  const openCreate = () => {
+   112→    setEditing(null)
+   113→    setForm({ ...EMPTY_FORM, shopId: shops?.[0]?.id ?? '' })
+   114→    setDialogOpen(true)
+   115→  }
+   116→
+   117→  const openEdit = (p: Product) => {
+   118→    setEditing(p)
+   119→    setForm({
+   120→      id: p.id,
+   121→      name: p.name,
+   122→      description: p.description,
+   123→      price: String(p.price ?? ''),
+   124→      compareAtPrice: p.compareAtPrice != null ? String(p.compareAtPrice) : '',
+   125→      image: p.image,
+   126→      stock: String(p.stock ?? 0),
+   127→      category: p.category ?? '',
+   128→      tags: Array.isArray(p.tags) ? p.tags.join(', ') : '',
+   129→      rating: String(p.rating ?? 4.5),
+   130→      shopId: p.shopId,
+   131→      isActive: p.isActive,
+   132→      featured: p.featured,
+   133→      seoTitle: p.seoTitle ?? '',
+   134→      seoDescription: p.seoDescription ?? '',
+   135→      priceBreaks: (p.priceBreaks ?? []).map((b) => ({ qty: String(b.qty), price: String(b.price) })),
+   136→    })
+   137→    setDialogOpen(true)
+   138→  }
+   139→
+   140→  const handleSave = () => {
+   141→    if (!form.name.trim()) return toast.error('Product name is required')
+   142→    if (!form.description.trim()) return toast.error('Description is required')
+   143→    if (form.price === '' || isNaN(Number(form.price)))
+   144→      return toast.error('A valid price is required')
+   145→    if (!form.shopId) return toast.error('Please choose a shop')
+   146→
+   147→    // Bulk tiers: qty must be ≥ 2 and price must be positive & below base price
+   148→    const tiers = form.priceBreaks
+   149→      .map((t) => ({ qty: Number(t.qty), price: Number(t.price) }))
+   150→      .filter((t) => Number.isFinite(t.qty) && Number.isFinite(t.price))
+   151→    for (const t of tiers) {
+   152→      if (t.qty < 2) return toast.error('Bulk tier quantity must be at least 2')
+   153→      if (t.price <= 0) return toast.error('Bulk tier price must be positive')
+   154→      if (t.price >= Number(form.price))
+   155→        return toast.error('Bulk tier prices must be lower than the base price')
+   156→    }
+   157→    const sortedTiers = tiers.sort((a, b) => a.qty - b.qty)
+   158→
+   159→    const payload = {
+   160→      id: form.id,
+   161→      name: form.name.trim(),
+   162→      description: form.description.trim(),
+   163→      price: Number(form.price),
+   164→      compareAtPrice: form.compareAtPrice
+   165→        ? Number(form.compareAtPrice)
+   166→        : null,
+   167→      image: form.image.trim(),
+   168→      stock: Number(form.stock || 0),
+   169→      category: form.category.trim() || null,
+   170→      tags: form.tags
+   171→        .split(',')
+   172→        .map((t) => t.trim())
+   173→        .filter(Boolean),
+   174→      rating: Number(form.rating || 4.5),
+   175→      shopId: form.shopId,
+   176→      isActive: form.isActive,
+   177→      featured: form.featured,
+   178→      seoTitle: form.seoTitle.trim() || null,
+   179→      seoDescription: form.seoDescription.trim() || null,
+   180→      priceBreaks: sortedTiers,
+   181→    }
+   182→
+   183→    saveProduct.mutate(payload, {
+   184→      onSuccess: () => {
+   185→        toast.success(editing ? 'Product updated' : 'Product created')
+   186→        setDialogOpen(false)
+   187→      },
+   188→      onError: (e) => toast.error('Failed to save product', { description: e.message }),
+   189→    })
+   190→  }
+   191→
+   192→  const handleDelete = () => {
+   193→    if (!deleteTarget) return
+   194→    deleteProduct.mutate(deleteTarget.id, {
+   195→      onSuccess: () => {
+   196→        toast.success(`Deleted “${deleteTarget.name}”`)
+   197→        setDeleteTarget(null)
+   198→      },
+   199→      onError: (e) => toast.error('Failed to delete product', { description: e.message }),
+   200→    })
+   201→  }
+   202→
+   203→  const shopName = (id: string) =>
+   204→    shops?.find((s) => s.id === id)?.name ?? '—'
+   205→  const shopColor = (id: string) =>
+   206→    shops?.find((s) => s.id === id)?.color || 'var(--primary)'
+   207→
+   208→  return (
+   209→    <div className="space-y-4">
+   210→      {/* Toolbar */}
+   211→      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+   212→        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+   213→          <div className="relative flex-1 max-w-xs">
+   214→            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+   215→            <Input
+   216→              type="search"
+   217→              placeholder="Search products…"
+   218→              value={search}
+   219→              onChange={(e) => setSearch(e.target.value)}
+   220→              className="pl-9"
+   221→              aria-label="Search products"
+   222→            />
+   223→          </div>
+   224→          <Select value={shopFilter} onValueChange={setShopFilter}>
+   225→            <SelectTrigger className="w-full sm:w-52" aria-label="Filter by shop">
+   226→              <SelectValue placeholder="All shops" />
+   227→            </SelectTrigger>
+   228→            <SelectContent>
+   229→              <SelectItem value="all">All shops</SelectItem>
+   230→              {shops?.map((s) => (
+   231→                <SelectItem key={s.id} value={s.id}>
+   232→                  {s.name}
+   233→                </SelectItem>
+   234→              ))}
+   235→            </SelectContent>
+   236→          </Select>
+   237→          <Select value={sort} onValueChange={setSort}>
+   238→            <SelectTrigger className="w-full sm:w-44" aria-label="Sort products">
+   239→              <SelectValue />
+   240→            </SelectTrigger>
+   241→            <SelectContent>
+   242→              <SelectItem value="newest">Newest</SelectItem>
+   243→              <SelectItem value="price-asc">Price: Low to High</SelectItem>
+   244→              <SelectItem value="price-desc">Price: High to Low</SelectItem>
+   245→              <SelectItem value="rating">Top Rated</SelectItem>
+   246→              <SelectItem value="name">Alphabetical</SelectItem>
+   247→            </SelectContent>
+   248→          </Select>
+   249→        </div>
+   250→        <Button onClick={openCreate} className="shrink-0">
+   251→          <Plus className="size-4" />
+   252→          New Product
+   253→        </Button>
+   254→      </div>
+   255→
+   256→      <p className="text-sm text-muted-foreground">
+   257→        {isLoading
+   258→          ? 'Loading…'
+   259→          : `${products?.length ?? 0} product${(products?.length ?? 0) === 1 ? '' : 's'}`}
+   260→      </p>
+   261→
+   262→      <Card className="py-0 overflow-hidden">
+   263→        {isLoading ? (
+   264→          <div className="p-4 space-y-3">
+   265→            {Array.from({ length: 6 }).map((_, i) => (
+   266→              <Skeleton key={i} className="h-12 w-full" />
+   267→            ))}
+   268→          </div>
+   269→        ) : !products || products.length === 0 ? (
+   270→          <div className="p-10 flex flex-col items-center justify-center gap-3 text-center">
+   271→            <div className="size-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center">
+   272→              <Package className="size-6" />
+   273→            </div>
+   274→            <div>
+   275→              <div className="font-medium">No products found</div>
+   276→              <p className="text-sm text-muted-foreground">
+   277→                {search || shopFilter !== 'all'
+   278→                  ? 'Try adjusting your filters.'
+   279→                  : 'Create your first product to get started.'}
+   280→              </p>
+   281→            </div>
+   282→            {!search && shopFilter === 'all' && (
+   283→              <Button onClick={openCreate}>
+   284→                <Plus className="size-4" />
+   285→                Create Product
+   286→              </Button>
+   287→            )}
+   288→          </div>
+   289→        ) : (
+   290→          <div className="overflow-x-auto">
+   291→            <Table>
+   292→              <TableHeader>
+   293→                <TableRow>
+   294→                  <TableHead>Product</TableHead>
+   295→                  <TableHead className="hidden md:table-cell">Shop</TableHead>
+   296→                  <TableHead className="hidden lg:table-cell">Category</TableHead>
+   297→                  <TableHead>Price</TableHead>
+   298→                  <TableHead className="hidden sm:table-cell">Stock</TableHead>
+   299→                  <TableHead>Status</TableHead>
+   300→                  <TableHead className="text-right">Actions</TableHead>
+   301→                </TableRow>
+   302→              </TableHeader>
+   303→              <TableBody>
+   304→                {products.map((p) => (
+   305→                  <TableRow key={p.id}>
+   306→                    <TableCell>
+   307→                      <div className="flex items-center gap-3">
+   308→                        <div className="size-10 rounded-md overflow-hidden border bg-muted shrink-0">
+   309→                          {p.image && (
+   310→                            <img
+   311→                              src={p.image}
+   312→                              alt={p.name}
+   313→                              loading="lazy"
+   314→                              className="h-full w-full object-cover"
+   315→                            />
+   316→                          )}
+   317→                        </div>
+   318→                        <div className="min-w-0">
+   319→                          <div className="font-medium truncate max-w-44 flex items-center gap-1.5">
+   320→                            {p.name}
+   321→                            {p.featured && (
+   322→                              <Star className="size-3.5 fill-amber-400 text-amber-500 shrink-0" />
+   323→                            )}
+   324→                          </div>
+   325→                          <div className="text-xs text-muted-foreground truncate max-w-44">
+   326→                            {p.slug}
+   327→                          </div>
+   328→                        </div>
+   329→                      </div>
+   330→                    </TableCell>
+   331→                    <TableCell className="hidden md:table-cell">
+   332→                      <span className="inline-flex items-center gap-1.5 text-sm">
+   333→                        <span
+   334→                          className="size-2.5 rounded-full shrink-0"
+   335→                          style={{ backgroundColor: shopColor(p.shopId) }}
+   336→                          aria-hidden
+   337→                        />
+   338→                        {shopName(p.shopId)}
+   339→                      </span>
+   340→                    </TableCell>
+   341→                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">
+   342→                      {p.category || '—'}
+   343→                    </TableCell>
+   344→                    <TableCell>
+   345→                      <div className="flex flex-col">
+   346→                        <span className="font-medium tabular-nums">
+   347→                          {formatCurrency(p.price)}
+   348→                        </span>
+   349→                        {p.compareAtPrice != null && p.compareAtPrice > p.price && (
+   350→                          <span className="text-xs text-muted-foreground line-through tabular-nums">
+   351→                            {formatCurrency(p.compareAtPrice)}
+   352→                          </span>
+   353→                        )}
+   354→                      </div>
+   355→                    </TableCell>
+   356→                    <TableCell className="hidden sm:table-cell">
+   357→                      {p.stock > 0 ? (
+   358→                        <Badge variant="secondary" className="tabular-nums">
+   359→                          {p.stock}
+   360→                        </Badge>
+   361→                      ) : (
+   362→                        <Badge variant="outline" className="text-rose-700 border-rose-200">
+   363→                          Out
+   364→                        </Badge>
+   365→                      )}
+   366→                    </TableCell>
+   367→                    <TableCell>
+   368→                      {p.isActive ? (
+   369→                        <Badge className="bg-emerald-100 text-emerald-900 border-emerald-200">
+   370→                          Active
+   371→                        </Badge>
+   372→                      ) : (
+   373→                        <Badge variant="secondary">Hidden</Badge>
+   374→                      )}
+   375→                    </TableCell>
+   376→                    <TableCell className="text-right">
+   377→                      <div className="flex items-center justify-end gap-1">
+   378→                        <Button
+   379→                          variant="ghost"
+   380→                          size="icon"
+   381→                          onClick={() => openEdit(p)}
+   382→                          aria-label={`Edit ${p.name}`}
+   383→                        >
+   384→                          <Pencil className="size-4" />
+   385→                        </Button>
+   386→                        <Button
+   387→                          variant="ghost"
+   388→                          size="icon"
+   389→                          onClick={() => setDeleteTarget(p)}
+   390→                          aria-label={`Delete ${p.name}`}
+   391→                          className="text-destructive hover:text-destructive"
+   392→                        >
+   393→                          <Trash2 className="size-4" />
+   394→                        </Button>
+   395→                      </div>
+   396→                    </TableCell>
+   397→                  </TableRow>
+   398→                ))}
+   399→              </TableBody>
+   400→            </Table>
+   401→          </div>
+   402→        )}
+   403→      </Card>
+   404→
+   405→      {/* Create / Edit dialog */}
+   406→      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+   407→        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+   408→          <DialogHeader>
+   409→            <DialogTitle>{editing ? 'Edit Product' : 'New Product'}</DialogTitle>
+   410→            <DialogDescription>
+   411→              {editing
+   412→                ? 'Update product details.'
+   413→                : 'Add a new product to one of your shops.'}
+   414→            </DialogDescription>
+   415→          </DialogHeader>
+   416→
+   417→          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+   418→            <div className="space-y-1.5 sm:col-span-2">
+   419→              <Label htmlFor="p-name">Name *</Label>
+   420→              <Input
+   421→                id="p-name"
+   422→                value={form.name}
+   423→                onChange={(e) => setForm({ ...form, name: e.target.value })}
+   424→                placeholder="Wildflower Raw Honey 500g"
+   425→              />
+   426→            </div>
+   427→
+   428→            <div className="space-y-1.5 sm:col-span-2">
+   429→              <Label htmlFor="p-desc">Description *</Label>
+   430→              <Textarea
+   431→                id="p-desc"
+   432→                value={form.description}
+   433→                onChange={(e) => setForm({ ...form, description: e.target.value })}
+   434→                placeholder="A short description of the product…"
+   435→                rows={3}
+   436→              />
+   437→            </div>
+   438→
+   439→            <div className="space-y-1.5">
+   440→              <Label htmlFor="p-shop">Shop *</Label>
+   441→              <Select
+   442→                value={form.shopId}
+   443→                onValueChange={(v) => setForm({ ...form, shopId: v })}
+   444→              >
+   445→                <SelectTrigger id="p-shop" className="w-full">
+   446→                  <SelectValue placeholder="Choose a shop" />
+   447→                </SelectTrigger>
+   448→                <SelectContent>
+   449→                  {shops?.map((s) => (
+   450→                    <SelectItem key={s.id} value={s.id}>
+   451→                      {s.name}
+   452→                    </SelectItem>
+   453→                  ))}
+   454→                </SelectContent>
+   455→              </Select>
+   456→            </div>
+   457→
+   458→            <div className="space-y-1.5">
+   459→              <Label htmlFor="p-category">Category</Label>
+   460→              <Input
+   461→                id="p-category"
+   462→                value={form.category}
+   463→                onChange={(e) => setForm({ ...form, category: e.target.value })}
+   464→                placeholder="e.g. Raw Honey"
+   465→              />
+   466→            </div>
+   467→
+   468→            <div className="space-y-1.5">
+   469→              <Label htmlFor="p-price">Price *</Label>
+   470→              <Input
+   471→                id="p-price"
+   472→                type="number"
+   473→                min="0"
+   474→                step="0.01"
+   475→                value={form.price}
+   476→                onChange={(e) => setForm({ ...form, price: e.target.value })}
+   477→                placeholder="18.50"
+   478→              />
+   479→            </div>
+   480→
+   481→            <div className="space-y-1.5">
+   482→              <Label htmlFor="p-compare">Compare-at price</Label>
+   483→              <Input
+   484→                id="p-compare"
+   485→                type="number"
+   486→                min="0"
+   487→                step="0.01"
+   488→                value={form.compareAtPrice}
+   489→                onChange={(e) => setForm({ ...form, compareAtPrice: e.target.value })}
+   490→                placeholder="24.00"
+   491→              />
+   492→            </div>
+   493→
+   494→            <div className="space-y-1.5">
+   495→              <Label htmlFor="p-stock">Stock</Label>
+   496→              <Input
+   497→                id="p-stock"
+   498→                type="number"
+   499→                min="0"
+   500→                value={form.stock}
+   501→                onChange={(e) => setForm({ ...form, stock: e.target.value })}
+   502→              />
+   503→            </div>
+   504→
+   505→            <div className="space-y-1.5">
+   506→              <Label htmlFor="p-rating">Rating (0–5)</Label>
+   507→              <Input
+   508→                id="p-rating"
+   509→                type="number"
+   510→                min="0"
+   511→                max="5"
+   512→                step="0.1"
+   513→                value={form.rating}
+   514→                onChange={(e) => setForm({ ...form, rating: e.target.value })}
+   515→              />
+   516→            </div>
+   517→
+   518→            <div className="sm:col-span-2">
+   519→              <ImageUpload
+   520→                label="Product image"
+   521→                value={form.image}
+   522→                onChange={(url) => setForm({ ...form, image: url })}
+   523→                size="lg"
+   524→                hint="Drag-and-drop or click to upload. JPG, PNG, WebP — max 10 MB."
+   525→              />
+   526→            </div>
+   527→
+   528→            <div className="space-y-1.5 sm:col-span-2">
+   529→              <Label htmlFor="p-tags">Tags (comma separated)</Label>
+   530→              <Input
+   531→                id="p-tags"
+   532→                value={form.tags}
+   533→                onChange={(e) => setForm({ ...form, tags: e.target.value })}
+   534→                placeholder="bestseller, organic, raw"
+   535→              />
+   536→            </div>
+   537→
+   538→            {/* Bulk tier pricing (Alibaba-style) */}
+   539→            <div className="space-y-2 sm:col-span-2 rounded-lg border p-3">
+   540→              <div className="flex items-center justify-between">
+   541→                <div className="flex items-center gap-2">
+   542→                  <Layers className="size-4 text-primary" />
+   543→                  <Label className="text-sm">Bulk pricing tiers</Label>
+   544→                </div>
+   545→                <Button
+   546→                  type="button"
+   547→                  variant="outline"
+   548→                  size="sm"
+   549→                  onClick={() =>
+   550→                    setForm({
+   551→                      ...form,
+   552→                      priceBreaks: [
+   553→                        ...form.priceBreaks,
+   554→                        { qty: '', price: '' },
+   555→                      ],
+   556→                    })}
+   557→                  >
+   558→                  <Plus className="size-3.5" />
+   559→                  Add tier
+   560→                </Button>
+   561→              </div>
+   562→              <p className="text-xs text-muted-foreground">
+   563→                e.g. buy 3+ → Rs. 850 each. The cart applies the best tier automatically.
+   564→                Tiers must be cheaper than the base price.
+   565→              </p>
+   566→              {form.priceBreaks.length > 0 && (
+   567→                <div className="space-y-2">
+   568→                  {form.priceBreaks.map((tier, i) => (
+   569→                    <div key={i} className="flex items-center gap-2">
+   570→                      <div className="flex-1">
+   571→                        <Label htmlFor={`tier-qty-${i}`} className="sr-only">
+   572→                          Tier {i + 1} minimum quantity
+   573→                        </Label>
+   574→                        <div className="relative">
+   575→                          <Input
+   576→                            id={`tier-qty-${i}`}
+   577→                            type="number"
+   578→                            min="2"
+   579→                            placeholder="Qty (e.g. 3)"
+   580→                            value={tier.qty}
+   581→                            onChange={(e) => {
+   582→                              const next = [...form.priceBreaks]
+   583→                              next[i] = { ...next[i], qty: e.target.value }
+   584→                              setForm({ ...form, priceBreaks: next })
+   585→                            }}
+   586→                          />
+   587→                          <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+   588→                            + pcs
+   589→                          </span>
+   590→                        </div>
+   591→                      </div>
+   592→                      <div className="flex-1">
+   593→                        <Label htmlFor={`tier-price-${i}`} className="sr-only">
+   594→                          Tier {i + 1} unit price
+   595→                        </Label>
+   596→                        <Input
+   597→                          id={`tier-price-${i}`}
+   598→                          type="number"
+   599→                          min="0"
+   600→                          step="0.01"
+   601→                          placeholder="Unit price"
+   602→                          value={tier.price}
+   603→                          onChange={(e) => {
+   604→                            const next = [...form.priceBreaks]
+   605→                            next[i] = { ...next[i], price: e.target.value }
+   606→                            setForm({ ...form, priceBreaks: next })
+   607→                          }}
+   608→                        />
+   609→                      </div>
+   610→                      <Button
+   611→                        type="button"
+   612→                        variant="ghost"
+   613→                        size="icon"
+   614→                        className="size-8 shrink-0 text-muted-foreground hover:text-destructive"
+   615→                        onClick={() =>
+   616→                          setForm({
+   617→                            ...form,
+   618→                            priceBreaks: form.priceBreaks.filter((_, j) => j !== i),
+   619→                          })
+   620→                        }
+   621→                        aria-label={`Remove tier ${i + 1}`}
+   622→                      >
+   623→                        <Trash2 className="size-4" />
+   624→                      </Button>
+   625→                    </div>
+   626→                  ))}
+   627→                </div>
+   628→              )}
+   629→            </div>
+   630→
+   631→            {/* SEO fields */}
+   632→            <div className="space-y-1.5 sm:col-span-2 rounded-lg border bg-muted/20 p-3">
+   633→              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground mb-2">
+   634→                SEO (optional — improves Google ranking)
+   635→              </p>
+   636→              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+   637→                <div className="space-y-1.5">
+   638→                  <Label htmlFor="p-seo-title" className="text-sm">SEO title</Label>
+   639→                  <Input
+   640→                    id="p-seo-title"
+   641→                    value={form.seoTitle}
+   642→                    onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
+   643→                    placeholder={`${form.name || 'Product'} — Asif's Brothers Store`}
+   644→                  />
+   645→                </div>
+   646→                <div className="space-y-1.5">
+   647→                  <Label htmlFor="p-seo-desc" className="text-sm">SEO description</Label>
+   648→                  <Input
+   649→                    id="p-seo-desc"
+   650→                    value={form.seoDescription}
+   651→                    onChange={(e) => setForm({ ...form, seoDescription: e.target.value })}
+   652→                    placeholder="One-line summary for Google search results"
+   653→                  />
+   654→                </div>
+   655→              </div>
+   656→              <p className="text-xs text-muted-foreground mt-2">
+   657→                Leave blank to auto-generate from product name + description.
+   658→              </p>
+   659→            </div>
+   660→
+   661→            <div className="flex items-center gap-6 pt-1 sm:col-span-2">
+   662→              <label className="flex items-center gap-2 cursor-pointer">
+   663→                <Switch
+   664→                  checked={form.isActive}
+   665→                  onCheckedChange={(v) => setForm({ ...form, isActive: v })}
+   666→                />
+   667→                <span className="text-sm">Active</span>
+   668→              </label>
+   669→              <label className="flex items-center gap-2 cursor-pointer">
+   670→                <Switch
+   671→                  checked={form.featured}
+   672→                  onCheckedChange={(v) => setForm({ ...form, featured: v })}
+   673→                />
+   674→                <span className="text-sm">Featured</span>
+   675→              </label>
+   676→            </div>
+   677→          </div>
+   678→
+   679→          <DialogFooter>
+   680→            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+   681→              Cancel
+   682→            </Button>
+   683→            <Button onClick={handleSave} disabled={saveProduct.isPending}>
+   684→              {saveProduct.isPending ? 'Saving…' : 'Save Product'}
+   685→            </Button>
+   686→          </DialogFooter>
+   687→        </DialogContent>
+   688→      </Dialog>
+   689→
+   690→      {/* Delete confirm */}
+   691→      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+   692→        <AlertDialogContent>
+   693→          <AlertDialogHeader>
+   694→            <AlertDialogTitle>Delete product?</AlertDialogTitle>
+   695→            <AlertDialogDescription>
+   696→              This will permanently delete <strong>{deleteTarget?.name}</strong>. This
+   697→              action cannot be undone.
+   698→            </AlertDialogDescription>
+   699→          </AlertDialogHeader>
+   700→          <AlertDialogFooter>
+   701→            <AlertDialogCancel>Cancel</AlertDialogCancel>
+   702→            <AlertDialogAction
+   703→              onClick={handleDelete}
+   704→              className="bg-destructive text-white hover:bg-destructive/90"
+   705→            >
+   706→              {deleteProduct.isPending ? 'Deleting…' : 'Delete'}
+   707→            </AlertDialogAction>
+   708→          </AlertDialogFooter>
+   709→        </AlertDialogContent>
+   710→      </AlertDialog>
+   711→    </div>
+   712→  )
+   713→}
+   714→

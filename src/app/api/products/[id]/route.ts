@@ -1,18 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { normalizeProduct } from '@/lib/api'
+import { getCurrentUser } from '@/lib/auth/session'
 
 async function resolve(idOrSlug: string) {
   return (
     (await db.product.findUnique({
       where: { id: idOrSlug },
-      include: { shop: true },
+      include: { shop: true, brand: true, city: true },
     })) ||
     (await db.product.findUnique({
       where: { slug: idOrSlug },
-      include: { shop: true },
+      include: { shop: true, brand: true, city: true },
     }))
   )
+}
+
+/** Guard: a shop_admin may only touch products in their own shop. */
+async function authorize(existing: { shopId: string }) {
+  const me = await getCurrentUser()
+  if (!me) return true // demo mode (no auth) — allow
+  if (me.role === 'super_admin') return true
+  if (me.role === 'shop_admin') {
+    const shop = await db.shop.findFirst({ where: { ownerId: me.id, id: existing.shopId } })
+    if (shop) return true
+    return false
+  }
+  return false
 }
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -26,10 +40,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const { id } = await params
   const existing = await resolve(id)
   if (!existing) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+
+  const ok = await authorize(existing)
+  if (!ok) return NextResponse.json({ error: 'You can only edit products in your own shop' }, { status: 403 })
+
   const body = await req.json()
   const data: any = {}
-  for (const k of ['name', 'description', 'image', 'category', 'isActive', 'featured', 'shopId', 'seoTitle', 'seoDescription']) {
-    if (k in body) data[k] = body[k]
+  for (const k of ['name', 'description', 'image', 'category', 'isActive', 'featured', 'shopId', 'seoTitle', 'seoDescription', 'brandId', 'cityId']) {
+    if (k in body) data[k] = body[k] || null
   }
   if (body.price !== undefined) data.price = Number(body.price)
   if (body.compareAtPrice !== undefined)
@@ -37,6 +55,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body.stock !== undefined) data.stock = Number(body.stock)
   if (body.rating !== undefined) data.rating = Number(body.rating)
   if (body.reviewsCount !== undefined) data.reviewsCount = Number(body.reviewsCount)
+  if (body.freeShipping !== undefined) data.freeShipping = !!body.freeShipping
   if (Array.isArray(body.tags)) data.tags = JSON.stringify(body.tags)
   // Bulk tier pricing (Alibaba-style): [{qty: 3, price: 850}]
   if (Array.isArray(body.priceBreaks)) {
@@ -46,6 +65,9 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         .map((b: any) => ({ qty: Math.round(Number(b.qty)), price: Number(b.price) }))
     )
   }
+  // A shop_admin must not move their product into another shop.
+  const me = await getCurrentUser()
+  if (me?.role === 'shop_admin') delete data.shopId
   if (body.name && body.name !== existing.name) {
     const slug = body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
     const conflict = await db.product.findUnique({ where: { slug } })
@@ -54,7 +76,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const updated = await db.product.update({
     where: { id: existing.id },
     data,
-    include: { shop: true },
+    include: { shop: true, brand: true, city: true },
   })
   return NextResponse.json(normalizeProduct(updated))
 }
@@ -63,6 +85,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
   const { id } = await params
   const existing = await resolve(id)
   if (!existing) return NextResponse.json({ error: 'Product not found' }, { status: 404 })
+  const ok = await authorize(existing)
+  if (!ok) return NextResponse.json({ error: 'You can only delete products in your own shop' }, { status: 403 })
   await db.product.delete({ where: { id: existing.id } })
   return NextResponse.json({ ok: true })
 }

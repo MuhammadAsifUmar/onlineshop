@@ -1,208 +1,271 @@
 'use client'
 
-import { useEffect, useState } from 'react'
-import { Users, Shield, Mail, Crown, Loader2, Sparkles, Plus } from 'lucide-react'
+import { useState } from 'react'
+import { Plus, Pencil, Trash2, Users, Crown, ShieldCheck, Store, Lock, Unlock } from 'lucide-react'
 import { toast } from 'sonner'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { isSupabaseConfiguredSafe } from '@/lib/auth/supabase-helpers'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import {
+  Table,
+  TableHeader,
+  TableBody,
+  TableRow,
+  TableHead,
+  TableCell,
+} from '@/components/ui/table'
+import { useUsers, useSaveUser, useDeleteUser } from '@/lib/queries'
+import type { AdminUser } from '@/lib/types'
 
-type AdminUser = {
-  id: string
+type FormState = {
+  id?: string
+  name: string
   email: string
-  createdAt: string
-  lastSignIn: string | null
-  role: string
+  password: string
+  phone: string
+  role: 'super_admin' | 'shop_admin' | 'customer'
+  isActive: boolean
+}
+
+const EMPTY: FormState = { name: '', email: '', password: '', phone: '', role: 'shop_admin', isActive: true }
+
+const roleBadge = (role: string) => {
+  if (role === 'super_admin')
+    return <Badge className="bg-amber-100 text-amber-900 border-amber-200"><Crown className="size-3 mr-1" />Super admin</Badge>
+  if (role === 'shop_admin')
+    return <Badge className="bg-primary/15 text-primary border-primary/30"><Store className="size-3 mr-1" />Seller</Badge>
+  return <Badge variant="secondary"><Users className="size-3 mr-1" />Customer</Badge>
 }
 
 export function UsersManager() {
-  const [configured, setConfigured] = useState<boolean | null>(null)
-  const [users, setUsers] = useState<AdminUser[]>([])
-  const [loading, setLoading] = useState(true)
-  const [seeding, setSeeding] = useState(false)
+  const { data: users, isLoading } = useUsers()
+  const save = useSaveUser()
+  const del = useDeleteUser()
 
-  useEffect(() => {
-    const cfg = isSupabaseConfiguredSafe()
-    setConfigured(cfg)
-    if (!cfg) {
-      setLoading(false)
+  const [open, setOpen] = useState(false)
+  const [editing, setEditing] = useState<AdminUser | null>(null)
+  const [form, setForm] = useState<FormState>(EMPTY)
+  const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null)
+
+  const openCreate = () => {
+    setEditing(null)
+    setForm(EMPTY)
+    setOpen(true)
+  }
+  const openEdit = (u: AdminUser) => {
+    setEditing(u)
+    setForm({ id: u.id, name: u.name, email: u.email, password: '', phone: u.phone || '', role: u.role, isActive: u.isActive })
+    setOpen(true)
+  }
+
+  const handleSave = () => {
+    if (!form.name.trim() || !form.email.trim()) {
+      toast.error('Name and email are required')
       return
     }
-    // When configured, fetch admin users via the admin-setup route pattern.
-    // For now, we use the browser client to read the current session + any listUsers isn't
-    // available to the browser (that's a service-role call). So we show the signed-in user
-    // and offer to seed the first admin via the admin-setup endpoint.
-    import('@/lib/auth/supabase-browser').then(({ createBrowserClient }) => {
-      const supabase = createBrowserClient()
-      if (!supabase) { setLoading(false); return }
-      supabase.auth.getUser().then(({ data }) => {
-        if (data.user) {
-          setUsers([{
-            id: data.user.id,
-            email: data.user.email ?? '',
-            createdAt: data.user.created_at ?? '',
-            lastSignIn: data.user.last_sign_in_at ?? null,
-            role: (data.user.user_metadata?.role as string) ?? 'admin',
-          }])
-        }
-        setLoading(false)
-      })
-    })
-  }, [])
-
-  const handleSeedAdmin = async () => {
-    setSeeding(true)
-    try {
-      const res = await fetch('/api/admin-setup', { method: 'POST' })
-      const data = await res.json()
-      if (!res.ok) {
-        toast.error(data.error || 'Failed to seed admin')
-        setSeeding(false)
-        return
-      }
-      toast.success(data.message || 'Admin user created')
-      setSeeding(false)
-    } catch (err: any) {
-      toast.error('Failed', { description: err.message })
-      setSeeding(false)
+    if (!editing && form.password.length < 6) {
+      toast.error('Password must be at least 6 characters')
+      return
     }
+    const payload: any = { ...form }
+    if (editing && !payload.password) delete payload.password // don't change password if blank
+    save.mutate(payload, {
+      onSuccess: () => {
+        toast.success(editing ? 'User updated' : 'User created')
+        setOpen(false)
+      },
+      onError: (e) => toast.error('Failed', { description: e.message }),
+    })
   }
 
-  if (configured === null || loading) {
-    return (
-      <div className="space-y-4">
-        <Skeleton className="h-20 w-full rounded-lg" />
-        <Skeleton className="h-32 w-full rounded-lg" />
-      </div>
-    )
+  const handleDelete = () => {
+    if (!deleteTarget) return
+    del.mutate(deleteTarget.id, {
+      onSuccess: () => {
+        toast.success(`User "${deleteTarget.name}" deleted`)
+        setDeleteTarget(null)
+      },
+      onError: (e) => toast.error('Failed', { description: e.message }),
+    })
   }
 
-  // Demo mode (no Supabase configured)
-  if (!configured) {
-    return (
-      <div className="space-y-4">
-        <Card className="border-amber-300 bg-amber-50">
-          <CardContent className="p-4 flex items-start gap-3">
-            <div className="size-10 rounded-full bg-amber-100 text-amber-700 flex items-center justify-center shrink-0">
-              <Sparkles className="size-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-medium text-amber-900">Demo mode — user management is offline</div>
-              <p className="text-sm text-amber-800 mt-0.5">
-                Admin users are stored in Supabase Auth. Once you add your Supabase credentials to{' '}
-                <code className="bg-amber-100 px-1 rounded">.env</code>, this section will show all
-                admin users, let you invite new ones, and remove access. For now, the admin panel
-                is open (no login required).
-              </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="mt-3 bg-white"
-                onClick={() => window.location.reload()}
-              >
-                Re-check after adding credentials
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Users className="size-4" /> What you'll manage here
-            </CardTitle>
-            <CardDescription>Once Supabase Auth is connected:</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="space-y-2 text-sm text-muted-foreground">
-              <li className="flex items-start gap-2">
-                <Crown className="size-4 text-primary mt-0.5 shrink-0" />
-                <span><strong className="text-foreground">Owner role</strong> — full access to every admin section (you, automatically).</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Shield className="size-4 text-primary mt-0.5 shrink-0" />
-                <span><strong className="text-foreground">Editor role</strong> — can manage products, orders, reviews, but not settings or users.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Mail className="size-4 text-primary mt-0.5 shrink-0" />
-                <span><strong className="text-foreground">Invite admins</strong> — by email. They get a magic-link invite to set a password.</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <Users className="size-4 text-primary mt-0.5 shrink-0" />
-                <span><strong className="text-foreground">Remove access</strong> — instantly revoke any admin's access.</span>
-              </li>
-            </ul>
-          </CardContent>
-        </Card>
-      </div>
-    )
-  }
-
-  // Live mode (Supabase configured)
   return (
     <div className="space-y-4">
-      <Card className="border-primary/30 bg-primary/5">
-        <CardContent className="p-4 flex items-start gap-3">
-          <div className="size-10 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <Users className="size-5" />
-          </div>
-          <div className="min-w-0">
-            <div className="font-medium">Admin users</div>
+      <Card className="border-primary/30 bg-primary/5 py-0">
+        <div className="p-4 flex items-start gap-3">
+          <div className="size-10 rounded-full bg-primary/15 text-primary flex items-center justify-center shrink-0"><Users className="size-5" /></div>
+          <div className="min-w-0 flex-1">
+            <div className="font-medium">Marketplace accounts</div>
             <p className="text-sm text-muted-foreground mt-0.5">
-              Users who can sign in to this admin panel. To add a new admin, set their email in{' '}
-              <code className="bg-muted px-1 rounded">ADMIN_SEED_EMAIL</code> in .env, then click "Seed admin".
+              Super admins see everything. Sellers (shop_admin) are scoped to their own shop. Customers are buyer accounts.
             </p>
           </div>
-          <Button onClick={handleSeedAdmin} disabled={seeding} className="shrink-0 ml-auto">
-            {seeding ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
-            Seed admin
-          </Button>
-        </CardContent>
+          <Button onClick={openCreate} className="shrink-0"><Plus className="size-4" /> New user</Button>
+        </div>
       </Card>
 
-      {users.length === 0 ? (
-        <Card className="py-0">
-          <CardContent className="p-10 flex flex-col items-center justify-center gap-3 text-center">
-            <div className="size-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center">
-              <Users className="size-6" />
+      <Card className="py-0">
+        {isLoading ? (
+          <div className="p-4 space-y-3">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-12 w-full" />)}
+          </div>
+        ) : !users || users.length === 0 ? (
+          <div className="p-10 flex flex-col items-center gap-3 text-center">
+            <div className="size-12 rounded-full bg-muted text-muted-foreground flex items-center justify-center"><Users className="size-6" /></div>
+            <div className="font-medium">No users yet</div>
+            <p className="text-sm text-muted-foreground">New sellers register at /sell and appear here automatically.</p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>User</TableHead>
+                <TableHead>Role</TableHead>
+                <TableHead className="hidden md:table-cell">Shop</TableHead>
+                <TableHead className="hidden sm:table-cell">Last login</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {users.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <div className="size-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-semibold shrink-0">
+                        {u.name.charAt(0).toUpperCase()}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="font-medium truncate">{u.name}</div>
+                        <div className="text-xs text-muted-foreground truncate">{u.email}</div>
+                      </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>{roleBadge(u.role)}</TableCell>
+                  <TableCell className="hidden md:table-cell">
+                    {u.shop ? (
+                      <Badge variant="secondary"><Store className="size-3 mr-1" />{u.shop.name}</Badge>
+                    ) : (
+                      <span className="text-muted-foreground text-xs">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell text-muted-foreground text-xs">
+                    {u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : 'Never'}
+                  </TableCell>
+                  <TableCell>
+                    {u.isActive ? (
+                      <Badge className="bg-emerald-100 text-emerald-900 border-emerald-200">Active</Badge>
+                    ) : (
+                      <Badge variant="secondary">Disabled</Badge>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => openEdit(u)} aria-label={`Edit ${u.name}`}><Pencil className="size-4" /></Button>
+                      <Button variant="ghost" size="icon" onClick={() => setDeleteTarget(u)} aria-label={`Delete ${u.name}`} className="text-destructive hover:text-destructive"><Trash2 className="size-4" /></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </Card>
+
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing ? 'Edit user' : 'New user'}</DialogTitle>
+            <DialogDescription>{editing ? 'Update account details, role or reset the password.' : 'Create a platform staff or seller account.'}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="u-name">Name</Label>
+                <Input id="u-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="u-email">Email</Label>
+                <Input id="u-email" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+              </div>
             </div>
-            <div>
-              <div className="font-medium">No admin user signed in yet</div>
-              <p className="text-sm text-muted-foreground">
-                Click "Seed admin" above to create your first admin user (matching ADMIN_SEED_EMAIL).
-              </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="u-phone">Phone</Label>
+                <Input id="u-phone" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="03XX-XXXXXXX" />
+              </div>
+              <div className="space-y-1.5">
+                <Label>Role</Label>
+                <Select value={form.role} onValueChange={(v) => setForm({ ...form, role: v as any })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="super_admin"><Crown className="size-3.5 mr-1 inline" /> Super admin</SelectItem>
+                    <SelectItem value="shop_admin"><Store className="size-3.5 mr-1 inline" /> Seller</SelectItem>
+                    <SelectItem value="customer"><Users className="size-3.5 mr-1 inline" /> Customer</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {users.map((u) => (
-            <Card key={u.id} className="py-0">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="size-12 rounded-full bg-primary/10 text-primary flex items-center justify-center text-lg font-semibold shrink-0">
-                  {u.email.charAt(0).toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-medium">{u.email}</span>
-                    <Badge className="bg-primary/15 text-primary border-primary/30">
-                      <Crown className="size-3 mr-1" />
-                      {u.role || 'admin'}
-                    </Badge>
-                  </div>
-                  <div className="text-sm text-muted-foreground mt-0.5">
-                    Joined {u.createdAt ? new Date(u.createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '—'}
-                    {u.lastSignIn && ` · Last sign-in ${new Date(u.lastSignIn).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+            <div className="space-y-1.5">
+              <Label htmlFor="u-password">{editing ? 'New password (leave blank to keep)' : 'Password'}</Label>
+              <Input id="u-password" type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder={editing ? '••••••' : 'At least 6 characters'} />
+            </div>
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={form.isActive} onChange={(e) => setForm({ ...form, isActive: e.target.checked })} className="size-4 rounded border" />
+              <span className="text-sm">Account active (can sign in)</span>
+            </label>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button onClick={handleSave} disabled={save.isPending}>{save.isPending ? 'Saving…' : 'Save'}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete user?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently deletes <strong>{deleteTarget?.name}</strong> ({deleteTarget?.email}). If they own a shop, the shop is unlinked but kept.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-white hover:bg-destructive/90">
+              {del.isPending ? 'Deleting…' : 'Delete'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

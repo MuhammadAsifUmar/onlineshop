@@ -22,12 +22,88 @@ model Shop {
   tagline     String?
   isActive    Boolean  @default(true)
   featured    Boolean  @default(false)
+  // Multi-vendor marketplace: the shop_admin user who OWNS this shop.
+  // null for platform-created shops (the super admin owns those). A shop_admin
+  // signing in is scoped to the shop whose ownerId matches their user id.
+  ownerId     String?
+  owner       User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  // Physical city of the shop — powers "near you" recommendations + area filters.
+  cityId      String?
+  city        City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   products  Product[]
   orders    Order[]
   categories Category[]
+
+  @@index([ownerId])
+  @@index([cityId])
+}
+
+// Marketplace users — powers seller self-registration & role-based access.
+//   super_admin = platform owner (you) — sees every shop, product, order, setting.
+//   shop_admin  = a seller who owns exactly one shop — sees only their shop's data.
+//   customer    = a buyer account (optional, for order history / wishlists).
+// Works without Supabase using scrypt-hashed passwords + an httpOnly session cookie,
+// so the marketplace can run in demo mode and graduate to Supabase Auth later.
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  phone        String?
+  passwordHash String    @default("") // scrypt hash; "" for Supabase-only users
+  role         String    @default("customer") // super_admin | shop_admin | customer
+  isActive     Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  shops  Shop[]   // shops this user owns (shop_admin → usually one)
+  orders Order[]  // orders placed by this customer account
+
+  @@index([role])
+}
+
+// Product brands — managed by the super admin, used by sellers when listing
+// products and by the storefront brand filter.
+model Brand {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  slug      String   @unique
+  logo      String?
+  isActive  Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  products  Product[]
+}
+
+// Cities & areas — power the "Area wise" storefront filter and the "near you"
+// recommendation feed. Managed by the super admin. Sellers pick their shop's
+// city at registration; products default to the shop's city.
+model City {
+  id        String  @id @default(cuid())
+  name      String  @unique
+  slug      String  @unique
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+  areas     Area[]
+  shops     Shop[]
+  products  Product[]
+}
+
+model Area {
+  id        String  @id @default(cuid())
+  name      String
+  slug      String  @unique
+  cityId    String
+  city      City    @relation(fields: [cityId], references: [id], onDelete: Cascade)
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([cityId])
 }
 
 model Category {
@@ -65,6 +141,18 @@ model Product {
   // SEO fields — admin editable, used in <title>, meta description, JSON-LD
   seoTitle      String?
   seoDescription String?
+  // Marketplace discovery fields — power the advanced filters + recommendations.
+  brandId       String?
+  brand         Brand?   @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  // "Free shipping" toggle (seller/admin). Also true when an active courier
+  // offers free shipping above threshold — the storefront checks both.
+  freeShipping  Boolean  @default(false)
+  // Sourcing/availability city — defaults to the shop's city when the seller
+  // creates a product. Powers "near you" + the area-wise filter.
+  cityId        String?
+  city          City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  // Anonymous product views — power "Trending" + "Recommended for you".
+  views         ProductView[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -72,6 +160,25 @@ model Product {
   @@index([featured])
   @@index([isActive])
   @@index([category])
+  @@index([brandId])
+  @@index([cityId])
+  @@index([freeShipping])
+}
+
+// Anonymous product-detail views — the raw signal for the recommendation
+// engine. Same anonymous sessionId as the Visit model (localStorage UUID).
+// No personal data stored.
+model ProductView {
+  id        String   @id @default(cuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sessionId String   // anonymous UUID from localStorage (same as Visit)
+  cityId    String?  // viewer's selected city (for "trending near you")
+  createdAt DateTime @default(now())
+
+  @@index([productId])
+  @@index([sessionId])
+  @@index([createdAt])
 }
 
 model Order {
@@ -100,6 +207,9 @@ model Order {
   paymentNotes      String?   // admin note: how payment was received (e.g. "COD collected by TCS rider")
   paymentConfirmedAt DateTime? // when admin confirmed receipt
   paymentConfirmedBy String?  // admin who confirmed
+  // Buyer account link — set when a logged-in customer places the order.
+  userId        String?
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -107,6 +217,7 @@ model Order {
   @@index([shopId])
   @@index([paymentStatus])
   @@index([customerEmail])
+  @@index([userId])
 }
 
 // Flash deals / lightning deals (Daraz-style) — limited-time discounted products

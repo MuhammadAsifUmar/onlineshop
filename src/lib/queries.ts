@@ -2,9 +2,11 @@
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { apiFetch } from '@/lib/api'
-import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review, Article, FlashSale, SiteTag, VisitStats } from '@/lib/types'
+import { useAuthStore } from '@/lib/auth-store'
+import type { Shop, Product, HeroSlide, SettingsMap, Order, DashboardStats, Category, PaymentGateway, SocialLink, CustomPage, ShippingCourier, Discount, Review, Article, FlashSale, SiteTag, VisitStats, AuthUser, Brand, City, Area, AdminUser } from '@/lib/types'
 
 export const qk = {
+  auth: ['auth', 'me'] as const,
   shops: ['shops'] as const,
   shop: (slug: string) => ['shop', slug] as const,
   products: (params?: Record<string, any>) => ['products', params] as const,
@@ -32,6 +34,244 @@ export const qk = {
   reviews: (params?: Record<string, any>) => ['reviews', params] as const,
   articles: ['articles'] as const,
   publishedArticles: ['articles', 'published'] as const,
+  brands: ['brands'] as const,
+  activeBrands: ['brands', 'active'] as const,
+  cities: ['cities'] as const,
+  activeCities: ['cities', 'active'] as const,
+  users: ['users'] as const,
+  recommendations: (kind: string, params?: Record<string, any>) => ['recommendations', kind, params] as const,
+}
+
+/* ------------------------------ AUTH (marketplace) ---------------------------- */
+
+/** Resolve the signed-in marketplace user on mount; syncs the auth store. */
+export function useAuth() {
+  const setUser = useAuthStore((s) => s.setUser)
+  return useQuery<{ user: AuthUser | null; shop: any }>({
+    queryKey: qk.auth,
+    queryFn: async () => {
+      const data = await apiFetch<{ user: AuthUser | null; shop: any }>('/api/auth/me')
+      setUser(data.user, data.shop)
+      return data
+    },
+    staleTime: 5 * 60 * 1000,
+  })
+}
+
+export function useRegister() {
+  const qc = useQueryClient()
+  const setUser = useAuthStore((s) => s.setUser)
+  return useMutation({
+    mutationFn: (data: {
+      name: string
+      email: string
+      password: string
+      phone?: string
+      shopName: string
+      shopDescription: string
+      shopColor?: string
+      shopTagline?: string
+      cityId?: string
+    }) => apiFetch('/api/auth/register', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: (data: any) => {
+      setUser(data.user, data.shop)
+      qc.invalidateQueries({ queryKey: qk.auth })
+      qc.invalidateQueries({ queryKey: qk.shops })
+    },
+  })
+}
+
+export function useLogin() {
+  const qc = useQueryClient()
+  const setUser = useAuthStore((s) => s.setUser)
+  return useMutation({
+    mutationFn: (data: { email: string; password: string }) =>
+      apiFetch('/api/auth/login', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: (data: any) => {
+      setUser(data.user, data.shop ?? null)
+      qc.invalidateQueries({ queryKey: qk.auth })
+    },
+  })
+}
+
+export function useLogout() {
+  const qc = useQueryClient()
+  const logout = useAuthStore((s) => s.logout)
+  return useMutation({
+    mutationFn: () => apiFetch('/api/auth/logout', { method: 'POST' }),
+    onSuccess: () => {
+      logout()
+      qc.invalidateQueries({ queryKey: qk.auth })
+    },
+  })
+}
+
+/* ------------------------------ BRANDS --------------------------------------- */
+
+export function useBrands(activeOnly = false) {
+  return useQuery<Brand[]>({
+    queryKey: activeOnly ? qk.activeBrands : qk.brands,
+    queryFn: () => apiFetch(`/api/brands${activeOnly ? '?active=true' : ''}`),
+  })
+}
+
+export function useSaveBrand() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<Brand> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/brands/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/brands', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.brands })
+      qc.invalidateQueries({ queryKey: qk.activeBrands })
+    },
+  })
+}
+
+export function useDeleteBrand() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/brands/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.brands })
+      qc.invalidateQueries({ queryKey: qk.activeBrands })
+    },
+  })
+}
+
+/* ------------------------------ CITIES & AREAS ------------------------------- */
+
+export function useCities(activeOnly = false) {
+  return useQuery<City[]>({
+    queryKey: activeOnly ? qk.activeCities : qk.cities,
+    queryFn: () => apiFetch(`/api/cities${activeOnly ? '?active=true' : ''}`),
+  })
+}
+
+export function useSaveCity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<City> & { id?: string; areaNames?: string[] }) =>
+      data.id
+        ? apiFetch(`/api/cities/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/cities', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.cities })
+      qc.invalidateQueries({ queryKey: qk.activeCities })
+    },
+  })
+}
+
+export function useDeleteCity() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/cities/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.cities })
+      qc.invalidateQueries({ queryKey: qk.activeCities })
+    },
+  })
+}
+
+export function useSaveArea() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<Area> & { id?: string }) =>
+      data.id
+        ? apiFetch(`/api/cities/areas/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/cities/areas', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.cities })
+      qc.invalidateQueries({ queryKey: qk.activeCities })
+    },
+  })
+}
+
+export function useDeleteArea() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/cities/areas/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.cities })
+      qc.invalidateQueries({ queryKey: qk.activeCities })
+    },
+  })
+}
+
+/* ------------------------------ USERS (admin/seller mgmt) --------------------- */
+
+export function useUsers() {
+  return useQuery<AdminUser[]>({
+    queryKey: qk.users,
+    queryFn: () => apiFetch('/api/users'),
+  })
+}
+
+export function useSaveUser() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: Partial<AdminUser> & { id?: string; password?: string }) =>
+      data.id
+        ? apiFetch(`/api/users/${data.id}`, { method: 'PUT', body: JSON.stringify(data) })
+        : apiFetch('/api/users', { method: 'POST', body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  })
+}
+
+export function useDeleteUser() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => apiFetch(`/api/users/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  })
+}
+
+/* ------------------------------ RECOMMENDATIONS ------------------------------ */
+
+export function useRecommendations(
+  kind: 'trending' | 'foryou' | 'nearyou' | 'related',
+  params?: Record<string, any>
+) {
+  return useQuery<Product[]>({
+    queryKey: qk.recommendations(kind, params),
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (params) {
+        Object.entries(params).forEach(([k, v]) => {
+          if (v !== undefined && v !== null && v !== '') qs.set(k, String(v))
+        })
+      }
+      const q = qs.toString()
+      return apiFetch(`/api/recommendations/${kind}${q ? `?${q}` : ''}`)
+    },
+    staleTime: 60 * 1000,
+  })
+}
+
+/* ------------------------------ PRODUCT VIEW TRACKING ------------------------- */
+
+/** Fire-and-forget: record that the visitor viewed a product detail page. */
+export function trackProductView(productId: string, cityId?: string) {
+  if (typeof window === 'undefined') return
+  // Reuse the same anonymous session id as the VisitTracker so the two feeds
+  // (page views + product views) describe one visitor journey.
+  let sessionId = ''
+  try {
+    const k = 'ab-visitor-session'
+    sessionId = localStorage.getItem(k) || ''
+    if (!sessionId) {
+      sessionId =
+        'randomUUID' in crypto ? crypto.randomUUID() : `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+      localStorage.setItem(k, sessionId)
+    }
+  } catch {
+    sessionId = `v-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+  }
+  const qs = new URLSearchParams({ productId, sessionId })
+  if (cityId) qs.set('cityId', cityId)
+  // Best-effort POST; never blocks the UI.
+  fetch(`/api/products/view?${qs.toString()}`, { method: 'POST' }).catch(() => {})
 }
 
 // ---------- SHOPS ----------

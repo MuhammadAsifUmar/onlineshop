@@ -1,11 +1,37 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { getCurrentUser, getCurrentShop } from '@/lib/auth/session'
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const body = await req.json()
   const existing = await db.order.findUnique({ where: { id } })
   if (!existing) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
+
+  // Shop-admin scoping: a seller may only update orders that include their shop.
+  const me = await getCurrentUser()
+  if (me?.role === 'shop_admin') {
+    const shop = await getCurrentShop(me)
+    if (!shop) return NextResponse.json({ error: 'No shop found for your account' }, { status: 403 })
+    const touchesMine =
+      existing.shopId === shop.id ||
+      (() => {
+        try {
+          const items = JSON.parse(existing.itemsJson || '[]')
+          return Array.isArray(items) && items.some((i: any) => i.shopId === shop.id)
+        } catch {
+          return false
+        }
+      })()
+    if (!touchesMine)
+      return NextResponse.json({ error: 'This order does not belong to your shop' }, { status: 403 })
+    // Sellers may change fulfillment status + tracking, but NOT payment status
+    // (only the platform owner confirms money received).
+    if (body.paymentStatus !== undefined && body.paymentStatus !== existing.paymentStatus) {
+      return NextResponse.json({ error: 'Only the platform owner can confirm payments' }, { status: 403 })
+    }
+  }
+
   const data: any = {}
   if (body.status) data.status = body.status
   if (body.customerName) data.customerName = body.customerName
@@ -16,18 +42,16 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body.zip) data.zip = body.zip
   if (body.notes !== undefined) data.notes = body.notes
 
-  // Payment confirmation workflow
+  // Payment confirmation workflow (platform owner only)
   if (body.paymentMethod !== undefined) data.paymentMethod = body.paymentMethod || null
   if (body.paymentNotes !== undefined) data.paymentNotes = body.paymentNotes || null
   if (body.paymentStatus !== undefined) {
     const newStatus = body.paymentStatus
     data.paymentStatus = newStatus
     if (newStatus === 'received' && !existing.paymentConfirmedAt) {
-      // First time confirming receipt — stamp it + who confirmed
       data.paymentConfirmedAt = new Date()
       data.paymentConfirmedBy = body.paymentConfirmedBy || 'admin'
     } else if (newStatus === 'unpaid' && existing.paymentStatus === 'received') {
-      // Reverting a confirmed payment (e.g. chargeback) — clear confirmation
       data.paymentConfirmedAt = null
       data.paymentConfirmedBy = null
     }
@@ -43,6 +67,10 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
+  // Sellers may not delete orders — only the platform owner.
+  const me = await getCurrentUser()
+  if (me && me.role === 'shop_admin')
+    return NextResponse.json({ error: 'Only the platform owner can delete orders' }, { status: 403 })
   await db.order.delete({ where: { id } }).catch(() => {})
   return NextResponse.json({ ok: true })
 }

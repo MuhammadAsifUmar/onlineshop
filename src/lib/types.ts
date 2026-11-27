@@ -12,6 +12,8 @@ export type Shop = {
   tagline: string | null
   isActive: boolean
   featured: boolean
+  ownerId: string | null
+  cityId: string | null
   createdAt: string
   productCount?: number
 }
@@ -36,8 +38,13 @@ export type Product = {
   isActive: boolean
   featured: boolean
   shopId: string
+  brandId: string | null
+  freeShipping: boolean
+  cityId: string | null
   createdAt: string
   shop?: Shop
+  brand?: Brand
+  city?: City
   // SEO
   seoTitle: string | null
   seoDescription: string | null
@@ -290,3 +297,83 @@ export type DashboardStats = {
 
 // API response wrappers
 export type ApiResponse<T> = { data: T } | { error: string }
+
+/* ------------------------------ Marketplace types ------------------------------ */
+
+export type AuthUser = {
+  id: string
+  email: string
+  name: string
+  role: 'super_admin' | 'shop_admin' | 'customer'
+  shopId: string | null
+  phone: string | null
+  isActive: boolean
+  lastLoginAt: string | null
+  createdAt: string
+}
+
+export type Brand = {
+  id: string
+  name: string
+  slug: string
+  logo: string | null
+  isActive: boolean
+  sortOrder: number
+  createdAt: string
+  productCount?: number
+}
+
+export type City = {
+  id: string
+  name: string
+  slug: string
+  isActive: boolean
+  sortOrder: number
+  areas?: Area[]
+  shopCount?: number
+}
+
+export type Area = {
+  id: string
+  name: string
+  slug: string
+  cityId: string
+  isActive: boolean
+  sortOrder: number
+  createdAt: string
+}
+
+// Admin/Seller user list item (returned by /api/users)
+export type AdminUser = {
+  id: string
+  email: string
+  name: string
+  phone: string | null
+  role: 'super_admin' | 'shop_admin' | 'customer'
+  isActive: boolean
+  lastLoginAt: string | null
+  createdAt: string
+  shop?: { id: string; name: string; slug: string } | null
+}
+
+// Storefront filter state — serialised into the /api/products query string.
+export type ProductFilters = {
+  shopId?: string
+  shop?: string
+  category?: string
+  search?: string
+  featured?: boolean
+  active?: 'all' | 'true' | 'false'
+  freeShipping?: boolean
+  cityId?: string
+  areaId?: string
+  priceMin?: number
+  priceMax?: number
+  brandId?: string
+  ratingMin?: number
+  discount?: boolean
+  inStock?: boolean
+  tags?: string
+  sort?: string
+  limit?: number
+}

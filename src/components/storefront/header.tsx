@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Search, ShoppingCart, Menu, X, ChevronDown, Heart, Loader2 } from 'lucide-react'
+import { Search, ShoppingCart, Menu, X, ChevronDown, Heart, Loader2, Store } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +30,7 @@ import { useCustomer } from '@/lib/customer-store'
 import { useWishlist } from '@/lib/wishlist-store'
 import { formatCurrency } from '@/lib/api'
 import { CategoriesMegaMenu } from './categories-mega-menu'
+import { CitySelector } from './city-selector'
 import { resolveTagIcon } from '@/lib/tag-icons'
 import { User, Package, LogOut } from 'lucide-react'
 import type { Shop, SettingsMap, Product } from '@/lib/types'
@@ -164,6 +165,14 @@ export function Header({
                 >
                   Blog
                 </a>
+                <a
+                  href="/sell"
+                  onClick={() => setMobileOpen(false)}
+                  className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-primary hover:bg-accent"
+                >
+                  <Store className="size-4" />
+                  Sell on marketplace
+                </a>
                 <div className="my-2 h-px bg-border" />
                 <div className="px-3 pb-1 pt-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Pages
@@ -278,6 +287,17 @@ export function Header({
           {/* Right actions */}
           <div className="ml-auto flex items-center gap-1 md:ml-2">
             <LocaleSwitcher />
+            {/* City selector — anonymous, drives "near you" + area filter */}
+            <div className="hidden sm:block">
+              <CitySelector />
+            </div>
+            {/* Sell on marketplace CTA */}
+            <Button asChild variant="outline" size="sm" className="hidden md:inline-flex">
+              <a href="/sell">
+                <Store className="size-4" />
+                Sell
+              </a>
+            </Button>
             {/* Wishlist (Amazon/AliExpress-style) */}
             <Button
               variant="ghost"
