@@ -43,6 +43,19 @@ model Shop {
   contactInstructions String? // optional note shown on the shop's contact card
   // Marketplace commission: % of each order the platform keeps (super admin sets).
   commissionPercent Float @default(0) // 0 = no commission taken
+  // Trust & verification (super admin grants). Drives a verified badge on the
+  // storefront + powers anti-scam trust scoring. Levels:
+  //   none     → unverified (no badge)
+  //   basic    → basic — email + phone verified
+  //   verified → verified — business documents checked by the super admin
+  //   premium  → premium — top-tier seller, vetted by the platform owner
+  verificationLevel String @default("none") // none | basic | verified | premium
+  verifiedAt  DateTime?
+  verifiedBy  String?  // super admin user id who verified
+  // Trust score 0–100: derived from verification + reviews + order completion +
+  // delivery time. Shoppers see this as a "reliability" indicator. Recomputed by
+  // a server job / on each order completion.
+  trustScore  Int    @default(0) // 0–100
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -286,6 +299,15 @@ model Order {
   paymentNotes      String?   // admin note: how payment was received (e.g. "COD collected by TCS rider")
   paymentConfirmedAt DateTime? // when admin confirmed receipt
   paymentConfirmedBy String?  // admin who confirmed
+  // Delivery time tracking (powers courier performance + delivery-speed analytics).
+  // `shippedAt` is set when status becomes "shipped"; `deliveredAt` when "delivered".
+  // `deliveryDays` = deliveredAt - shippedAt (in days, fractional). Used to compute
+  // average delivery time per courier + per shop → drives the "fast delivery" badge.
+  shippedAt      DateTime?
+  deliveredAt    DateTime?
+  deliveryDays   Float?
+  courierSlug    String? // which courier was used (denormalized from ShippingCourier)
+  trackingNumber String? // per-order tracking number (filled when shipped)
   // Buyer account link — set when a logged-in customer places the order.
   userId        String?
   user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -297,6 +319,8 @@ model Order {
   @@index([paymentStatus])
   @@index([customerEmail])
   @@index([userId])
+  @@index([courierSlug])
+  @@index([deliveredAt])
 }
 
 // Flash deals / lightning deals (Daraz-style) — limited-time discounted products
@@ -495,17 +519,33 @@ model SiteTag {
 // Anonymous visitor analytics — powers the public visitor counter and the
 // admin dashboard traffic section. No personal data: just an anonymous
 // session id (random UUID stored in the visitor's localStorage), the page
-// path and referrer.
+// path and referrer, plus geolocation (city/country from IP) + device info.
 model Visit {
   id        String   @id @default(cuid())
   sessionId String   // anonymous UUID (localStorage)
   path      String   @default("/") // page path viewed
   referrer  String?
+  // Geolocation (server-side IP lookup via ip-api.com; anonymous city/region/country)
+  ip        String?
+  city      String?
+  region    String?
+  country   String?
+  countryCode String?
+  // Visitor device classification (mobile/desktop/tablet/bot) parsed from UA
+  device    String?
+  browser   String?
+  os        String?
+  // Traffic source classification (direct/search/social/referral/internal)
+  source    String?
+  // Shop slug viewed (when on a shop page) — powers per-shop visitor analytics
+  shopSlug  String?
   createdAt DateTime @default(now())
 
   @@index([sessionId])
   @@index([path])
   @@index([createdAt])
+  @@index([country])
+  @@index([shopSlug])
 }
 
 // Blog articles — content marketing (recipes, honey benefits, ghee uses, etc.)

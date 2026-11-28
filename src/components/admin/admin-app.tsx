@@ -28,12 +28,14 @@ import { MyShopManager } from './myshop-manager'
 import { ApprovalsManager } from './approvals-manager'
 import { ContactInbox } from './contact-inbox'
 import { AuditLogViewer } from './audit-log-viewer'
+import { AnalyticsDashboard } from './analytics-dashboard'
 import { AdminLoginCard } from './admin-login-card'
 import { PendingApprovalScreen } from './pending-approval-screen'
 import { useAuth } from '@/lib/queries'
 
 export type AdminSection =
   | 'dashboard'
+  | 'analytics'
   | 'shops'
   | 'products'
   | 'orders'
@@ -131,6 +133,7 @@ export function AdminApp() {
         <Topbar section={effectiveSection} onMenuClick={() => setMobileNavOpen(true)} />
         <main className="flex-1 p-4 md:p-6">
           {effectiveSection === 'dashboard' && <Dashboard onNavigate={setSection} />}
+          {effectiveSection === 'analytics' && <AnalyticsDashboard />}
           {effectiveSection === 'shops' && <ShopsManager />}
           {effectiveSection === 'products' && <ProductsManager />}
           {effectiveSection === 'orders' && <OrdersManager />}

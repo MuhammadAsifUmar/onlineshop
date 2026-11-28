@@ -37,6 +37,7 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   brands: { title: 'Brands', subtitle: 'Product brands for filters and listings' },
   cities: { title: 'Cities & Areas', subtitle: 'Locations powering "near you" + area filters' },
   myshop: { title: 'My Shop', subtitle: 'Customize your storefront, logo and banner' },
+  analytics: { title: 'Analytics', subtitle: 'Visitor locations, sales forecast, delivery performance + insights' },
   approvals: { title: 'Seller Approvals', subtitle: 'Review and approve pending seller applications' },
   inbox: { title: 'Contact Inbox', subtitle: 'Messages from prospective sellers + visitors' },
   audit: { title: 'Audit Log', subtitle: 'Security trail of every privileged action' },

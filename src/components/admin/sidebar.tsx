@@ -2,6 +2,7 @@
 
 import {
   LayoutDashboard,
+  BarChart3,
   Store,
   Package,
   ShoppingCart,
@@ -54,6 +55,7 @@ const SELLER_SECTIONS: AdminSection[] = [
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'approvals', label: 'Seller Approvals', icon: UserCheck },
   { id: 'inbox', label: 'Contact Inbox', icon: Inbox },
   { id: 'shops', label: 'Shops', icon: Store },

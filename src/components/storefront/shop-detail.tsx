@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Package, Store, MessageCircle, Mail, Phone } from 'lucide-react'
+import { ArrowLeft, Package, Store, MessageCircle, Mail, Phone, BadgeCheck } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -98,7 +98,22 @@ export function ShopDetail({
                   Shop
                 </span>
               </div>
-              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{shop.name}</h1>
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl flex items-center gap-2">
+                {shop.name}
+                {(shop as any).verificationLevel && (shop as any).verificationLevel !== 'none' && (
+                  <Badge
+                    className={`gap-1 text-xs ${((shop as any).verificationLevel === 'premium') ? 'bg-violet-100 text-violet-800 border-violet-200' : ((shop as any).verificationLevel === 'verified') ? 'bg-emerald-100 text-emerald-800 border-emerald-200' : 'bg-cyan-100 text-cyan-800 border-cyan-200'}`}
+                  >
+                    <BadgeCheck className="size-3.5" />
+                    {(shop as any).verificationLevel}
+                  </Badge>
+                )}
+                {(shop as any).trustScore > 0 && (
+                  <Badge variant="outline" className="text-xs bg-white/90 text-foreground">
+                    {Math.round((shop as any).trustScore)}% trust
+                  </Badge>
+                )}
+              </h1>
               {shop.tagline && (
                 <p className="text-base text-white/85 sm:text-lg">{shop.tagline}</p>
               )}

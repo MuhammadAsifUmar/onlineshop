@@ -354,6 +354,30 @@ export function useAuditLog(limit = 100, action?: string) {
   })
 }
 
+/* ------------------------------ ANALYTICS ------------------------------------- */
+
+export function useAnalytics(days = 30) {
+  return useQuery<any>({
+    queryKey: ['admin-analytics', days],
+    queryFn: () => apiFetch(`/api/admin/analytics?days=${days}`),
+    staleTime: 60 * 1000,
+  })
+}
+
+export function useVerifyShop() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ shopId, level }: { shopId: string; level: string }) => {
+      const qs = new URLSearchParams({ shopId })
+      return apiFetch(`/api/admin/verify-shop?${qs.toString()}`, { method: 'PUT', body: JSON.stringify({ level }) })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.shops })
+      qc.invalidateQueries({ queryKey: ['admin-analytics'] })
+    },
+  })
+}
+
 /* ------------------------------ RECOMMENDATIONS ------------------------------ */
 
 export function useRecommendations(

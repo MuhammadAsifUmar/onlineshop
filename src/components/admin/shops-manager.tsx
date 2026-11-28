@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Star, Store as StoreIcon, MessageCircle } from 'lucide-react'
+import { Plus, Pencil, Trash2, Star, Store as StoreIcon, MessageCircle, BadgeCheck, ShieldCheck } from 'lucide-react'
 import { toast } from 'sonner'
 import { ImageUpload } from './image-upload'
 import { Button } from '@/components/ui/button'
@@ -12,6 +12,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import {
   Dialog,
   DialogContent,
@@ -38,7 +44,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
-import { useShops, useSaveShop, useDeleteShop, useUpdateShopContact } from '@/lib/queries'
+import { useShops, useSaveShop, useDeleteShop, useUpdateShopContact, useVerifyShop } from '@/lib/queries'
 import type { Shop } from '@/lib/types'
 
 type FormState = {
@@ -75,6 +81,17 @@ export function ShopsManager() {
   const [deleteTarget, setDeleteTarget] = useState<Shop | null>(null)
   const [contactTarget, setContactTarget] = useState<Shop | null>(null)
   const updateShopContact = useUpdateShopContact()
+  const verifyShop = useVerifyShop()
+
+  const handleVerify = (shop: Shop, level: string) => {
+    verifyShop.mutate(
+      { shopId: shop.id, level },
+      {
+        onSuccess: () => toast.success(level === 'none' ? `Unverified ${shop.name}` : `${shop.name} marked as ${level}`),
+        onError: (e: any) => toast.error('Failed', { description: e.message }),
+      }
+    )
+  }
 
   const openCreate = () => {
     setEditing(null)
@@ -198,7 +215,16 @@ export function ShopsManager() {
                         )}
                       </div>
                       <div className="min-w-0">
-                        <div className="font-medium truncate">{shop.name}</div>
+                        <div className="font-medium truncate flex items-center gap-1.5">
+                          {shop.name}
+                          {(shop as any).verificationLevel && (shop as any).verificationLevel !== 'none' && (
+                            <BadgeCheck
+                              className="size-4 shrink-0"
+                              style={{ color: (shop as any).verificationLevel === 'premium' ? '#7c3aed' : (shop as any).verificationLevel === 'verified' ? '#16a34a' : '#0891b2' }}
+                              aria-label={`${(shop as any).verificationLevel} verified`}
+                            />
+                          )}
+                        </div>
                         {shop.tagline && (
                           <div className="text-xs text-muted-foreground truncate max-w-48">
                             {shop.tagline}
@@ -231,6 +257,19 @@ export function ShopsManager() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex items-center justify-end gap-1">
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" aria-label={`Verify ${shop.name}`} title="Verification level (trust badge)">
+                            <ShieldCheck className="size-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onSelect={() => handleVerify(shop, 'none')}>Unverified</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleVerify(shop, 'basic')}>Basic (email + phone)</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleVerify(shop, 'verified')}>Verified (documents checked)</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => handleVerify(shop, 'premium')}>Premium (top-tier vetted)</DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                       <Button
                         variant="ghost"
                         size="icon"

@@ -33,7 +33,28 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const data: any = {}
-  if (body.status) data.status = body.status
+  // Delivery-time tracking: stamp timestamps when status transitions.
+  //   shipped   → set shippedAt (first time only); clear deliveredAt/deliveryDays
+  //   delivered → set deliveredAt + compute deliveryDays from shippedAt
+  //   cancelled → clear all delivery timestamps
+  if (body.status) {
+    data.status = body.status
+    if (body.status === 'shipped' && !existing.shippedAt) {
+      data.shippedAt = new Date()
+      data.deliveredAt = null
+      data.deliveryDays = null
+    } else if (body.status === 'delivered') {
+      data.deliveredAt = new Date()
+      const from = existing.shippedAt || existing.createdAt
+      data.deliveryDays = Math.round(((data.deliveredAt.getTime() - from.getTime()) / 86400000) * 10) / 10
+    } else if (body.status === 'cancelled') {
+      data.shippedAt = null
+      data.deliveredAt = null
+      data.deliveryDays = null
+    }
+  }
+  if (body.courierSlug !== undefined) data.courierSlug = body.courierSlug || null
+  if (body.trackingNumber !== undefined) data.trackingNumber = body.trackingNumber || null
   if (body.customerName) data.customerName = body.customerName
   if (body.customerEmail) data.customerEmail = body.customerEmail
   if (body.customerPhone !== undefined) data.customerPhone = body.customerPhone
