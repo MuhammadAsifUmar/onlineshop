@@ -305,9 +305,11 @@ export type AuthUser = {
   email: string
   name: string
   role: 'super_admin' | 'shop_admin' | 'customer'
+  status: 'pending' | 'approved' | 'rejected' | 'suspended'
   shopId: string | null
   phone: string | null
   isActive: boolean
+  permissions: string[]
   lastLoginAt: string | null
   createdAt: string
 }

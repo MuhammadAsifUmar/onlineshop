@@ -1,20 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { hashPassword, setSessionCookie, toAuthUser } from '@/lib/auth/session'
+import { DEFAULT_SELLER_CAPABILITIES } from '@/lib/auth/permissions'
+import { writeAudit } from '@/lib/auth/server-permissions'
 
 /**
  * POST /api/auth/register
  * Seller self-registration — a new shop owner signs up and creates their shop
- * in one step. They become a `shop_admin` scoped to that shop.
+ * in one step.
  *
- * Body:
- *   name, email, password, phone?
- *   shopName, shopDescription, shopColor?, shopTagline?
- *   cityId?  (the shop's physical city — powers "near you" + area filter)
- *
- * The first registered user automatically becomes super_admin (platform owner)
- * so the sandbox can be bootstrapped without a seed script. Every subsequent
- * registration is a shop_admin.
+ * Approval workflow:
+ *   - The first registered user becomes `super_admin` with status `approved`
+ *     (bootsraps the platform owner — no approval needed).
+ *   - Every later registration becomes a `shop_admin` with status `pending`.
+ *     They CANNOT log in to /admin until the super admin approves them.
+ *     On approval they get the default seller capabilities and a live shop.
  */
 export async function POST(req: NextRequest) {
   try {
@@ -54,10 +54,13 @@ export async function POST(req: NextRequest) {
       if (!city) return NextResponse.json({ error: 'Selected city not found' }, { status: 400 })
     }
 
-    // The first user to register becomes the super admin (platform owner).
-    // Every later registration is a shop_admin (seller).
+    // The first user to register becomes the super admin (platform owner) — approved.
+    // Every later registration is a shop_admin with status "pending" (needs approval).
     const userCount = await db.user.count()
-    const role = userCount === 0 ? 'super_admin' : 'shop_admin'
+    const isFirst = userCount === 0
+    const role = isFirst ? 'super_admin' : 'shop_admin'
+    const status = isFirst ? 'approved' : 'pending'
+    const permissions = isFirst ? '[]' : JSON.stringify(DEFAULT_SELLER_CAPABILITIES)
 
     // Build a unique shop slug
     let slug = shopName
@@ -70,7 +73,8 @@ export async function POST(req: NextRequest) {
       finalSlug = `${slug}-${Math.random().toString(36).slice(2, 6)}`
     }
 
-    // Create user + shop together
+    // Create user + shop together. For the first user (super admin), no shop is
+    // created — they own the platform, not a single shop.
     const user = await db.user.create({
       data: {
         name,
@@ -78,6 +82,9 @@ export async function POST(req: NextRequest) {
         phone,
         passwordHash: hashPassword(password),
         role,
+        status,
+        approvedAt: isFirst ? new Date() : null,
+        permissions,
         lastLoginAt: new Date(),
       },
     })
@@ -95,15 +102,41 @@ export async function POST(req: NextRequest) {
           banner: '/products/shop-banner.png',
           ownerId: user.id,
           cityId,
+          // Shop stays pending too — only goes live (isActive=true, status=approved)
+          // when the super admin approves the seller.
+          status: 'pending',
+          isActive: false,
         },
       })
     }
 
+    await writeAudit({
+      actorId: user.id,
+      actorEmail: user.email,
+      actorRole: role,
+      action: isFirst ? 'super_admin.bootstrap' : 'seller.register',
+      targetType: 'user',
+      target: user.id,
+      summary: isFirst
+        ? `Super admin account bootstrapped: ${user.email}`
+        : `New seller registered: ${user.email} (shop "${shopName}") — pending approval`,
+      metadata: { email, shopName, cityId, role, status },
+      req,
+    })
+
     const res = NextResponse.json(
-      { user: toAuthUser(user, shop?.id ?? null), shop },
+      {
+        user: toAuthUser(user, shop?.id ?? null),
+        shop,
+        message: isFirst
+          ? 'Welcome, platform owner. Your account is ready.'
+          : 'Registration received. Your seller account is pending approval by the platform owner. We will contact you via WhatsApp shortly.',
+      },
       { status: 201 }
     )
-    setSessionCookie(res, user.id)
+    // Only set the session cookie for the first (auto-approved) super admin.
+    // Pending sellers should NOT get a session — they can't enter /admin yet.
+    if (isFirst) setSessionCookie(res, user.id)
     return res
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Registration failed' }, { status: 500 })

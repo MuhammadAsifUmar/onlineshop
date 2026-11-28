@@ -24,6 +24,9 @@ import {
   LogOut,
   Crown,
   ShieldCheck,
+  UserCheck,
+  Inbox,
+  History,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { StoreLogo } from '@/components/shared/store-logo'
@@ -51,6 +54,8 @@ const SELLER_SECTIONS: AdminSection[] = [
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'approvals', label: 'Seller Approvals', icon: UserCheck },
+  { id: 'inbox', label: 'Contact Inbox', icon: Inbox },
   { id: 'shops', label: 'Shops', icon: Store },
   { id: 'products', label: 'Products', icon: Package },
   { id: 'orders', label: 'Orders', icon: ShoppingCart },
@@ -68,6 +73,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'payments', label: 'Payments', icon: CreditCard },
   { id: 'pages', label: 'Pages', icon: FileText },
   { id: 'social', label: 'Social Links', icon: Share2 },
+  { id: 'audit', label: 'Audit Log', icon: History },
   { id: 'settings', label: 'Settings', icon: SettingsIcon },
   { id: 'myshop', label: 'My Shop', icon: Store },
 ]

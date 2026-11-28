@@ -23,13 +23,26 @@ model Shop {
   isActive    Boolean  @default(true)
   featured    Boolean  @default(false)
   // Multi-vendor marketplace: the shop_admin user who OWNS this shop.
-  // null for platform-created shops (the super admin owns those). A shop_admin
-  // signing in is scoped to the shop whose ownerId matches their user id.
   ownerId     String?
   owner       User?    @relation(fields: [ownerId], references: [id], onDelete: SetNull)
   // Physical city of the shop — powers "near you" recommendations + area filters.
   cityId      String?
   city        City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  // Approval workflow: a new seller registers → status "pending" → super admin
+  // approves (→ "approved") or rejects (→ "rejected"). Suspended = pulled offline
+  // by the super admin (hidden from storefront; owner can't log in to admin).
+  status      String   @default("approved") // pending | approved | rejected | suspended
+  approvedAt  DateTime?
+  approvedBy  String?  // super admin user id who approved
+  rejectionReason String?
+  // Per-shop communication channel (set by the super admin). Powers the
+  // storefront "Contact this shop" button → wa.me/<whatsapp>.
+  contactWhatsapp String? // phone number in international format, no +
+  contactEmail    String?
+  contactPhone    String?
+  contactInstructions String? // optional note shown on the shop's contact card
+  // Marketplace commission: % of each order the platform keeps (super admin sets).
+  commissionPercent Float @default(0) // 0 = no commission taken
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -39,6 +52,7 @@ model Shop {
 
   @@index([ownerId])
   @@index([cityId])
+  @@index([status])
 }
 
 // Marketplace users — powers seller self-registration & role-based access.
@@ -58,11 +72,75 @@ model User {
   lastLoginAt  DateTime?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
-
+  // Seller approval workflow: new shop_admin registers → "pending" → super admin
+  // approves (→ "approved") or rejects (→ "rejected"). Approved sellers can log in;
+  // pending/rejected/suspended cannot reach the admin panel.
+  status       String    @default("approved") // pending | approved | rejected | suspended
+  approvedAt   DateTime?
+  approvedBy   String?
+  rejectionReason String?
+  // Granular RBAC: JSON array of capability keys (e.g. ["products.create","orders.view"]).
+  // super_admin always has ALL capabilities regardless of this field. For shop_admin,
+  // this is the subset they're allowed to perform within their own shop. Empty = no
+  // special capabilities (still allowed to view their dashboard).
+  permissions  String    @default("[]") // JSON array of capability strings
+  // Security: login lockout after too many failed attempts.
+  failedLoginAttempts Int @default(0)
+  lockedUntil  DateTime?
   shops  Shop[]   // shops this user owns (shop_admin → usually one)
   orders Order[]  // orders placed by this customer account
+  auditLogs AuditLog[] // privileged actions performed by this user
+  contactRequests ContactRequest[] // messages this user sent to super admin
 
   @@index([role])
+  @@index([status])
+}
+
+// Seller applicant contact requests — a prospective seller fills the "Apply to
+// sell" / contact form on the storefront. The message lands here + gets forwarded
+// to the super admin's WhatsApp. The super admin reviews and decides approval.
+model ContactRequest {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String
+  whatsapp  String?  // WhatsApp number (if provided) — for the super admin to reply
+  shopName  String?  // the shop they intend to open (optional at contact stage)
+  cityId    String?
+  city      City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
+  message   String
+  intent    String   @default("sell") // sell | support | partnership | other
+  status    String   @default("new") // new | read | replied | approved | rejected
+  // If this contact request became a registered seller, link back for the audit trail.
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  replyNote String? // super admin's private note (what they replied, outcome)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Admin / seller audit log — every privileged action (approving a seller, changing
+// permissions, suspending a shop, editing site settings) is recorded for security.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actor     User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  actorEmail String  @default("") // denormalized for display even if user is deleted
+  actorRole String  @default("")
+  action    String   // e.g. "seller.approve", "shop.suspend", "permission.grant"
+  target    String   @default("") // what was acted on (userId / shopId / settingKey)
+  targetType String  @default("") // user | shop | product | order | setting
+  summary   String   @default("") // human-readable description
+  metadata  String   @default("{}") // JSON: extra context (before/after values etc.)
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
 }
 
 // Product brands — managed by the super admin, used by sellers when listing
@@ -91,6 +169,7 @@ model City {
   areas     Area[]
   shops     Shop[]
   products  Product[]
+  contactRequests ContactRequest[]
 }
 
 model Area {

@@ -52,12 +52,19 @@ export function SellerRegister() {
     }
     register.mutate({ ...form, cityId: selectedCityId }, {
       onSuccess: (data: any) => {
-        toast.success('Welcome to the marketplace!', {
-          description: data.user?.role === 'super_admin'
-            ? 'You are the platform super admin. Redirecting to the admin panel…'
-            : 'Your store is live. Redirecting to your seller dashboard…',
-        })
-        setTimeout(() => router.push('/admin'), 900)
+        if (data?.user?.role === 'super_admin') {
+          toast.success('Welcome, platform owner!', {
+            description: 'Your super admin account is ready. Redirecting to the admin panel…',
+          })
+          setTimeout(() => router.push('/admin'), 900)
+        } else {
+          // Seller registered → pending approval. Redirect to /admin where they
+          // see the PendingApprovalScreen explaining the workflow + WhatsApp link.
+          toast.success('Application received!', {
+            description: 'Your seller account is pending approval. The platform owner will contact you on WhatsApp shortly.',
+          })
+          setTimeout(() => router.push('/admin'), 1200)
+        }
       },
       onError: (err: any) => toast.error('Registration failed', { description: err.message }),
     })

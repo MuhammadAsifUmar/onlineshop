@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Star, Store as StoreIcon } from 'lucide-react'
+import { Plus, Pencil, Trash2, Star, Store as StoreIcon, MessageCircle } from 'lucide-react'
 import { toast } from 'sonner'
 import { ImageUpload } from './image-upload'
 import { Button } from '@/components/ui/button'
@@ -38,7 +38,7 @@ import {
   TableHead,
   TableCell,
 } from '@/components/ui/table'
-import { useShops, useSaveShop, useDeleteShop } from '@/lib/queries'
+import { useShops, useSaveShop, useDeleteShop, useUpdateShopContact } from '@/lib/queries'
 import type { Shop } from '@/lib/types'
 
 type FormState = {
@@ -73,6 +73,8 @@ export function ShopsManager() {
   const [editing, setEditing] = useState<Shop | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [deleteTarget, setDeleteTarget] = useState<Shop | null>(null)
+  const [contactTarget, setContactTarget] = useState<Shop | null>(null)
+  const updateShopContact = useUpdateShopContact()
 
   const openCreate = () => {
     setEditing(null)
@@ -232,6 +234,15 @@ export function ShopsManager() {
                       <Button
                         variant="ghost"
                         size="icon"
+                        onClick={() => setContactTarget(shop)}
+                        aria-label={`Set contact channel for ${shop.name}`}
+                        title="Shop contact channel (WhatsApp/email/phone)"
+                      >
+                        <MessageCircle className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
                         onClick={() => openEdit(shop)}
                         aria-label={`Edit ${shop.name}`}
                       >
@@ -384,6 +395,74 @@ export function ShopsManager() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Shop contact channel editor (super admin sets WhatsApp/email/phone per shop) */}
+      <ShopContactDialog
+        shop={contactTarget}
+        onClose={() => setContactTarget(null)}
+        update={updateShopContact}
+      />
     </div>
+  )
+}
+
+function ShopContactDialog({
+  shop, onClose, update,
+}: {
+  shop: Shop | null
+  onClose: () => void
+  update: ReturnType<typeof useUpdateShopContact>
+}) {
+  // Initialize from the shop prop — the dialog remounts when a new shop is
+  // passed (toggles null → shop), so this is always fresh. No effect needed.
+  const [whatsapp, setWhatsapp] = useState(() => (shop as any)?.contactWhatsapp || '')
+  const [email, setEmail] = useState(() => (shop as any)?.contactEmail || '')
+  const [phone, setPhone] = useState(() => (shop as any)?.contactPhone || '')
+  const [instructions, setInstructions] = useState(() => (shop as any)?.contactInstructions || '')
+
+  if (!shop) return null
+  const handleSave = () => {
+    update.mutate(
+      { shopId: shop.id, contactWhatsapp: whatsapp, contactEmail: email, contactPhone: phone, contactInstructions: instructions },
+      {
+        onSuccess: () => { toast.success('Shop contact channel saved'); onClose() },
+        onError: (e: any) => toast.error('Failed', { description: e.message }),
+      }
+    )
+  }
+
+  return (
+    <Dialog open={!!shop} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Shop contact — {shop.name}</DialogTitle>
+          <DialogDescription>
+            Set the WhatsApp/email/phone customers see on this shop's storefront page. Leave a field blank to hide it. Used for negotiation + buyer questions.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="sc-wa">WhatsApp number</Label>
+            <Input id="sc-wa" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="92XXXXXXXXXX (no +)" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="sc-em">Email</Label>
+            <Input id="sc-em" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="shop@email.com" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="sc-ph">Phone</Label>
+            <Input id="sc-ph" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="03XX-XXXXXXX" />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="sc-in">Instructions (optional)</Label>
+            <Input id="sc-in" value={instructions} onChange={(e) => setInstructions(e.target.value)} placeholder="e.g. Message us for bulk orders" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
+          <Button onClick={handleSave} disabled={update.isPending}>{update.isPending ? 'Saving…' : 'Save'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   )
 }

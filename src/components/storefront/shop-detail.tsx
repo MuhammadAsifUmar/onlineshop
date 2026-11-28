@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Package, Store } from 'lucide-react'
+import { ArrowLeft, Package, Store, MessageCircle, Mail, Phone } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useShop, useCategories } from '@/lib/queries'
+import { useShop, useCategories, useShopContact } from '@/lib/queries'
 import type { Product } from '@/lib/types'
 import { ProductsSection } from './products-section'
 
@@ -124,6 +124,9 @@ export function ShopDetail({
         </p>
       )}
 
+      {/* Per-shop contact channel (super admin sets WhatsApp/email/phone per shop) */}
+      <ShopContactCard slug={slug} color={color} />
+
       {/* Filters + sort bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-1 items-center gap-2 overflow-x-auto pb-1">
@@ -214,5 +217,50 @@ function CategoryChip({
     >
       {label}
     </button>
+  )
+}
+
+/**
+ * ShopContactCard — the per-shop communication channel, set by the super
+ * admin. Renders "Contact this shop" buttons (WhatsApp/email/phone) when the
+ * super admin has configured any of them for this shop. Hidden entirely when
+ * no contact info is set.
+ */
+function ShopContactCard({ slug, color }: { slug: string; color: string }) {
+  const { data, isLoading, isError } = useShopContact(undefined, slug)
+  if (isLoading || isError || !data) return null
+  const { whatsapp, email, phone, instructions, name } = data
+  const waLink = whatsapp ? `https://wa.me/${whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(`Hi ${name}, I'm interested in your products on the marketplace.`)}` : null
+  if (!waLink && !email && !phone && !instructions) return null
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true }}
+      className="rounded-xl border bg-card p-4 sm:p-5"
+    >
+      <div className="flex items-center gap-2 text-sm font-semibold" style={{ color }}>
+        <MessageCircle className="size-4" /> Contact this shop
+      </div>
+      {instructions && <p className="mt-1.5 text-sm text-muted-foreground">{instructions}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {waLink && (
+          <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white">
+            <a href={waLink} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4" /> WhatsApp</a>
+          </Button>
+        )}
+        {email && (
+          <Button asChild size="sm" variant="outline">
+            <a href={`mailto:${email}`}><Mail className="size-4" /> {email}</a>
+          </Button>
+        )}
+        {phone && (
+          <Button asChild size="sm" variant="outline">
+            <a href={`tel:${phone}`}><Phone className="size-4" /> {phone}</a>
+          </Button>
+        )}
+      </div>
+    </motion.div>
   )
 }

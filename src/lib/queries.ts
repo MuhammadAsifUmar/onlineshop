@@ -39,6 +39,8 @@ export const qk = {
   cities: ['cities'] as const,
   activeCities: ['cities', 'active'] as const,
   users: ['users'] as const,
+  contactRequests: ['contact-requests'] as const,
+  auditLog: ['audit-log'] as const,
   recommendations: (kind: string, params?: Record<string, any>) => ['recommendations', kind, params] as const,
 }
 
@@ -224,6 +226,131 @@ export function useDeleteUser() {
   return useMutation({
     mutationFn: (id: string) => apiFetch(`/api/users/${id}`, { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  })
+}
+
+/* ------------------------------ ADMIN APPROVALS + PERMISSIONS ---------------- */
+
+export function useApproveSeller() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, action, reason }: { userId: string; action: 'approve' | 'reject'; reason?: string }) =>
+      apiFetch('/api/admin/approve-seller', {
+        method: 'POST',
+        body: JSON.stringify({ userId, action, reason }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.users })
+      qc.invalidateQueries({ queryKey: qk.shops })
+      qc.invalidateQueries({ queryKey: qk.contactRequests })
+    },
+  })
+}
+
+export function useUpdatePermissions() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ userId, permissions, reset }: { userId: string; permissions?: string[]; reset?: boolean }) => {
+      const qs = new URLSearchParams({ userId })
+      return apiFetch(`/api/admin/permissions?${qs.toString()}`, {
+        method: 'PUT',
+        body: JSON.stringify(reset ? { reset: true } : { permissions }),
+      })
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.users }),
+  })
+}
+
+/* ------------------------------ CONTACT REQUESTS ------------------------------ */
+
+export function useContactRequests(status?: string) {
+  return useQuery<any[]>({
+    queryKey: qk.contactRequests,
+    queryFn: () => {
+      const qs = status ? `?status=${encodeURIComponent(status)}` : ''
+      return apiFetch(`/api/admin/contact-requests${qs}`)
+    },
+  })
+}
+
+export function useUpdateContactRequest() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, status, replyNote }: { id: string; status?: string; replyNote?: string }) =>
+      apiFetch(`/api/admin/contact-requests/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({ status, replyNote }),
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.contactRequests }),
+  })
+}
+
+export function useSendContact() {
+  return useMutation({
+    mutationFn: (data: {
+      name: string; email: string; phone: string; whatsapp?: string;
+      shopName?: string; cityId?: string; message: string; intent?: string;
+    }) => apiFetch('/api/contact', { method: 'POST', body: JSON.stringify(data) }),
+  })
+}
+
+/* ------------------------------ SHOP CONTACT + COMMISSION --------------------- */
+
+export function useShopContact(shopId?: string, slug?: string) {
+  return useQuery<any>({
+    queryKey: ['shop-contact', shopId, slug],
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (shopId) qs.set('shopId', shopId)
+      if (slug) qs.set('slug', slug)
+      return apiFetch(`/api/shop-contact?${qs.toString()}`)
+    },
+    enabled: !!(shopId || slug),
+  })
+}
+
+export function useUpdateShopContact() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ shopId, ...data }: { shopId: string } & Record<string, any>) => {
+      const qs = new URLSearchParams({ shopId })
+      return apiFetch(`/api/admin/shop-contact?${qs.toString()}`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      })
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['shop-contact'] }),
+  })
+}
+
+export function useUpdateShopCommission() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ shopId, commissionPercent, status }: { shopId: string; commissionPercent?: number; status?: 'approved' | 'suspended' }) => {
+      const qs = new URLSearchParams({ shopId })
+      return apiFetch(`/api/admin/shop-commission?${qs.toString()}`, {
+        method: 'PUT',
+        body: JSON.stringify({ commissionPercent, status }),
+      })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.shops })
+      qc.invalidateQueries({ queryKey: qk.users })
+    },
+  })
+}
+
+/* ------------------------------ AUDIT LOG ------------------------------------- */
+
+export function useAuditLog(limit = 100, action?: string) {
+  return useQuery<any[]>({
+    queryKey: qk.auditLog,
+    queryFn: () => {
+      const qs = new URLSearchParams()
+      if (limit) qs.set('limit', String(limit))
+      if (action) qs.set('action', action)
+      return apiFetch(`/api/admin/audit-log?${qs.toString()}`)
+    },
   })
 }
 

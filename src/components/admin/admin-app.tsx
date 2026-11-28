@@ -25,7 +25,11 @@ import { TagsManager } from './tags-manager'
 import { BrandsManager } from './brands-manager'
 import { CitiesManager } from './cities-manager'
 import { MyShopManager } from './myshop-manager'
+import { ApprovalsManager } from './approvals-manager'
+import { ContactInbox } from './contact-inbox'
+import { AuditLogViewer } from './audit-log-viewer'
 import { AdminLoginCard } from './admin-login-card'
+import { PendingApprovalScreen } from './pending-approval-screen'
 import { useAuth } from '@/lib/queries'
 
 export type AdminSection =
@@ -49,6 +53,9 @@ export type AdminSection =
   | 'brands'
   | 'cities'
   | 'myshop'
+  | 'approvals'
+  | 'inbox'
+  | 'audit'
 
 /**
  * Marketplace admin / seller control panel — mounted at /admin.
@@ -100,6 +107,11 @@ export function AdminApp() {
     return <AdminLoginCard needsBootstrap={needsBootstrap} />
   }
 
+  // A signed-in seller who is NOT approved sees a status screen, not the panel.
+  if (user.role === 'shop_admin' && user.status !== 'approved') {
+    return <PendingApprovalScreen user={user} />
+  }
+
   return (
     <div className="min-h-screen flex bg-background text-foreground">
       {/* Desktop sidebar — fixed left column */}
@@ -138,6 +150,9 @@ export function AdminApp() {
           {effectiveSection === 'social' && <SocialLinksManager />}
           {effectiveSection === 'settings' && <SettingsManager />}
           {effectiveSection === 'myshop' && <MyShopManager />}
+          {effectiveSection === 'approvals' && <ApprovalsManager />}
+          {effectiveSection === 'inbox' && <ContactInbox />}
+          {effectiveSection === 'audit' && <AuditLogViewer />}
         </main>
       </div>
     </div>

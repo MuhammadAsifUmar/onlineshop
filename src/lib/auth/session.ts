@@ -56,7 +56,6 @@ export function verifyPassword(password: string, stored: string): boolean {
 /* ------------------------------ Cookie signing -------------------------------- */
 
 function sign(value: string): string {
-  // HMAC-SHA256 over the value; returns "value.signature"
   const sig = createHmac('sha256', SECRET).update(value).digest('hex')
   return `${value}.${sig}`
 }
@@ -112,9 +111,31 @@ export async function requireSuperAdmin() {
   return user
 }
 
+/**
+ * Require a signed-in user whose seller account is APPROVED.
+ *   super_admin   → always allowed (no approval workflow).
+ *   shop_admin    → must have status 'approved'. pending/rejected/suspended → 403.
+ *   customer      → not an admin user → 403.
+ * Returns the user.
+ */
+export async function requireApprovedUser() {
+  const user = await requireUser()
+  if (user.role === 'super_admin') return user
+  if (user.role !== 'shop_admin') throw new AuthError('Seller or admin access required', 403)
+  if (user.status !== 'approved') {
+    const label =
+      user.status === 'pending' ? 'Your seller account is pending approval'
+      : user.status === 'rejected' ? 'Your seller application was rejected'
+      : user.status === 'suspended' ? 'Your seller account has been suspended'
+      : 'Your seller account is not active'
+    throw new AuthError(label, 403)
+  }
+  return user
+}
+
 /** Require a shop owner (seller). Returns { user, shop }. */
 export async function requireShopAdmin() {
-  const user = await requireUser()
+  const user = await requireApprovedUser()
   if (user.role !== 'shop_admin' && user.role !== 'super_admin') {
     throw new AuthError('Shop admin access required', 403)
   }
@@ -127,7 +148,7 @@ export async function requireShopAdmin() {
 
 /** Super admin OR the owner of `shopId`. Used to guard shop-scoped writes. */
 export async function requireShopAccess(shopId: string) {
-  const user = await requireUser()
+  const user = await requireApprovedUser()
   if (user.role === 'super_admin') return { user, authorized: true }
   if (user.role === 'shop_admin') {
     const shop = await db.shop.findFirst({ where: { ownerId: user.id, id: shopId } })
@@ -175,22 +196,33 @@ export type AuthUser = {
   email: string
   name: string
   role: 'super_admin' | 'shop_admin' | 'customer'
+  status: 'pending' | 'approved' | 'rejected' | 'suspended'
   shopId: string | null
   phone: string | null
   isActive: boolean
+  permissions: string[]
   lastLoginAt: string | null
   createdAt: string
 }
 
 export function toAuthUser(u: any, shopId: string | null = null): AuthUser {
+  let permissions: string[] = []
+  try {
+    const parsed = JSON.parse(u.permissions || '[]')
+    if (Array.isArray(parsed)) permissions = parsed
+  } catch {
+    permissions = []
+  }
   return {
     id: u.id,
     email: u.email,
     name: u.name,
     role: u.role,
+    status: u.status || 'approved',
     shopId,
     phone: u.phone ?? null,
     isActive: u.isActive,
+    permissions,
     lastLoginAt: u.lastLoginAt ? u.lastLoginAt.toISOString() : null,
     createdAt: u.createdAt instanceof Date ? u.createdAt.toISOString() : String(u.createdAt),
   }

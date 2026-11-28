@@ -166,6 +166,13 @@ export function Header({
                   Blog
                 </a>
                 <a
+                  href="/contact"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-md px-3 py-2 text-left text-sm font-medium hover:bg-accent"
+                >
+                  Contact
+                </a>
+                <a
                   href="/sell"
                   onClick={() => setMobileOpen(false)}
                   className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-primary hover:bg-accent"
@@ -265,6 +272,9 @@ export function Header({
             <CategoriesMegaMenu />
             <Button asChild variant="ghost" size="sm">
               <a href="/blog">Blog</a>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <a href="/contact">Contact</a>
             </Button>
             {navPages.map((p) => (
               <Button key={p.id} variant="ghost" size="sm" asChild>
