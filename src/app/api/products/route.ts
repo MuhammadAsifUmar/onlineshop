@@ -60,6 +60,11 @@ export async function GET(req: NextRequest) {
   } else {
     where.isActive = true
   }
+  // Storefront never sees platform-blocked products. Admin requesting ?active=all
+  // with a session CAN see them (to manage the block).
+  if (!me || me.role !== 'super_admin') {
+    where.blocked = false
+  }
 
   // Free shipping filter
   if (searchParams.get('freeShipping') === 'true') where.freeShipping = true
@@ -206,6 +211,10 @@ export async function POST(req: NextRequest) {
             .map((b: any) => ({ qty: Math.round(Number(b.qty)), price: Number(b.price) }))
         )
       : '[]'
+    // Product image gallery (up to 8 URLs) + optional product video (YouTube/Vimeo/self-hosted).
+    const imagesArr = Array.isArray(body.images)
+      ? body.images.filter((u: any) => typeof u === 'string').slice(0, 8)
+      : []
 
     // Default the product's city to the shop's city when not specified.
     let cityId = body.cityId || null
@@ -213,6 +222,9 @@ export async function POST(req: NextRequest) {
       const shop = await db.shop.findUnique({ where: { id: shopId }, select: { cityId: true } })
       cityId = shop?.cityId ?? null
     }
+
+    // Only super admins can set pinned/blocked (platform control). Sellers can't.
+    const isSuper = me?.role === 'super_admin'
 
     const product = await db.product.create({
       data: {
@@ -222,6 +234,8 @@ export async function POST(req: NextRequest) {
         price: Number(price),
         compareAtPrice: body.compareAtPrice ? Number(body.compareAtPrice) : null,
         image: body.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=800&q=80',
+        images: JSON.stringify(imagesArr),
+        videoUrl: body.videoUrl || null,
         stock: Number(body.stock || 0),
         category: body.category || null,
         tags: JSON.stringify(tags),
@@ -230,6 +244,8 @@ export async function POST(req: NextRequest) {
         reviewsCount: Number(body.reviewsCount || 0),
         isActive: body.isActive ?? true,
         featured: !!body.featured,
+        pinned: isSuper ? !!body.pinned : false,
+        blocked: false,
         shopId,
         brandId: body.brandId || null,
         freeShipping: !!body.freeShipping,

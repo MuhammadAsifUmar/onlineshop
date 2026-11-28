@@ -29,6 +29,7 @@ import { ApprovalsManager } from './approvals-manager'
 import { ContactInbox } from './contact-inbox'
 import { AuditLogViewer } from './audit-log-viewer'
 import { AnalyticsDashboard } from './analytics-dashboard'
+import { PlatformSettingsManager } from './platform-settings-manager'
 import { AdminLoginCard } from './admin-login-card'
 import { PendingApprovalScreen } from './pending-approval-screen'
 import { useAuth } from '@/lib/queries'
@@ -36,6 +37,7 @@ import { useAuth } from '@/lib/queries'
 export type AdminSection =
   | 'dashboard'
   | 'analytics'
+  | 'platform'
   | 'shops'
   | 'products'
   | 'orders'
@@ -134,6 +136,7 @@ export function AdminApp() {
         <main className="flex-1 p-4 md:p-6">
           {effectiveSection === 'dashboard' && <Dashboard onNavigate={setSection} />}
           {effectiveSection === 'analytics' && <AnalyticsDashboard />}
+          {effectiveSection === 'platform' && <PlatformSettingsManager />}
           {effectiveSection === 'shops' && <ShopsManager />}
           {effectiveSection === 'products' && <ProductsManager />}
           {effectiveSection === 'orders' && <OrdersManager />}

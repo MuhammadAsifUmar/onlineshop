@@ -378,6 +378,25 @@ export function useVerifyShop() {
   })
 }
 
+/* ------------------------------ PLATFORM SETTINGS ---------------------------- */
+
+export function usePlatformSettings() {
+  return useQuery<Record<string, string>>({
+    queryKey: ['platform-settings'],
+    queryFn: () => apiFetch('/api/admin/platform'),
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useSavePlatformSettings() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (settings: Record<string, string>) =>
+      apiFetch('/api/admin/platform', { method: 'PUT', body: JSON.stringify(settings) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['platform-settings'] }),
+  })
+}
+
 /* ------------------------------ RECOMMENDATIONS ------------------------------ */
 
 export function useRecommendations(

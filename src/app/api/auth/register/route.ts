@@ -48,6 +48,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 })
     }
 
+    // Determine first-user status early (used by the registrations gate below).
+    const userCount = await db.user.count()
+    const isFirst = userCount === 0
+
+    // Platform control: super admin can disable new seller registrations.
+    if (!isFirst) {
+      const regSetting = await db.setting.findUnique({ where: { key: 'registrationsEnabled' } })
+      if (regSetting?.value === 'false') {
+        return NextResponse.json(
+          { error: 'New seller registrations are currently paused by the platform owner. Please contact us via the Contact page to apply.' },
+          { status: 403 }
+        )
+      }
+    }
+
     // Validate city if provided
     if (cityId) {
       const city = await db.city.findUnique({ where: { id: cityId } })
@@ -56,8 +71,6 @@ export async function POST(req: NextRequest) {
 
     // The first user to register becomes the super admin (platform owner) — approved.
     // Every later registration is a shop_admin with status "pending" (needs approval).
-    const userCount = await db.user.count()
-    const isFirst = userCount === 0
     const role = isFirst ? 'super_admin' : 'shop_admin'
     const status = isFirst ? 'approved' : 'pending'
     const permissions = isFirst ? '[]' : JSON.stringify(DEFAULT_SELLER_CAPABILITIES)

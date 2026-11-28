@@ -40,6 +40,8 @@ export type Product = {
   price: number
   compareAtPrice: number | null
   image: string
+  images: string[]
+  videoUrl: string | null
   stock: number
   category: string | null
   tags: string[]
@@ -48,6 +50,8 @@ export type Product = {
   reviewsCount: number
   isActive: boolean
   featured: boolean
+  pinned: boolean
+  blocked: boolean
   shopId: string
   brandId: string | null
   freeShipping: boolean
@@ -191,8 +195,10 @@ export type Review = {
   title: string
   body: string
   imageUrl: string | null
+  images: string[]
   status: 'pending' | 'approved' | 'rejected'
   adminReply: string | null
+  verified: boolean
   createdAt: string
 }
 

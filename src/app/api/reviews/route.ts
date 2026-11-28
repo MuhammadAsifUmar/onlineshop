@@ -1,10 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 
-const normalize = (r: any) => ({
-  ...r,
-  createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
-})
+const normalize = (r: any) => {
+  let images: string[] = []
+  try { images = JSON.parse(r.images || '[]') } catch { images = [] }
+  return {
+    ...r,
+    images,
+    createdAt: r.createdAt instanceof Date ? r.createdAt.toISOString() : String(r.createdAt),
+  }
+}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
@@ -20,12 +25,21 @@ export async function GET(req: NextRequest) {
   return NextResponse.json(reviews.map(normalize))
 }
 
+/**
+ * POST /api/reviews — customer submits a product review (goes to pending).
+ * Body: { productId, productName, customerName, customerEmail, rating, title?, body?, imageUrl?, images? }
+ *   `images` is an array of up to 5 photo URLs the customer uploaded (reviewer photos).
+ */
 export async function POST(req: NextRequest) {
   const body = await req.json()
-  const { productId, productName, customerName, customerEmail, rating, title, body: reviewBody, imageUrl } = body
+  const { productId, productName, customerName, customerEmail, rating, title, body: reviewBody, imageUrl, images } = body
   if (!productId || !customerName || !rating) {
     return NextResponse.json({ error: 'productId, customerName and rating are required' }, { status: 400 })
   }
+  // sanitize reviewer photo URLs (max 5)
+  const imgs: string[] = Array.isArray(images)
+    ? images.filter((u: any) => typeof u === 'string' && u.startsWith('/')).slice(0, 5)
+    : []
   const review = await db.review.create({
     data: {
       productId,
@@ -36,6 +50,7 @@ export async function POST(req: NextRequest) {
       title: title || '',
       body: reviewBody || '',
       imageUrl: imageUrl || null,
+      images: JSON.stringify(imgs),
       status: 'pending',
     },
   })

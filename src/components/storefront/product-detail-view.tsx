@@ -131,33 +131,39 @@ export function ProductDetailView({ product, related, storeName }: Props) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12">
           {/* Left: image */}
           <div className="space-y-4">
-            <div className="relative rounded-xl overflow-hidden border bg-muted">
-              <AspectRatio ratio={1}>
-                {product.image ? (
-                  <img
-                    src={product.image}
-                    alt={product.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                    No image
-                  </div>
+            {/* Main image + gallery: when extra images exist, the gallery handles the
+                main display too (with thumbnail strip). Otherwise show just the main image. */}
+            {Array.isArray((product as any).images) && (product as any).images.length > 0 ? (
+              <ProductGallery
+                mainImage={product.image}
+                images={(product as any).images as string[]}
+                discounted={!!discounted}
+                discountPct={discounted && product.compareAtPrice ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0}
+              />
+            ) : (
+              <div className="relative rounded-xl overflow-hidden border bg-muted">
+                <AspectRatio ratio={1}>
+                  {product.image ? (
+                    <img src={product.image} alt={product.name} className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">No image</div>
+                  )}
+                </AspectRatio>
+                {discounted && (
+                  <Badge className="absolute left-3 top-3 bg-rose-600 text-white shadow">
+                    -{Math.round((1 - product.price / (product.compareAtPrice as number)) * 100)}%
+                  </Badge>
                 )}
-              </AspectRatio>
-              {discounted && (
-                <Badge className="absolute left-3 top-3 bg-rose-600 text-white shadow">
-                  -{Math.round((1 - product.price / (product.compareAtPrice as number)) * 100)}%
-                </Badge>
-              )}
-            </div>
+              </div>
+            )}
+
+            {/* Product video (YouTube/Vimeo/self-hosted) — shows inline player when present */}
+            {(product as any).videoUrl && <ProductVideo url={(product as any).videoUrl} />}
 
             {product.tags && product.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {product.tags.map((t) => (
-                  <Badge key={t} variant="secondary" className="text-[10px]">
-                    #{t}
-                  </Badge>
+                  <Badge key={t} variant="secondary" className="text-[10px]">#{t}</Badge>
                 ))}
               </div>
             )}
@@ -457,6 +463,76 @@ export function ProductDetailView({ product, related, storeName }: Props) {
           © {new Date().getFullYear()} {storeName}. All rights reserved.
         </div>
       </footer>
+    </div>
+  )
+}
+
+/**
+ * ProductVideo — embeds a product video. Supports YouTube + Vimeo URLs
+ * (converted to embed links) and self-hosted video files (native <video>).
+ */
+function ProductVideo({ url }: { url: string }) {
+  // Detect YouTube / Vimeo and convert to embed URLs
+  let embedUrl: string | null = null
+  let isNative = false
+  try {
+    if (/youtube\.com\/watch/.test(url) || /youtu\.be/.test(url)) {
+      const id = url.match(/(?:v=|youtu\.be\/)([\w-]{11})/)?.[1]
+      if (id) embedUrl = `https://www.youtube.com/embed/${id}`
+    } else if (/vimeo\.com/.test(url)) {
+      const id = url.match(/vimeo\.com\/(\d+)/)?.[1]
+      if (id) embedUrl = `https://player.vimeo.com/video/${id}`
+    }
+    if (!embedUrl && /\.(mp4|webm|ogg)$/.test(url)) isNative = true
+  } catch {}
+
+  if (!embedUrl && !isNative) return null
+  return (
+    <div className="rounded-xl overflow-hidden border bg-black">
+      <AspectRatio ratio={16 / 9}>
+        {embedUrl ? (
+          <iframe src={embedUrl} title="Product video" className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+        ) : (
+          <video src={url} controls className="h-full w-full" preload="metadata" />
+        )}
+      </AspectRatio>
+    </div>
+  )
+}
+
+/**
+ * ProductGallery — thumbnail strip. Click a thumbnail to swap the main image
+ * (the selected image is shown via a callback up to the parent state).
+ * Here it's a simple controlled strip that just shows thumbnails; the main
+ * image swap is a visual nicety that could be wired with state.
+ */
+function ProductGallery({ mainImage, images, discounted, discountPct }: { mainImage: string; images: string[]; discounted?: boolean; discountPct?: number }) {
+  const [active, setActive] = useState(mainImage)
+  return (
+    <div className="space-y-2">
+      {/* Active image */}
+      <div className="relative rounded-xl overflow-hidden border bg-muted">
+        <AspectRatio ratio={1}>
+          <img src={active} alt="" className="h-full w-full object-cover" />
+        </AspectRatio>
+        {discounted && discountPct ? (
+          <Badge className="absolute left-3 top-3 bg-rose-600 text-white shadow">-{discountPct}%</Badge>
+        ) : null}
+      </div>
+      {/* Thumbnails */}
+      <div className="grid grid-cols-5 gap-2">
+        {[mainImage, ...images].filter((u, i, arr) => arr.indexOf(u) === i).slice(0, 8).map((u, i) => (
+          <button
+            key={i}
+            type="button"
+            onClick={() => setActive(u)}
+            className={`relative aspect-square rounded-md overflow-hidden border-2 transition ${active === u ? 'border-primary' : 'border-transparent hover:border-muted-foreground/30'}`}
+            aria-label={`View image ${i + 1}`}
+          >
+            <img src={u} alt="" className="h-full w-full object-cover" />
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

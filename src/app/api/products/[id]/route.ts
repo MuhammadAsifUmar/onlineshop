@@ -44,6 +44,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   const ok = await authorize(existing)
   if (!ok) return NextResponse.json({ error: 'You can only edit products in your own shop' }, { status: 403 })
 
+  const me = await getCurrentUser()
   const body = await req.json()
   const data: any = {}
   for (const k of ['name', 'description', 'image', 'category', 'isActive', 'featured', 'shopId', 'seoTitle', 'seoDescription', 'brandId', 'cityId']) {
@@ -56,6 +57,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body.rating !== undefined) data.rating = Number(body.rating)
   if (body.reviewsCount !== undefined) data.reviewsCount = Number(body.reviewsCount)
   if (body.freeShipping !== undefined) data.freeShipping = !!body.freeShipping
+  if (body.videoUrl !== undefined) data.videoUrl = body.videoUrl || null
+  // Product image gallery (JSON array)
+  if (Array.isArray(body.images)) {
+    data.images = JSON.stringify(body.images.filter((u: any) => typeof u === 'string').slice(0, 8))
+  }
+  // Platform control — super admin only can pin/block a product.
+  if (body.pinned !== undefined && me?.role === 'super_admin') data.pinned = !!body.pinned
+  if (body.blocked !== undefined && me?.role === 'super_admin') data.blocked = !!body.blocked
   if (Array.isArray(body.tags)) data.tags = JSON.stringify(body.tags)
   // Bulk tier pricing (Alibaba-style): [{qty: 3, price: 850}]
   if (Array.isArray(body.priceBreaks)) {
@@ -66,7 +75,6 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     )
   }
   // A shop_admin must not move their product into another shop.
-  const me = await getCurrentUser()
   if (me?.role === 'shop_admin') delete data.shopId
   if (body.name && body.name !== existing.name) {
     const slug = body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')

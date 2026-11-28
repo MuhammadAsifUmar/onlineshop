@@ -17,9 +17,9 @@ type Props = {
 }
 
 /**
- * Customer-facing review form. Shown on the product quick view.
- * Customers can rate (1-5 stars), write a title + body, and optionally
- * upload a photo. Submissions go to "pending" status for admin moderation.
+ * Customer-facing review form. Customers can rate (1-5 stars), write a title
+ * + body, and upload up to 5 photos (reviewer photos — shown on the storefront
+ * once the review is approved). Submissions go to "pending" for moderation.
  */
 export function ReviewForm({ productId, productName, onSubmitted }: Props) {
   const createReview = useCreateReview()
@@ -29,7 +29,7 @@ export function ReviewForm({ productId, productName, onSubmitted }: Props) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [body, setBody] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
+  const [images, setImages] = useState<string[]>([])
   const [uploading, setUploading] = useState(false)
 
   const handleFile = async (file: File) => {
@@ -39,6 +39,10 @@ export function ReviewForm({ productId, productName, onSubmitted }: Props) {
     }
     if (file.size > 5 * 1024 * 1024) {
       toast.error('Image too large (max 5 MB)')
+      return
+    }
+    if (images.length >= 5) {
+      toast.error('You can upload up to 5 photos')
       return
     }
     setUploading(true)
@@ -52,7 +56,7 @@ export function ReviewForm({ productId, productName, onSubmitted }: Props) {
         setUploading(false)
         return
       }
-      setImageUrl(data.url)
+      setImages((arr) => [...arr, data.url])
       toast.success('Photo added')
     } catch (err: any) {
       toast.error('Upload failed', { description: err.message })
@@ -84,14 +88,15 @@ export function ReviewForm({ productId, productName, onSubmitted }: Props) {
         rating,
         title: title.trim(),
         body: body.trim(),
-        imageUrl: imageUrl || null,
-      },
+        imageUrl: images[0] || null,
+        images,
+      } as any,
       {
         onSuccess: () => {
           toast.success('Review submitted!', {
             description: 'Thank you! Your review will appear once approved by the store.',
           })
-          setRating(0); setTitle(''); setName(''); setEmail(''); setBody(''); setImageUrl('')
+          setRating(0); setTitle(''); setName(''); setEmail(''); setBody(''); setImages([])
           onSubmitted?.()
         },
         onError: (err: any) => toast.error('Failed to submit', { description: err.message }),
@@ -124,9 +129,7 @@ export function ReviewForm({ productId, productName, onSubmitted }: Props) {
             </button>
           ))}
           {rating > 0 && (
-            <span className="ml-2 text-sm text-muted-foreground">
-              {rating} of 5
-            </span>
+            <span className="ml-2 text-sm text-muted-foreground">{rating} of 5</span>
           )}
         </div>
       </div>
@@ -159,37 +162,31 @@ export function ReviewForm({ productId, productName, onSubmitted }: Props) {
         />
       </div>
 
-      {/* Photo upload */}
+      {/* Reviewer photos — up to 5 */}
       <div className="space-y-1">
-        <Label className="text-sm">Add a photo (optional)</Label>
-        <div className="flex items-center gap-3">
-          {imageUrl ? (
-            <div className="relative size-16 rounded-md overflow-hidden border bg-muted shrink-0">
-              <img src={imageUrl} alt="Review photo" className="h-full w-full object-cover" />
+        <Label className="text-sm">Add photos (optional, up to 5)</Label>
+        <div className="flex flex-wrap items-center gap-2">
+          {images.map((url, i) => (
+            <div key={i} className="relative size-16 rounded-md overflow-hidden border bg-muted shrink-0">
+              <img src={url} alt={`Review photo ${i + 1}`} className="h-full w-full object-cover" />
               <button
                 type="button"
-                onClick={() => setImageUrl('')}
+                onClick={() => setImages((arr) => arr.filter((_, idx) => idx !== i))}
                 className="absolute top-0.5 right-0.5 size-5 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-black/90"
-                aria-label="Remove photo"
+                aria-label={`Remove photo ${i + 1}`}
               >
                 <X className="size-3" />
               </button>
             </div>
-          ) : (
+          ))}
+          {images.length < 5 && (
             <label
               htmlFor="rv-photo"
               className="size-16 rounded-md border-2 border-dashed flex flex-col items-center justify-center cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors bg-muted/30"
             >
-              {uploading ? (
-                <Loader2 className="size-5 animate-spin text-muted-foreground" />
-              ) : (
-                <ImagePlus className="size-5 text-muted-foreground" />
-              )}
+              {uploading ? <Loader2 className="size-5 animate-spin text-muted-foreground" /> : <ImagePlus className="size-5 text-muted-foreground" />}
             </label>
           )}
-          <p className="text-xs text-muted-foreground flex-1">
-            Show other customers your purchase. JPG/PNG, max 5 MB. Photos are reviewed before publishing.
-          </p>
           <input
             id="rv-photo"
             type="file"
@@ -202,6 +199,7 @@ export function ReviewForm({ productId, productName, onSubmitted }: Props) {
             }}
           />
         </div>
+        <p className="text-xs text-muted-foreground">Show other customers your purchase. JPG/PNG, max 5 MB each. Photos are reviewed before publishing.</p>
       </div>
 
       <Button type="submit" disabled={createReview.isPending || uploading} className="w-full sm:w-auto">

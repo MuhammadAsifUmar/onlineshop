@@ -52,6 +52,10 @@ export function normalizeProduct(p: {
   isActive: boolean
   featured: boolean
   shopId: string
+  videoUrl?: string | null
+  images?: string
+  pinned?: boolean
+  blocked?: boolean
   brandId?: string | null
   freeShipping?: boolean
   cityId?: string | null
@@ -72,10 +76,20 @@ export function normalizeProduct(p: {
   } catch {
     priceBreaks = []
   }
+  let images: string[] = []
+  try {
+    images = JSON.parse((p as any).images || '[]')
+  } catch {
+    images = []
+  }
   return {
     ...p,
     tags,
+    images,
     priceBreaks,
+    videoUrl: p.videoUrl ?? null,
+    pinned: p.pinned ?? false,
+    blocked: p.blocked ?? false,
     brandId: p.brandId ?? null,
     freeShipping: p.freeShipping ?? false,
     cityId: p.cityId ?? null,

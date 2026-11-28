@@ -58,6 +58,8 @@ type FormState = {
   price: string
   compareAtPrice: string
   image: string
+  videoUrl: string
+  images: string // comma-separated for the textarea, converted to/from array
   stock: string
   category: string
   tags: string
@@ -68,6 +70,8 @@ type FormState = {
   freeShipping: boolean
   isActive: boolean
   featured: boolean
+  pinned: boolean
+  blocked: boolean
   seoTitle: string
   seoDescription: string
   priceBreaks: TierForm[]
@@ -79,6 +83,8 @@ const EMPTY_FORM: FormState = {
   price: '',
   compareAtPrice: '',
   image: '',
+  videoUrl: '',
+  images: '',
   stock: '0',
   category: '',
   tags: '',
@@ -89,6 +95,8 @@ const EMPTY_FORM: FormState = {
   freeShipping: false,
   isActive: true,
   featured: false,
+  pinned: false,
+  blocked: false,
   seoTitle: '',
   seoDescription: '',
   priceBreaks: [],
@@ -131,6 +139,8 @@ export function ProductsManager() {
       price: String(p.price ?? ''),
       compareAtPrice: p.compareAtPrice != null ? String(p.compareAtPrice) : '',
       image: p.image,
+      videoUrl: (p as any).videoUrl || '',
+      images: Array.isArray((p as any).images) ? (p as any).images.join('\n') : '',
       stock: String(p.stock ?? 0),
       category: p.category ?? '',
       tags: Array.isArray(p.tags) ? p.tags.join(', ') : '',
@@ -141,6 +151,8 @@ export function ProductsManager() {
       freeShipping: !!p.freeShipping,
       isActive: p.isActive,
       featured: p.featured,
+      pinned: !!(p as any).pinned,
+      blocked: !!(p as any).blocked,
       seoTitle: p.seoTitle ?? '',
       seoDescription: p.seoDescription ?? '',
       priceBreaks: (p.priceBreaks ?? []).map((b) => ({ qty: String(b.qty), price: String(b.price) })),
@@ -176,6 +188,9 @@ export function ProductsManager() {
         ? Number(form.compareAtPrice)
         : null,
       image: form.image.trim(),
+      videoUrl: form.videoUrl.trim() || null,
+      // images textarea: one URL per line → array (max 8)
+      images: form.images.split('\n').map((u) => u.trim()).filter(Boolean).slice(0, 8),
       stock: Number(form.stock || 0),
       category: form.category.trim() || null,
       tags: form.tags
@@ -189,6 +204,8 @@ export function ProductsManager() {
       freeShipping: form.freeShipping,
       isActive: form.isActive,
       featured: form.featured,
+      pinned: form.pinned,
+      blocked: form.blocked,
       seoTitle: form.seoTitle.trim() || null,
       seoDescription: form.seoDescription.trim() || null,
       priceBreaks: sortedTiers,
@@ -562,12 +579,54 @@ export function ProductsManager() {
 
             <div className="sm:col-span-2">
               <ImageUpload
-                label="Product image"
+                label="Product image (main)"
                 value={form.image}
                 onChange={(url) => setForm({ ...form, image: url })}
                 size="lg"
                 hint="Drag-and-drop or click to upload. JPG, PNG, WebP — max 10 MB."
               />
+            </div>
+
+            {/* Product video (YouTube/Vimeo URL or self-hosted) — shown on the storefront detail page */}
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="p-video">Product video URL (optional)</Label>
+              <Input
+                id="p-video"
+                value={form.videoUrl}
+                onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
+                placeholder="https://youtube.com/watch?v=…  or  /uploads/my-product.mp4"
+              />
+              <p className="text-xs text-muted-foreground">A demo/unboxing video shown on the product page. Paste a YouTube/Vimeo link or an uploaded video URL.</p>
+            </div>
+
+            {/* Image gallery (one URL per line) — thumbnail strip on the product page */}
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="p-images">Image gallery (one URL per line, up to 8)</Label>
+              <Textarea
+                id="p-images"
+                value={form.images}
+                onChange={(e) => setForm({ ...form, images: e.target.value })}
+                rows={3}
+                placeholder="/uploads/img1.jpg&#10;/uploads/img2.jpg&#10;/uploads/img3.jpg"
+              />
+              <p className="text-xs text-muted-foreground">Extra product photos. The main image above is the thumbnail; these appear as a gallery on the product page.</p>
+            </div>
+
+            {/* Platform control (super admin only) — pin to homepage / block from storefront */}
+            <div className="sm:col-span-2 flex flex-wrap gap-6 rounded-lg border bg-muted/30 p-3">
+              <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground self-center">Platform control</div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Switch checked={form.featured} onCheckedChange={(v) => setForm({ ...form, featured: v })} />
+                <span className="text-sm">Featured (seller can set)</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Switch checked={form.pinned} onCheckedChange={(v) => setForm({ ...form, pinned: v })} />
+                <span className="text-sm">Pin to homepage (super admin)</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <Switch checked={form.blocked} onCheckedChange={(v) => setForm({ ...form, blocked: v })} />
+                <span className="text-sm text-rose-600">Block from storefront (super admin)</span>
+              </label>
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">

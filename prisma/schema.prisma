@@ -245,6 +245,16 @@ model Product {
   city          City?    @relation(fields: [cityId], references: [id], onDelete: SetNull)
   // Anonymous product views — power "Trending" + "Recommended for you".
   views         ProductView[]
+  // Rich media — product video (YouTube/Vimeo URL or self-hosted) + a gallery
+  // of additional images (JSON array of URLs). The first image is the main
+  // thumbnail; extra images show as a thumbnail strip on the product page.
+  videoUrl      String?
+  images        String   @default("[]") // JSON array of image URLs (gallery)
+  // Super-admin platform control: a product can be "pinned" to the homepage
+  // featured carousel regardless of its own `featured` flag, and "platform
+  // blocked" to force it offline without deleting it.
+  pinned        Boolean  @default(false) // super admin pin to homepage hero
+  blocked       Boolean  @default(false) // super admin force-offline
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -255,6 +265,7 @@ model Product {
   @@index([brandId])
   @@index([cityId])
   @@index([freeShipping])
+  @@index([pinned])
 }
 
 // Anonymous product-detail views — the raw signal for the recommendation
@@ -465,9 +476,11 @@ model Review {
   rating      Int      // 1-5
   title       String   @default("")
   body        String   @default("")
-  imageUrl    String?  // optional customer photo
+  imageUrl    String?  // optional single customer photo (legacy, kept for compat)
+  images      String   @default("[]") // JSON array of customer-uploaded photo URLs (up to 5)
   status      String   @default("pending") // pending | approved | rejected
   adminReply  String?  // admin response shown publicly
+  verified    Boolean  @default(false) // super admin / shop admin marks "verified buyer"
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
