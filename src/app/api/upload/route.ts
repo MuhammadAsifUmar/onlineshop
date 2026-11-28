@@ -6,27 +6,36 @@ import crypto from 'node:crypto'
 export const runtime = 'nodejs'
 
 /**
- * POST /api/upload — multipart image upload.
+ * POST /api/upload — multipart file upload (images + videos).
  *
- * Accepts a single `file` field (image/*), validates type + size, saves it to
+ * Accepts a single `file` field. Validates type + size, saves to
  * `public/uploads/<uuid>.<ext>` on disk, and returns { url, fileName, size }.
  *
  * The URL is relative ("/uploads/…") so it works on any host/domain — including
  * after deployment (Vercel/Supabase migrate this to Storage with the same shape).
  *
  * Used by: admin hero banners, product/shop images, logo upload in settings,
- * blog article covers, and customer review photos.
+ * blog article covers, customer review photos, AND product videos + image
+ * galleries (sellers upload directly — no URL pasting needed).
  */
 
-const MAX_SIZE = 10 * 1024 * 1024 // 10 MB — matches the client-side check
+const MAX_SIZE = 10 * 1024 * 1024 // 10 MB for images
+const MAX_VIDEO_SIZE = 50 * 1024 * 1024 // 50 MB for videos
 
-const ALLOWED: Record<string, string> = {
+const ALLOWED_IMAGES: Record<string, string> = {
   'image/jpeg': 'jpg',
   'image/png': 'png',
   'image/webp': 'webp',
   'image/gif': 'gif',
   'image/svg+xml': 'svg',
   'image/avif': 'avif',
+}
+
+const ALLOWED_VIDEOS: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/ogg': 'ogv',
+  'video/quicktime': 'mov',
 }
 
 export async function POST(req: NextRequest) {
@@ -38,17 +47,27 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
     }
 
-    const ext = ALLOWED[file.type]
-    if (!ext) {
+    const isImage = file.type.startsWith('image/')
+    const isVideo = file.type.startsWith('video/')
+    if (!isImage && !isVideo) {
       return NextResponse.json(
-        { error: `Unsupported image type: ${file.type || 'unknown'}. Use JPG, PNG, WebP, GIF, SVG or AVIF.` },
+        { error: `Unsupported file type: ${file.type || 'unknown'}. Use JPG, PNG, WebP, GIF, SVG, AVIF (images) or MP4, WebM, MOV (videos).` },
         { status: 415 }
       )
     }
 
-    if (file.size > MAX_SIZE) {
+    const ext = (isImage ? ALLOWED_IMAGES : ALLOWED_VIDEOS)[file.type]
+    if (!ext) {
       return NextResponse.json(
-        { error: `Image too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max 10 MB.` },
+        { error: `Unsupported ${isImage ? 'image' : 'video'} type: ${file.type}.` },
+        { status: 415 }
+      )
+    }
+
+    const max = isImage ? MAX_SIZE : MAX_VIDEO_SIZE
+    if (file.size > max) {
+      return NextResponse.json(
+        { error: `File too large (${(file.size / 1024 / 1024).toFixed(1)} MB). Max ${(max / 1024 / 1024)} MB for ${isImage ? 'images' : 'videos'}.` },
         { status: 413 }
       )
     }
@@ -70,7 +89,7 @@ export async function POST(req: NextRequest) {
     const name = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`
     await writeFile(path.join(dir, name), buffer)
 
-    return NextResponse.json({ url: `/uploads/${name}`, fileName: name, size: file.size })
+    return NextResponse.json({ url: `/uploads/${name}`, fileName: name, size: file.size, kind: isImage ? 'image' : 'video' })
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Unknown upload error'
     console.error('[upload] failed:', message)

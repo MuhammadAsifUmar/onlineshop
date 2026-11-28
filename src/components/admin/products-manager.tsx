@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { ImageUpload } from './image-upload'
+import { ImageUpload, VideoUpload, MultiImageUpload } from './image-upload'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Switch } from '@/components/ui/switch'
@@ -59,7 +59,7 @@ type FormState = {
   compareAtPrice: string
   image: string
   videoUrl: string
-  images: string // comma-separated for the textarea, converted to/from array
+  images: string[] // image gallery (array of uploaded URLs)
   stock: string
   category: string
   tags: string
@@ -84,7 +84,7 @@ const EMPTY_FORM: FormState = {
   compareAtPrice: '',
   image: '',
   videoUrl: '',
-  images: '',
+  images: [],
   stock: '0',
   category: '',
   tags: '',
@@ -140,7 +140,7 @@ export function ProductsManager() {
       compareAtPrice: p.compareAtPrice != null ? String(p.compareAtPrice) : '',
       image: p.image,
       videoUrl: (p as any).videoUrl || '',
-      images: Array.isArray((p as any).images) ? (p as any).images.join('\n') : '',
+      images: Array.isArray((p as any).images) ? (p as any).images : [],
       stock: String(p.stock ?? 0),
       category: p.category ?? '',
       tags: Array.isArray(p.tags) ? p.tags.join(', ') : '',
@@ -189,8 +189,7 @@ export function ProductsManager() {
         : null,
       image: form.image.trim(),
       videoUrl: form.videoUrl.trim() || null,
-      // images textarea: one URL per line → array (max 8)
-      images: form.images.split('\n').map((u) => u.trim()).filter(Boolean).slice(0, 8),
+      images: form.images.slice(0, 8),
       stock: Number(form.stock || 0),
       category: form.category.trim() || null,
       tags: form.tags
@@ -587,29 +586,25 @@ export function ProductsManager() {
               />
             </div>
 
-            {/* Product video (YouTube/Vimeo URL or self-hosted) — shown on the storefront detail page */}
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="p-video">Product video URL (optional)</Label>
-              <Input
-                id="p-video"
+            {/* Product video — upload directly (no URL pasting needed) */}
+            <div className="sm:col-span-2">
+              <VideoUpload
+                label="Product video (optional)"
                 value={form.videoUrl}
-                onChange={(e) => setForm({ ...form, videoUrl: e.target.value })}
-                placeholder="https://youtube.com/watch?v=…  or  /uploads/my-product.mp4"
+                onChange={(url) => setForm({ ...form, videoUrl: url })}
+                hint="Upload a demo / unboxing video. MP4, WebM, MOV — max 50 MB. Shown on the product page."
               />
-              <p className="text-xs text-muted-foreground">A demo/unboxing video shown on the product page. Paste a YouTube/Vimeo link or an uploaded video URL.</p>
             </div>
 
-            {/* Image gallery (one URL per line) — thumbnail strip on the product page */}
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="p-images">Image gallery (one URL per line, up to 8)</Label>
-              <Textarea
-                id="p-images"
+            {/* Image gallery — upload multiple, drag-drop, reorder */}
+            <div className="sm:col-span-2">
+              <MultiImageUpload
+                label="Image gallery (optional, up to 8)"
                 value={form.images}
-                onChange={(e) => setForm({ ...form, images: e.target.value })}
-                rows={3}
-                placeholder="/uploads/img1.jpg&#10;/uploads/img2.jpg&#10;/uploads/img3.jpg"
+                onChange={(urls) => setForm({ ...form, images: urls })}
+                hint="Extra product photos. Click the + tile or drag-and-drop multiple images. Hover an image to reorder or remove."
+                max={8}
               />
-              <p className="text-xs text-muted-foreground">Extra product photos. The main image above is the thumbnail; these appear as a gallery on the product page.</p>
             </div>
 
             {/* Platform control (super admin only) — pin to homepage / block from storefront */}
