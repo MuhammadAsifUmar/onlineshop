@@ -49,12 +49,20 @@ export default async function CategoryPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <CategoryView
         category={category}
-        products={products.map((p) => ({
-          ...p,
-          // priceBreaks arrives as a JSON string from Prisma — normalize
-          priceBreaks: parsePriceBreaks((p as any).priceBreaks),
-          createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : String(p.createdAt),
-        }))}
+        products={products.map((p) => {
+          let tags: string[] = []
+          try { tags = JSON.parse((p as any).tags || '[]') } catch { tags = [] }
+          return {
+            ...p,
+            tags,
+            priceBreaks: parsePriceBreaks((p as any).priceBreaks),
+            createdAt: p.createdAt instanceof Date ? p.createdAt.toISOString() : String(p.createdAt),
+            shop: p.shop ? {
+              ...p.shop,
+              createdAt: p.shop.createdAt instanceof Date ? p.shop.createdAt.toISOString() : String(p.shop.createdAt),
+            } : undefined,
+          } as any
+        })}
         storeName={smap.storeName || "Asif's Brothers Store"}
       />
     </>

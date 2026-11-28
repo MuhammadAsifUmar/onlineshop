@@ -410,6 +410,7 @@ function SearchAutocomplete({
   searchValue,
   onSearchChange,
   placeholder,
+  currency,
 }: {
   searchValue: string
   onSearchChange: (value: string) => void

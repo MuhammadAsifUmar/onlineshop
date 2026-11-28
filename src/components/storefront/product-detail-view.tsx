@@ -138,7 +138,6 @@ export function ProductDetailView({ product, related, storeName }: Props) {
                     src={product.image}
                     alt={product.name}
                     className="h-full w-full object-cover"
-                    priority
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-muted-foreground">

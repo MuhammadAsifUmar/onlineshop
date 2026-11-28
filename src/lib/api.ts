@@ -111,6 +111,14 @@ export function parsePriceBreaks(value: unknown): { qty: number; price: number }
 export function normalizeShop(s: any) {
   return {
     ...s,
+    status: s.status || 'approved',
+    contactWhatsapp: s.contactWhatsapp ?? null,
+    contactEmail: s.contactEmail ?? null,
+    contactPhone: s.contactPhone ?? null,
+    contactInstructions: s.contactInstructions ?? null,
+    commissionPercent: s.commissionPercent ?? 0,
+    verificationLevel: s.verificationLevel || 'none',
+    trustScore: s.trustScore ?? 0,
     createdAt: s.createdAt instanceof Date ? s.createdAt.toISOString() : String(s.createdAt),
   }
 }

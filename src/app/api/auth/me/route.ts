@@ -17,7 +17,7 @@ export async function GET() {
     return NextResponse.json({ user: null, shop: null, needsBootstrap: anyUsers === 0 })
   }
 
-  let shop = null
+  let shop: { id: string; name: string; slug: string; logo: string; color: string } | null = null
   if (user.role === 'shop_admin') {
     shop = await db.shop.findFirst({
       where: { ownerId: user.id },

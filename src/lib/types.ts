@@ -14,6 +14,17 @@ export type Shop = {
   featured: boolean
   ownerId: string | null
   cityId: string | null
+  // Approval workflow
+  status: 'pending' | 'approved' | 'rejected' | 'suspended'
+  // Per-shop communication channel (set by super admin)
+  contactWhatsapp: string | null
+  contactEmail: string | null
+  contactPhone: string | null
+  contactInstructions: string | null
+  // Commission + verification + trust
+  commissionPercent: number
+  verificationLevel: 'none' | 'basic' | 'verified' | 'premium'
+  trustScore: number
   createdAt: string
   productCount?: number
 }
@@ -256,12 +267,23 @@ export type Order = {
   itemsJson: string
   items?: OrderItem[]
   shopId: string | null
+  // Discount applied at checkout
+  discountCode: string | null
+  discountAmount: number
   // Payment confirmation workflow
   paymentStatus: 'unpaid' | 'received' | 'refunded'
   paymentMethod: string | null
   paymentNotes: string | null
   paymentConfirmedAt: string | null
   paymentConfirmedBy: string | null
+  // Delivery time tracking
+  shippedAt: string | null
+  deliveredAt: string | null
+  deliveryDays: number | null
+  courierSlug: string | null
+  trackingNumber: string | null
+  // Buyer account link
+  userId: string | null
   createdAt: string
 }
 

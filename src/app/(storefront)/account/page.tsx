@@ -215,13 +215,13 @@ export default function AccountPage() {
         {/* Profile summary */}
         <div className="mb-6 flex flex-wrap items-center gap-4">
           <div className="flex size-16 items-center justify-center rounded-full bg-primary/15 text-xl font-bold text-primary">
-            {profile.name.charAt(0).toUpperCase()}
+            {profile?.name?.charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-tight">{profile.name}</h1>
-            <p className="text-sm text-muted-foreground">{profile.email}</p>
-            {profile.phone && (
-              <p className="text-xs text-muted-foreground">{profile.phone}</p>
+            <h1 className="text-xl font-bold tracking-tight">{profile?.name}</h1>
+            <p className="text-sm text-muted-foreground">{profile?.email}</p>
+            {profile?.phone && (
+              <p className="text-xs text-muted-foreground">{profile?.phone}</p>
             )}
           </div>
         </div>

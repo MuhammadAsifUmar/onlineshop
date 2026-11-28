@@ -49,10 +49,10 @@ export const qk = {
 /** Resolve the signed-in marketplace user on mount; syncs the auth store. */
 export function useAuth() {
   const setUser = useAuthStore((s) => s.setUser)
-  return useQuery<{ user: AuthUser | null; shop: any }>({
+  return useQuery<{ user: AuthUser | null; shop: any; needsBootstrap?: boolean }>({
     queryKey: qk.auth,
     queryFn: async () => {
-      const data = await apiFetch<{ user: AuthUser | null; shop: any }>('/api/auth/me')
+      const data = await apiFetch<{ user: AuthUser | null; shop: any; needsBootstrap?: boolean }>('/api/auth/me')
       setUser(data.user, data.shop)
       return data
     },

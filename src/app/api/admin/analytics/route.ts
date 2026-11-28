@@ -58,7 +58,7 @@ export async function GET(req: NextRequest) {
     // Orders + revenue trend for forecasting
     const orders = await db.order.findMany({
       where: { createdAt: { gte: new Date(Date.now() - 90 * 24 * 60 * 60 * 1000) } },
-      select: { total: true, status: true, createdAt: true, shopId: true, courierSlug: true, deliveredAt: true, shippedAt: true, deliveryDays: true },
+      select: { total: true, status: true, createdAt: true, shopId: true, courierSlug: true, deliveredAt: true, shippedAt: true, deliveryDays: true, paymentStatus: true, itemsJson: true },
       take: 5000,
     })
 
@@ -169,7 +169,7 @@ export async function GET(req: NextRequest) {
       topShopsByRevenue: topShops,
       deliveryPerformance: { avgDeliveryDays, couriers: courierPerformance, deliveredCount: delivered.length },
       orderStatusTrend: orderTrend,
-      recentVisitors,
+      recentVisitors: recentVisits,
       verifiedSellers,
       totalShops: shops.length,
     })

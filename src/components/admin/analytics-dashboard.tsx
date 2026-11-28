@@ -244,7 +244,7 @@ export function AnalyticsDashboard() {
                 <MapPin className="size-3.5 text-muted-foreground shrink-0" />
                 <span className="font-medium truncate flex-1">{v.location}</span>
                 <Badge variant="outline" className="text-xs capitalize">{v.device || '?'}</Badge>
-                <Badge variant="ghost" className="text-xs">{v.source}</Badge>
+                <Badge variant="secondary" className="text-xs">{v.source}</Badge>
                 <span className="text-xs text-muted-foreground w-16 text-right">{new Date(v.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
               </div>
             ))}

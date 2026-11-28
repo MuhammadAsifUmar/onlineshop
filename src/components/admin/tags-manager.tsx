@@ -147,7 +147,7 @@ export function TagsManager() {
         text: form.text.trim(),
         icon: form.icon,
         color: form.color,
-        location: form.location,
+        location: form.location as 'trust-strip' | 'footer' | 'announcement',
         link: form.link.trim() || null,
         isActive: form.isActive,
         sortOrder: Number(form.sortOrder || 0),

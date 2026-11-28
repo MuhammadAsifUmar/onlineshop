@@ -27,7 +27,7 @@ export async function PUT(req: NextRequest) {
       perms = DEFAULT_SELLER_CAPABILITIES
     } else if (Array.isArray(body.permissions)) {
       // sanitize to only known capabilities
-      perms = body.permissions.filter((p: any) => typeof p === 'string' && ALL_CAPABILITIES.includes(p))
+      perms = body.permissions.filter((p: any) => typeof p === 'string' && (ALL_CAPABILITIES as string[]).includes(p))
     } else {
       return NextResponse.json({ error: 'permissions[] or reset:true is required' }, { status: 400 })
     }

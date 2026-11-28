@@ -97,10 +97,8 @@ export async function POST(req: NextRequest) {
     const ua = req.headers.get('user-agent')
     const ip = getClientIp(req)
     const host = req.headers.get('host')
-    const [geo, device] = await Promise.all([
-      ip ? lookupGeo(ip).catch(() => ({})) : Promise.resolve({}),
-      Promise.resolve(classifyDevice(ua)),
-    ])
+    const geo: any = ip ? await lookupGeo(ip).catch(() => ({})) : {}
+    const device: any = classifyDevice(ua)
     const source = classifySource(referrer, host)
 
     await db.visit.create({

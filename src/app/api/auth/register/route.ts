@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    let shop = null
+    let shop: any = null
     if (role === 'shop_admin') {
       shop = await db.shop.create({
         data: {
