@@ -54,6 +54,12 @@ export function Topbar({
   const meta = TITLES[section]
   const authUser = useAuthStore((s) => s.user)
   const logout = useLogout()
+  const isSeller = authUser?.role === 'shop_admin'
+
+  // For sellers, personalize the subtitle (their shop, not the whole marketplace).
+  const subtitle = isSeller && section === 'dashboard'
+    ? 'Overview of your shop'
+    : meta.subtitle
 
   const handleLogout = async () => {
     await logout.mutateAsync()
@@ -74,7 +80,7 @@ export function Topbar({
       </Button>
       <div className="flex-1 min-w-0">
         <h1 className="font-semibold text-lg leading-tight truncate">{meta.title}</h1>
-        <p className="text-xs text-muted-foreground truncate">{meta.subtitle}</p>
+        <p className="text-xs text-muted-foreground truncate">{subtitle}</p>
       </div>
 
       <LocaleSwitcher compact />

@@ -1,15 +1,17 @@
 /**
- * Customer profile store for Asif's Brothers Store.
+ * Customer profile store for the marketplace.
  *
- * In demo mode (no Supabase): the customer "signs in" by entering their email + name,
- * which creates a local profile persisted to localStorage. Checkout auto-fills from
- * this profile. Order history is looked up by email.
+ * Phone-first customer accounts (no password — lightweight, like Daraz/Shopify).
+ * The customer signs in with phone + name; we persist a local profile so they
+ * can see their order history (looked up by phone OR email) and check out
+ * faster (auto-filled contact + address).
  *
- * When Supabase Auth is configured (live mode): this same store holds the Supabase
- * user's email + name, but the actual auth is handled by Supabase. The localStorage
- * profile is supplemented by the Supabase session.
+ * Why no password? Customers hate passwords. Phone + name is enough for order
+ * history + fast checkout. The order itself is the "proof of purchase" — they
+ * can always track an order by order number + phone even without signing in.
  *
- * Either way, the customer UX is the same: sign in once → fast checkout → order history.
+ * When Supabase Auth is configured later, this same store holds the Supabase
+ * user's phone/email/name, but the actual auth is handled by Supabase.
  */
 
 import { create } from 'zustand'
@@ -17,8 +19,8 @@ import { persist } from 'zustand/middleware'
 
 export type CustomerProfile = {
   name: string
-  email: string
   phone: string
+  email: string
   address: string
   city: string
   zip: string
@@ -27,7 +29,7 @@ export type CustomerProfile = {
 
 type CustomerState = {
   profile: CustomerProfile | null
-  signIn: (profile: Partial<CustomerProfile> & { email: string }) => void
+  signIn: (profile: Partial<CustomerProfile> & { phone: string }) => void
   updateProfile: (updates: Partial<CustomerProfile>) => void
   signOut: () => void
   isSignedIn: () => boolean
@@ -35,8 +37,8 @@ type CustomerState = {
 
 const EMPTY: CustomerProfile = {
   name: '',
-  email: '',
   phone: '',
+  email: '',
   address: '',
   city: '',
   zip: '',
@@ -61,7 +63,7 @@ export const useCustomer = create<CustomerState>()(
           state.profile ? { profile: { ...state.profile, ...updates } } : state
         ),
       signOut: () => set({ profile: null }),
-      isSignedIn: () => !!get().profile?.email,
+      isSignedIn: () => !!get().profile?.phone,
     }),
     { name: 'abs-customer' }
   )

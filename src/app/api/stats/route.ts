@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { getCurrentUser, getCurrentShop } from '@/lib/auth/session'
 
 // GET /api/stats — aggregated dashboard metrics
 //
@@ -9,13 +10,44 @@ import { db } from '@/lib/db'
 // manually verify the money actually arrived (COD collected by rider, transfer
 // received in account, etc.) before it counts as real revenue.
 //
+// SCOPING:
+//   super_admin → sees the whole platform's stats.
+//   shop_admin  → sees ONLY their own shop's orders, products, and revenue.
+//                 Orders are matched if ANY item in the order belongs to their shop.
+//
 // "Pending payments" = orders placed but not yet confirmed (paymentStatus = 'unpaid').
 export async function GET() {
-  const [orders, products, shops] = await Promise.all([
-    db.order.findMany(),
-    db.product.findMany(),
+  const me = await getCurrentUser()
+  let shopFilter: string | null = null
+  if (me?.role === 'shop_admin') {
+    const shop = await getCurrentShop(me)
+    shopFilter = shop?.id ?? '__none__' // '__none__' = no shop → empty results
+  }
+
+  // Fetch ALL orders (we filter in JS because SQLite can't JSON-query itemsJson).
+  const allOrders = await db.order.findMany()
+  // Filter orders to the seller's shop: an order belongs to the seller if the
+  // primary shopId matches OR any item in itemsJson has their shopId.
+  const orders = shopFilter
+    ? allOrders.filter((o) => {
+        if (o.shopId === shopFilter) return true
+        try {
+          const items = JSON.parse(o.itemsJson) as any[]
+          return Array.isArray(items) && items.some((it) => it.shopId === shopFilter)
+        } catch {
+          return false
+        }
+      })
+    : allOrders
+
+  const [allProducts, allShops] = await Promise.all([
+    shopFilter
+      ? db.product.findMany({ where: { shopId: shopFilter } })
+      : db.product.findMany(),
     db.shop.findMany(),
   ])
+  const products = allProducts
+  const shops = shopFilter ? allShops.filter((s) => s.id === shopFilter) : allShops
 
   // Confirmed revenue = sum of totals from orders with paymentStatus = 'received' (excluding cancelled)
   const confirmedRevenue = orders
@@ -35,10 +67,11 @@ export async function GET() {
   const shopRev = new Map<string, number>()
   for (const o of orders) {
     if (o.status === 'cancelled') continue
-    if (o.paymentStatus !== 'received') continue // only confirmed payments count
+    if (o.paymentStatus !== 'received') continue
     try {
       const items = JSON.parse(o.itemsJson) as any[]
       for (const it of items) {
+        if (shopFilter && it.shopId !== shopFilter) continue
         shopRev.set(it.shopId, (shopRev.get(it.shopId) || 0) + it.price * it.qty)
       }
     } catch {
@@ -97,14 +130,14 @@ export async function GET() {
     days.push({ date: d.toISOString().slice(0, 10), revenue: Math.round(rev) })
   }
 
-  // Top products by units sold — counts all non-cancelled orders (regardless of payment status,
-  // because these are real orders that were placed; admin tracks units shipped separately)
+  // Top products by units sold — only the seller's products for shop_admin
   const productCount = new Map<string, { name: string; count: number; image: string }>()
   for (const o of orders) {
     if (o.status === 'cancelled') continue
     try {
       const items = JSON.parse(o.itemsJson) as any[]
       for (const it of items) {
+        if (shopFilter && it.shopId !== shopFilter) continue
         const cur = productCount.get(it.productId)
         if (cur) cur.count += it.qty
         else productCount.set(it.productId, { name: it.name, count: it.qty, image: it.image })

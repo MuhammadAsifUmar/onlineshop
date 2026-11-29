@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
-import { User, Mail, Loader2, Package, Store } from 'lucide-react'
+import { User, Phone, Mail, Loader2, Package, Store } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -11,35 +11,36 @@ import { Label } from '@/components/ui/label'
 import { useCustomer } from '@/lib/customer-store'
 
 /**
- * Customer sign-in page.
+ * Customer sign-in page — phone-first.
  *
- * In demo mode (no Supabase): the customer enters their email + name, which creates
- * a local profile. They can then see their order history (looked up by email) and
- * checkout faster (auto-filled info).
+ * Customers sign in with phone + name (no password — lightweight, like Daraz).
+ * Email is optional (some customers don't have email). We persist a local
+ * profile so they can see their order history (looked up by phone OR email)
+ * and check out faster (auto-filled contact + address).
  *
- * In live mode (Supabase configured): this would wire up to real Supabase Auth.
- * For now, both modes behave the same UX-wise.
+ * Signed-in customers land on /account where their orders load automatically.
  */
 export default function CustomerLoginPage() {
   const router = useRouter()
   const profile = useCustomer((s) => s.profile)
   const signIn = useCustomer((s) => s.signIn)
 
-  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [loading, setLoading] = useState(false)
 
-  // If already signed in, redirect to /account (navigating in an effect is fine).
+  // If already signed in, redirect to /account.
   useEffect(() => {
-    if (profile?.email) {
+    if (profile?.phone) {
       router.replace('/account')
     }
   }, [profile, router])
 
   const handleSignIn = (e: React.FormEvent) => {
     e.preventDefault()
-    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      toast.error('Please enter a valid email')
+    if (!phone.trim() || phone.trim().length < 7) {
+      toast.error('Please enter a valid phone number')
       return
     }
     if (!name.trim()) {
@@ -47,17 +48,22 @@ export default function CustomerLoginPage() {
       return
     }
     setLoading(true)
-    // Simulate a brief sign-in (in live mode, this would be Supabase signInWithOtp or signInWithPassword)
+    // Lightweight: persist the profile locally. (In live mode with Supabase,
+    // this would be a phone-OTP sign-in; here we trust the phone as identity.)
     setTimeout(() => {
-      signIn({ email: email.trim(), name: name.trim() })
+      signIn({
+        phone: phone.trim(),
+        name: name.trim(),
+        email: email.trim() || '',
+      })
       toast.success(`Welcome, ${name.trim().split(' ')[0]}!`)
       router.push('/account')
       setLoading(false)
     }, 400)
   }
 
-  // If the profile got set (signed in), show a brief loader while the redirect happens.
-  if (profile?.email) {
+  // If the profile got set (signed in), show a brief loader while redirect happens.
+  if (profile?.phone) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="size-6 animate-spin text-muted-foreground" />
@@ -74,21 +80,41 @@ export default function CustomerLoginPage() {
             <Store className="size-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Asif&apos;s Brothers Store</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Marketplace</h1>
             <p className="text-sm text-muted-foreground">Customer Account</p>
           </div>
         </div>
 
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg">Sign in to your account</CardTitle>
+            <CardTitle className="text-lg">Sign in / Create account</CardTitle>
             <CardDescription>
-              Sign in to see your order history and check out faster. New customer? Just enter your
-              email + name — we&apos;ll create your account instantly.
+              Enter your phone number + name — that&apos;s it. No password needed.
+              We&apos;ll look up your orders by phone so you can track them in one tap.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSignIn} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="c-phone">Phone number *</Label>
+                <div className="relative">
+                  <Phone className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="c-phone"
+                    type="tel"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="03XX-XXXXXXX"
+                    className="pl-9"
+                    required
+                    autoComplete="tel"
+                    inputMode="tel"
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  We use your phone to find your past orders. No password — your phone is your account.
+                </p>
+              </div>
               <div className="space-y-1.5">
                 <Label htmlFor="c-name">Your name *</Label>
                 <div className="relative">
@@ -106,7 +132,7 @@ export default function CustomerLoginPage() {
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="c-email">Email *</Label>
+                <Label htmlFor="c-email">Email (optional)</Label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
@@ -116,13 +142,9 @@ export default function CustomerLoginPage() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     className="pl-9"
-                    required
                     autoComplete="email"
                   />
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  We&apos;ll use this email to look up your past orders and save your info for faster checkout.
-                </p>
               </div>
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading ? <Loader2 className="size-4 animate-spin" /> : <Package className="size-4" />}
@@ -134,10 +156,9 @@ export default function CustomerLoginPage() {
 
         <p className="text-center text-xs text-muted-foreground">
           Prefer to shop as a guest?{' '}
-          <a href="/" className="hover:text-foreground hover:underline">
-            Continue shopping
-          </a>{' '}
-          — you can check out without an account.
+          <a href="/" className="hover:text-foreground hover:underline">Continue shopping</a>
+          {' — '}
+          <a href="/track" className="hover:text-foreground hover:underline">Track an order</a>
         </p>
       </div>
     </div>
