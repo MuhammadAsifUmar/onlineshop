@@ -18,10 +18,16 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const where: any = {}
 
-  // Shop scoping for shop_admin sellers: they only ever see their own products.
-  const me = await getCurrentUser()
+  // Shop scoping for shop_admin sellers — ONLY when the admin panel asks for
+  // all products (active=all). The storefront (default active=true) must ALWAYS
+  // show the common marketplace (all shops' products), regardless of who is
+  // signed in. A signed-in seller browsing the storefront should see the full
+  // marketplace, not just their own shop.
+  const active = searchParams.get('active')
+  const isAdminContext = active === 'all' || active === 'false'
+  const me = isAdminContext ? await getCurrentUser() : null
   let sellerShopId: string | null = null
-  if (me?.role === 'shop_admin') {
+  if (me?.role === 'shop_admin' && isAdminContext) {
     const shop = await getCurrentShop(me)
     sellerShopId = shop?.id ?? '__none__'
   }
@@ -29,14 +35,17 @@ export async function GET(req: NextRequest) {
   const shopSlug = searchParams.get('shop')
   const shopIdParam = searchParams.get('shopId')
   if (sellerShopId) {
+    // Admin panel: a shop_admin only ever sees their own products.
     where.shopId = sellerShopId
   } else if (shopSlug) {
+    // Storefront: browsing a specific shop.
     const shop = await db.shop.findUnique({ where: { slug: shopSlug } })
     if (shop) where.shopId = shop.id
     else return NextResponse.json([])
   } else if (shopIdParam) {
     where.shopId = shopIdParam
   }
+  // Otherwise (storefront, no shop filter) → show ALL shops' products (common marketplace).
 
   const category = searchParams.get('category')
   if (category) where.category = category
@@ -52,18 +61,18 @@ export async function GET(req: NextRequest) {
   const featured = searchParams.get('featured')
   if (featured === 'true') where.featured = true
 
-  const active = searchParams.get('active')
+  // Storefront never sees platform-blocked products.
+  if (!me || me.role !== 'super_admin') {
+    where.blocked = false
+  }
+
+  // Active filter: storefront defaults to active-only. Admin (active=all) sees all.
   if (active === 'all') {
     /* no filter — sellers + super admin can see inactive too */
   } else if (active === 'false') {
     where.isActive = false
   } else {
     where.isActive = true
-  }
-  // Storefront never sees platform-blocked products. Admin requesting ?active=all
-  // with a session CAN see them (to manage the block).
-  if (!me || me.role !== 'super_admin') {
-    where.blocked = false
   }
 
   // Free shipping filter

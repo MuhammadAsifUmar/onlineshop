@@ -114,12 +114,23 @@ export function Footer({ settings, shops, onNavigateShop }: Props) {
             </ul>
           </nav>
 
-          {/* Customer Service (dynamic from custom pages) */}
+          {/* Customer Service (dynamic from custom pages, + a prominent Track Order link) */}
           <nav aria-label="Customer Service" className="flex flex-col gap-2">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-foreground">Customer Service</h3>
             <ul className="flex flex-col gap-1.5 text-sm">
+              {/* Always-present Track Order link → the dynamic /track page */}
+              <li>
+                <a
+                  href="/track"
+                  className="text-muted-foreground transition hover:text-foreground hover:underline font-medium"
+                >
+                  Track Order
+                </a>
+              </li>
               {customerPages.length > 0 ? (
-                customerPages.map((p) => (
+                customerPages
+                  .filter((p) => p.slug !== 'track-order') // hide the old static track-order page (replaced by /track)
+                  .map((p) => (
                   <li key={p.id}>
                     <a
                       href={`/pages/${p.slug}`}

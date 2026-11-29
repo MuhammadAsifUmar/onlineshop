@@ -71,7 +71,9 @@ export function Header({
   const announcement = settings?.announcement
   const { data: announcementTags } = useSiteTags(true, 'announcement')
   const activeShops = (shops ?? []).filter((s) => s.isActive)
-  const navPages = (customPages ?? []).filter((p) => p.showInNav).sort((a,b) => a.sortOrder - b.sortOrder)
+  const navPages = (customPages ?? [])
+    .filter((p) => p.showInNav && p.slug !== 'track-order') // hide old track-order page (replaced by /track in the nav)
+    .sort((a,b) => a.sortOrder - b.sortOrder)
 
   const goShop = (slug: string) => {
     onNavigateShop(slug)

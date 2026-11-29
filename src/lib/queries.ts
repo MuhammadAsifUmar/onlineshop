@@ -445,10 +445,12 @@ export function trackProductView(productId: string, cityId?: string) {
 }
 
 // ---------- SHOPS ----------
-export function useShops() {
+// `useShops()` → common marketplace (ALL approved shops) — used by the storefront.
+// `useShops(true)` → admin context (a shop_admin sees ONLY their own shop).
+export function useShops(admin = false) {
   return useQuery<Shop[]>({
-    queryKey: qk.shops,
-    queryFn: () => apiFetch('/api/shops'),
+    queryKey: admin ? [...qk.shops, 'admin'] : qk.shops,
+    queryFn: () => apiFetch(admin ? '/api/shops?admin=true' : '/api/shops'),
   })
 }
 

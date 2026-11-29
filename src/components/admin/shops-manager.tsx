@@ -71,7 +71,7 @@ const EMPTY_FORM: FormState = {
 }
 
 export function ShopsManager() {
-  const { data: shops, isLoading } = useShops()
+  const { data: shops, isLoading } = useShops(true) // admin context → scoped for sellers
   const saveShop = useSaveShop()
   const deleteShop = useDeleteShop()
 

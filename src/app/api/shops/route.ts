@@ -4,19 +4,33 @@ import { normalizeShop } from '@/lib/api'
 import { getCurrentUser, getCurrentShop } from '@/lib/auth/session'
 
 // GET /api/shops — list shops (with product counts).
-//   super_admin → all shops.
-//   shop_admin  → only their own shop.
-export async function GET() {
-  const me = await getCurrentUser()
-  if (me?.role === 'shop_admin') {
-    const shop = await getCurrentShop(me)
-    if (!shop) return NextResponse.json([])
-    const withCount = await db.shop.findUnique({
-      where: { id: shop.id },
-      include: { _count: { select: { products: true } } },
-    })
-    return NextResponse.json([normalizeShop({ ...withCount, productCount: withCount?._count.products ?? 0 })])
+//
+// The STOREFRONT always shows the common marketplace (ALL approved + active
+// shops), regardless of who is signed in. A signed-in seller browsing the
+// storefront should see every shop, not just their own.
+//
+// The ADMIN panel, however, scopes a shop_admin to their own shop only —
+// detected via ?admin=true (the ShopsManager passes this).
+export async function GET(req: NextRequest) {
+  const { searchParams } = new URL(req.url)
+  const isAdminContext = searchParams.get('admin') === 'true'
+
+  // Admin context: a shop_admin only sees their own shop.
+  if (isAdminContext) {
+    const me = await getCurrentUser()
+    if (me?.role === 'shop_admin') {
+      const shop = await getCurrentShop(me)
+      if (!shop) return NextResponse.json([])
+      const withCount = await db.shop.findUnique({
+        where: { id: shop.id },
+        include: { _count: { select: { products: true } } },
+      })
+      return NextResponse.json([normalizeShop({ ...withCount, productCount: withCount?._count.products ?? 0 })])
+    }
   }
+
+  // Storefront (default): show all shops (approved + active = live on the marketplace).
+  // Super admin without ?admin=true also sees all shops (browsing the storefront).
   const shops = await db.shop.findMany({
     orderBy: { createdAt: 'asc' },
     include: { _count: { select: { products: true } } },

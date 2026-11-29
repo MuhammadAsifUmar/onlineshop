@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { db } from '@/lib/db'
 import { TrackOrderForm } from '@/components/storefront/track-order-form'
 
@@ -16,6 +16,10 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function CustomPageView({ params }: Props) {
   const { slug } = await params
+  // The old static "Track Order" page is replaced by the dynamic /track page
+  // (which supports order number, phone, or email lookup). Redirect there.
+  if (slug === 'track-order') redirect('/track')
+
   const page = await db.customPage.findUnique({ where: { slug } })
   if (!page || page.status !== 'published') notFound()
 
