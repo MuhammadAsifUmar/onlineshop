@@ -156,6 +156,19 @@ export async function POST(req: NextRequest) {
       if (discount.usageLimit && discount.usedCount >= discount.usageLimit) {
         return NextResponse.json({ error: 'Coupon usage limit reached' }, { status: 400 })
       }
+      // Check per-customer usage limit
+      if (discount.perCustomerLimit > 0) {
+        const customerOrders = await db.order.count({
+          where: {
+            customerEmail: String(customerEmail).toLowerCase(),
+            discountCode: discount.code,
+            status: { not: 'cancelled' },
+          },
+        })
+        if (customerOrders >= discount.perCustomerLimit) {
+          return NextResponse.json({ error: `You've already used this coupon ${discount.perCustomerLimit} time(s).` }, { status: 400 })
+        }
+      }
       // Calculate discount amount
       let amount = 0
       if (discount.type === 'percent') {

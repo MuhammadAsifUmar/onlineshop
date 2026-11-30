@@ -33,11 +33,39 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const data: any = {}
+  // ── ORDER STATE MACHINE ──
+  // Legal transitions:
+  //   pending    → processing, shipped, cancelled
+  //   processing → shipped, cancelled
+  //   shipped    → delivered, cancelled
+  //   delivered  → (terminal — no further transitions)
+  //   cancelled  → (terminal — no further transitions)
+  // Payment status transitions:
+  //   unpaid     → received, refunded
+  //   received   → refunded
+  //   refunded   → (terminal)
+  const LEGAL_STATUS_TRANSITIONS: Record<string, string[]> = {
+    pending: ['processing', 'shipped', 'cancelled'],
+    processing: ['shipped', 'cancelled'],
+    shipped: ['delivered', 'cancelled'],
+    delivered: [],
+    cancelled: [],
+  }
+  const LEGAL_PAYMENT_TRANSITIONS: Record<string, string[]> = {
+    unpaid: ['received', 'refunded'],
+    received: ['refunded'],
+    refunded: [],
+  }
+
   // Delivery-time tracking: stamp timestamps when status transitions.
-  //   shipped   → set shippedAt (first time only); clear deliveredAt/deliveryDays
-  //   delivered → set deliveredAt + compute deliveryDays from shippedAt
-  //   cancelled → clear all delivery timestamps
   if (body.status) {
+    // Validate the transition is legal.
+    const allowed = LEGAL_STATUS_TRANSITIONS[existing.status] || []
+    if (!allowed.includes(body.status)) {
+      return NextResponse.json({
+        error: `Cannot transition order from "${existing.status}" to "${body.status}". Allowed: ${allowed.length ? allowed.join(', ') : 'none (terminal state)'}`,
+      }, { status: 400 })
+    }
     data.status = body.status
     if (body.status === 'shipped' && !existing.shippedAt) {
       data.shippedAt = new Date()
@@ -67,14 +95,20 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   if (body.paymentMethod !== undefined) data.paymentMethod = body.paymentMethod || null
   if (body.paymentNotes !== undefined) data.paymentNotes = body.paymentNotes || null
   if (body.paymentStatus !== undefined) {
-    const newStatus = body.paymentStatus
-    data.paymentStatus = newStatus
-    if (newStatus === 'received' && !existing.paymentConfirmedAt) {
+    // Validate the payment transition is legal.
+    const allowedPayment = LEGAL_PAYMENT_TRANSITIONS[existing.paymentStatus] || []
+    if (!allowedPayment.includes(body.paymentStatus)) {
+      return NextResponse.json({
+        error: `Cannot transition payment from "${existing.paymentStatus}" to "${body.paymentStatus}". Allowed: ${allowedPayment.length ? allowedPayment.join(', ') : 'none (terminal)'}`,
+      }, { status: 400 })
+    }
+    data.paymentStatus = body.paymentStatus
+    if (body.paymentStatus === 'received' && !existing.paymentConfirmedAt) {
       data.paymentConfirmedAt = new Date()
       data.paymentConfirmedBy = body.paymentConfirmedBy || 'admin'
-    } else if (newStatus === 'unpaid' && existing.paymentStatus === 'received') {
-      data.paymentConfirmedAt = null
-      data.paymentConfirmedBy = null
+    } else if (body.paymentStatus === 'refunded') {
+      // Keep the original confirmation record but mark as refunded.
+      data.paymentStatus = 'refunded'
     }
   }
 

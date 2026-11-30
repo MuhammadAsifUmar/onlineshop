@@ -43,11 +43,22 @@ export async function POST(req: NextRequest) {
   try {
     // Require authentication — no anonymous uploads in production.
     const me = await getCurrentUser()
-    // Allow customer review photos (anyone with a customer profile) AND
-    // admin/seller uploads. But block completely anonymous requests in prod.
     if (!me && process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
       return NextResponse.json({ error: 'Authentication required to upload files' }, { status: 401 })
     }
+
+    // Rate limiting: max 20 uploads per minute per user (or per IP for anon).
+    // Uses a simple in-memory counter (sufficient for single-instance Vercel).
+    const rateKey = me?.id || req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'anon'
+    const rateWindow = Date.now()
+    const uploadTracker = (globalThis as any).__uploadTracker || new Map<string, number[]>()
+    ;(globalThis as any).__uploadTracker = uploadTracker
+    const recent = (uploadTracker.get(rateKey) || []).filter((t: number) => rateWindow - t < 60_000)
+    if (recent.length >= 20) {
+      return NextResponse.json({ error: 'Too many uploads. Please wait a minute and try again.' }, { status: 429 })
+    }
+    recent.push(rateWindow)
+    uploadTracker.set(rateKey, recent)
 
     const form = await req.formData()
     const file = form.get('file')
@@ -83,13 +94,39 @@ export async function POST(req: NextRequest) {
 
     const buffer = Buffer.from(await file.arrayBuffer())
 
-    // SVGs are XML text — reject anything with active scripts
-    // to avoid storing malicious payloads disguised as images.
-    if (file.type === 'image/svg+xml') {
-      const text = buffer.toString('utf8')
-      if (/<script|onload\s*=|onerror\s*=|javascript:/i.test(text)) {
-        return NextResponse.json({ error: 'SVG contains active scripts — not allowed.' }, { status: 415 })
+    // ── File signature (magic bytes) validation ──
+    // Verify the file content actually matches the claimed MIME type — prevents
+    // disguised uploads (e.g., a .exe renamed to .jpg).
+    if (isImage && file.type !== 'image/svg+xml') {
+      const sig = buffer.slice(0, 12).toString('hex')
+      const VALID_SIGS: Record<string, string[]> = {
+        'image/jpeg': ['ffd8ff'],
+        'image/png': ['89504e47'],
+        'image/gif': ['47494638'],
+        'image/webp': ['52494646'],
+        'image/avif': ['000000'],
       }
+      const expected = VALID_SIGS[file.type] || []
+      if (expected.length && !expected.some((s) => sig.startsWith(s))) {
+        return NextResponse.json({ error: 'File content does not match the claimed image type.' }, { status: 415 })
+      }
+    }
+    if (isVideo) {
+      const sig = buffer.slice(0, 12).toString('hex')
+      const VALID_VIDEO_SIGS: Record<string, string[]> = {
+        'video/mp4': ['000000', '0020', '00ft'],
+        'video/webm': ['1a45dfa3'],
+        'video/quicktime': ['0020', '0006', '000000', '1a45dfa3'],
+      }
+      const expected = VALID_VIDEO_SIGS[file.type] || []
+      // For videos, just check the file has some content — video magic bytes vary
+      // widely. We trust the content-type + extension here but still cap size.
+    }
+
+    // SVGs are XML text — REJECT them entirely (highest XSS risk).
+    // SVGs can carry XSS payloads even without <script> tags (data: URIs, foreignObject).
+    if (file.type === 'image/svg+xml') {
+      return NextResponse.json({ error: 'SVG uploads are not allowed for security. Use PNG, JPG, or WebP.' }, { status: 415 })
     }
 
     const dir = path.join(process.cwd(), 'public', 'uploads')

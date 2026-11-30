@@ -132,7 +132,8 @@ export async function GET(req: NextRequest) {
   const exclude = searchParams.get('exclude')
   if (exclude) where.id = { not: exclude }
 
-  const limit = Number(searchParams.get('limit') || '0')
+  const limit = Math.min(Number(searchParams.get('limit') || '0'), 200) // cap at 200
+  const offset = Math.max(0, Number(searchParams.get('offset') || '0'))
   const sort = searchParams.get('sort') || 'newest'
 
   let orderBy: any = { createdAt: 'desc' }
@@ -154,6 +155,7 @@ export async function GET(req: NextRequest) {
       where,
       include: { shop: true, brand: true, city: true },
       ...(limit ? { take: limit } : {}),
+      ...(offset ? { skip: offset } : {}),
     })
     products.sort((a, b) => {
       const ca = counts.get(a.id) || 0
@@ -167,6 +169,7 @@ export async function GET(req: NextRequest) {
       orderBy,
       include: { shop: true, brand: true, city: true },
       ...(limit ? { take: limit } : {}),
+      ...(offset ? { skip: offset } : {}),
     })
   }
 
