@@ -157,6 +157,49 @@ export async function requireShopAccess(shopId: string) {
   throw new AuthError('You do not have access to this shop', 403)
 }
 
+/**
+ * Require a specific capability. Super admins always pass. Sellers must have
+ * the capability in their `permissions` JSON field. Customers fail with 403.
+ */
+export async function requireCapability(cap: string) {
+  const user = await requireApprovedUser()
+  if (user.role === 'super_admin') return user
+  if (user.role !== 'shop_admin') throw new AuthError('Access denied', 403)
+  let perms: string[] = []
+  try { perms = JSON.parse(user.permissions || '[]') } catch { perms = [] }
+  if (!perms.includes(cap)) throw new AuthError(`Missing capability: ${cap}`, 403)
+  return user
+}
+
+/**
+ * Require either a signed-in customer (any logged-in user) OR the owner of
+ * a specific order (matched by customerEmail or customerPhone). Used for
+ * secure order lookup — prevents IDOR attacks.
+ */
+export async function requireCustomerOrOwner(orderEmail?: string, orderPhone?: string) {
+  const user = await getCurrentUser()
+  if (user?.role === 'super_admin') return { user, authorized: true as const }
+  if (user) {
+    // Check if this user's email/phone matches the order's customer info.
+    if (orderEmail && user.email === orderEmail) return { user, authorized: true as const }
+    if (user.phone && orderPhone && user.phone.replace(/\D/g, '') === orderPhone.replace(/\D/g, '')) {
+      return { user, authorized: true as const }
+    }
+  }
+  throw new AuthError('You do not have access to this order', 403)
+}
+
+/**
+ * Production guard: in production, never allow demo mode (unauthenticated
+ * access to admin endpoints). Any mutation endpoint that currently allows
+ * anonymous access in demo mode must call this first.
+ */
+export function assertNotDemoMode() {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
+    throw new AuthError('Authentication required', 401)
+  }
+}
+
 /* ------------------------------ Cookie set/clear ------------------------------ */
 
 /** Set the signed session cookie on a Response (client-side login). */
