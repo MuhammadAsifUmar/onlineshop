@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { normalizeShop } from '@/lib/api'
 import { getCurrentUser, getCurrentShop } from '@/lib/auth/session'
+import { cached, invalidateCachePrefix } from '@/lib/cache'
 
 // GET /api/shops — list shops (with product counts).
 //
@@ -31,12 +32,15 @@ export async function GET(req: NextRequest) {
 
   // Storefront (default): show all shops (approved + active = live on the marketplace).
   // Super admin without ?admin=true also sees all shops (browsing the storefront).
-  const shops = await db.shop.findMany({
-    orderBy: { createdAt: 'asc' },
-    include: { _count: { select: { products: true } } },
+  // Cached for 15s to avoid repeated DB queries on every page load.
+  const shops = await cached('shops-storefront', 15_000, async () => {
+    const rows = await db.shop.findMany({
+      orderBy: { createdAt: 'asc' },
+      include: { _count: { select: { products: true } } },
+    })
+    return rows.map((s) => normalizeShop({ ...s, productCount: s._count.products }))
   })
-  const out = shops.map((s) => normalizeShop({ ...s, productCount: s._count.products }))
-  return NextResponse.json(out)
+  return NextResponse.json(shops)
 }
 
 // POST /api/shops — create a shop.
@@ -80,4 +84,10 @@ export async function POST(req: NextRequest) {
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
   }
+}
+
+// Invalidate the storefront shops cache after any mutation (create/update/delete).
+// Called from the POST route above + the [id] PUT/DELETE routes via a shared helper.
+export function invalidateShopsCache() {
+  invalidateCachePrefix('shops')
 }

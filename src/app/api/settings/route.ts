@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { cached, invalidateCachePrefix } from '@/lib/cache'
 
-// GET /api/settings — return settings as a key-value map
+// GET /api/settings — return settings as a key-value map (cached 10s)
 export async function GET() {
-  const rows = await db.setting.findMany()
-  const map: Record<string, string> = {}
-  for (const r of rows) map[r.key] = r.value
+  const map = await cached('settings', 10_000, async () => {
+    const rows = await db.setting.findMany()
+    const m: Record<string, string> = {}
+    for (const r of rows) m[r.key] = r.value
+    return m
+  })
   return NextResponse.json(map)
 }
 
@@ -19,5 +23,6 @@ export async function PUT(req: NextRequest) {
       create: { key, value: String(value) },
     })
   }
+  invalidateCachePrefix('settings')
   return NextResponse.json({ ok: true })
 }

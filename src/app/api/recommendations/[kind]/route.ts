@@ -48,34 +48,25 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ kind
   // in that city but keep national bestsellers as fallback.
   if (kind === 'trending') {
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
-    const views = await db.productView.findMany({
+    // OPTIMIZED: groupBy in ONE SQL query instead of findMany + JS counting.
+    const viewCounts = await db.productView.groupBy({
+      by: ['productId'],
       where: { createdAt: { gte: since } },
-      select: { productId: true, cityId: true },
+      _count: { productId: true },
+      orderBy: { _count: { productId: 'desc' } },
+      take: limit * 2,
     })
-    const counts = new Map<string, number>()
-    views.forEach((v) => counts.set(v.productId, (counts.get(v.productId) || 0) + 1))
-    const ranked = [...counts.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0])
+    const ranked = viewCounts.map((v) => v.productId)
 
     let products: any[] = []
     if (ranked.length) {
-      const ids = ranked.slice(0, limit * 2)
       products = await db.product.findMany({
-        where: { id: { in: ids }, ...active },
+        where: { id: { in: ranked }, ...active },
         include: baseInclude,
       })
       products.sort((a, b) => ranked.indexOf(a.id) - ranked.indexOf(b.id))
     }
-    // Fallback: top-rated + featured
-    if (products.length < limit) {
-      const have = new Set(products.map((p) => p.id))
-      const more = await db.product.findMany({
-        where: { ...active, id: { notIn: [...have] }, ...(cityId ? { cityId } : {}) },
-        orderBy: [{ featured: 'desc' }, { rating: 'desc' }],
-        take: limit - products.length,
-        include: baseInclude,
-      })
-      products = [...products, ...more]
-    }
+    // Single fallback query (not two) — top-rated + featured.
     if (products.length < limit) {
       const have = new Set(products.map((p) => p.id))
       const more = await db.product.findMany({

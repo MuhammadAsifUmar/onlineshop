@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getClientIp, classifyDevice, classifySource, lookupGeo } from '@/lib/geo'
+import { cached, invalidateCache } from '@/lib/cache'
 
 /**
  * Visitor analytics — anonymous page-view tracking + stats.
@@ -121,10 +122,12 @@ export async function POST(req: NextRequest) {
   }
 
   const stats = await computeStats()
+  invalidateCache('visit-stats')
   return NextResponse.json({ recorded: !dup, ...stats })
 }
 
 export async function GET() {
-  const stats = await computeStats()
+  // Cache the stats for 30s — the "live now" counter doesn't need sub-second freshness.
+  const stats = await cached('visit-stats', 30_000, computeStats)
   return NextResponse.json(stats)
 }
