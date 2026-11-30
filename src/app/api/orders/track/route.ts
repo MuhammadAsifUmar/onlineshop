@@ -48,9 +48,9 @@ export async function GET(req: NextRequest) {
     items: items.map((i: any) => ({
       name: i.name,
       qty: i.qty,
-      price: i.price,
       image: i.image,
       shopName: i.shopName,
+      // Do NOT expose per-item price publicly (privacy — only the total is shown)
     })),
   })
 }

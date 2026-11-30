@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 const normalize = (d: any) => ({
   ...d,
@@ -9,6 +10,7 @@ const normalize = (d: any) => ({
 })
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const { id } = await params
   const body = await req.json()
   const existing = await db.discount.findUnique({ where: { id } })
@@ -33,6 +35,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const { id } = await params
   await db.discount.delete({ where: { id } }).catch(() => {})
   return NextResponse.json({ ok: true })

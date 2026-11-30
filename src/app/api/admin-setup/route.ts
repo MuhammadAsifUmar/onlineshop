@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/auth/supabase-server'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 /**
  * POST /api/admin-setup
@@ -14,6 +15,7 @@ import { createAdminClient } from '@/lib/auth/supabase-server'
  * Call this ONCE after configuring Supabase, then delete or ignore it.
  */
 export async function POST() {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const adminClient = createAdminClient()
   if (!adminClient) {
     return NextResponse.json(

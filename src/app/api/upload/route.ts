@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import { getCurrentUser } from '@/lib/auth/session'
 
 export const runtime = 'nodejs'
 
@@ -40,6 +41,14 @@ const ALLOWED_VIDEOS: Record<string, string> = {
 
 export async function POST(req: NextRequest) {
   try {
+    // Require authentication — no anonymous uploads in production.
+    const me = await getCurrentUser()
+    // Allow customer review photos (anyone with a customer profile) AND
+    // admin/seller uploads. But block completely anonymous requests in prod.
+    if (!me && process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
+      return NextResponse.json({ error: 'Authentication required to upload files' }, { status: 401 })
+    }
+
     const form = await req.formData()
     const file = form.get('file')
 

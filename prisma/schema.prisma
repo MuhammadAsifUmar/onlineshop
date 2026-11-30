@@ -319,6 +319,8 @@ model Order {
   deliveryDays   Float?
   courierSlug    String? // which courier was used (denormalized from ShippingCourier)
   trackingNumber String? // per-order tracking number (filled when shipped)
+  // Idempotency key for safe checkout retries (prevents duplicate orders).
+  idempotencyKey String? @unique
   // Buyer account link — set when a logged-in customer places the order.
   userId        String?
   user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)

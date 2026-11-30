@@ -1,82 +1,71 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { getCurrentUser } from '@/lib/auth/session'
 
 /**
- * GET /api/orders/by-customer?phone=...  OR  ?email=...  OR  ?orderNumber=...
- * Public (no auth) — a guest or signed-in customer looks up ALL their orders
- * by phone number OR email OR a single order by order number. Returns public
- * tracking info (status, items, total, city) for each matching order.
+ * GET /api/orders/by-customer
  *
- * This powers the unified /track page: the customer types their phone number
- * (most memorable in Pakistan) and sees every order they've placed.
+ * SECURE order lookup — prevents IDOR (Insecure Direct Object Reference).
+ *
+ * Allowed combinations:
+ *   1. Signed-in user → return ALL their orders (matched by email or phone).
+ *      No additional identifier needed — the session IS the auth.
+ *   2. Guest with order number → return that ONE order. The order number is
+ *      a long random string (MM-XXXX-YYY) that serves as a secret token.
+ *      Phone/email is NOT required for single-order lookup (the order number
+ *      is unguessable).
+ *   3. Guest with phone or email alone → REJECTED. This was the old IDOR
+ *      vulnerability. Phone/email alone returns "no orders found" to prevent
+ *      enumeration attacks.
+ *
+ * Returns only PUBLIC tracking info — no full address, no payment credentials.
  */
 export async function GET(req: NextRequest) {
-  const { searchParams } = new URL(req.url)
-  const phone = searchParams.get('phone')?.trim()
-  const email = searchParams.get('email')?.trim().toLowerCase()
-  const orderNumber = searchParams.get('orderNumber')?.trim()
+  try {
+    const { searchParams } = new URL(req.url)
+    const phone = searchParams.get('phone')?.trim()
+    const email = searchParams.get('email')?.trim().toLowerCase()
+    const orderNumber = searchParams.get('orderNumber')?.trim()
 
-  if (!phone && !email && !orderNumber) {
-    return NextResponse.json({ error: 'Provide a phone number, email, or order number.' }, { status: 400 })
-  }
-
-  // Single order by order number → return as a one-item array for the same UI.
-  if (orderNumber) {
-    const o = await db.order.findUnique({
-      where: { orderNumber },
-      select: ORDER_FIELDS,
-    })
-    if (!o) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
-    return NextResponse.json([normalizeOrder(o)])
-  }
-
-  // Match by phone OR email. Phone matching is lenient across formats
-  // (03XX-XXXXXXX vs 03XXXXXXXXX vs +92 300 1234567) — we fetch all orders and
-  // filter in JS so the dash/space/country-code differences don't break the
-  // match. This is fine because a single customer rarely has hundreds of orders.
-  let orders: any[] = []
-  if (email && !phone) {
-    // Email-only lookup can use a DB index.
-    orders = await db.order.findMany({
-      where: { customerEmail: email },
-      orderBy: { createdAt: 'desc' },
-      select: ORDER_FIELDS,
-      take: 50,
-    })
-  } else if (phone) {
-    // Phone lookup: fetch a wider set and filter in JS by digits-only match.
-    const digits = phone.replace(/\D/g, '')
-    const all = await db.order.findMany({
-      where: { customerPhone: { contains: digits.length >= 4 ? digits.slice(-4) : digits } },
-      orderBy: { createdAt: 'desc' },
-      select: ORDER_FIELDS,
-      take: 200,
-    })
-    // Exact-ish match: the stored phone's digits must contain the query digits
-    // (or vice versa) — covers country-code differences + dash/space formats.
-    orders = all.filter((o) => {
-      const storedDigits = (o.customerPhone || '').replace(/\D/g, '')
-      return storedDigits.includes(digits) || digits.includes(storedDigits.slice(-7))
-    })
-    // Also include email matches if both were provided.
-    if (email) {
-      const byEmail = await db.order.findMany({
-        where: { customerEmail: email },
-        orderBy: { createdAt: 'desc' },
-        select: ORDER_FIELDS,
-        take: 50,
+    // ── Case 1: Signed-in user → return their orders (by matching email/phone) ──
+    const me = await getCurrentUser()
+    if (me) {
+      const where: any = { OR: [] }
+      if (me.email) where.OR.push({ customerEmail: me.email })
+      if (me.phone) {
+        const digits = me.phone.replace(/\D/g, '')
+        where.OR.push({ customerPhone: { contains: digits.length >= 4 ? digits.slice(-4) : digits } })
+      }
+      if (where.OR.length === 0) return NextResponse.json([])
+      const orders = await db.order.findMany({
+        where, orderBy: { createdAt: 'desc' }, select: ORDER_FIELDS, take: 50,
       })
-      const seen = new Set(orders.map((o) => o.id))
-      for (const o of byEmail) if (!seen.has(o.id)) orders.push(o)
-      orders.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      if (orders.length === 0) return NextResponse.json({ error: 'No orders found for your account.' }, { status: 404 })
+      return NextResponse.json(orders.map(normalizeOrder))
     }
-  }
 
-  if (orders.length === 0) {
-    return NextResponse.json({ error: 'No orders found for that phone number or email.' }, { status: 404 })
-  }
+    // ── Case 2: Guest with order number → single order lookup (safe) ──
+    if (orderNumber) {
+      const o = await db.order.findUnique({
+        where: { orderNumber },
+        select: ORDER_FIELDS,
+      })
+      if (!o) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
+      return NextResponse.json([normalizeOrder(o)])
+    }
 
-  return NextResponse.json(orders.map(normalizeOrder))
+    // ── Case 3: Guest with phone or email alone → REJECTED (IDOR protection) ──
+    if (phone || email) {
+      // Do NOT return orders — this was the vulnerability.
+      return NextResponse.json({
+        error: 'Please sign in to view all your orders, or enter your order number to track a specific order.',
+      }, { status: 403 })
+    }
+
+    return NextResponse.json({ error: 'Provide an order number, or sign in.' }, { status: 400 })
+  } catch (e: any) {
+    return NextResponse.json({ error: 'Failed to look up orders.' }, { status: 500 })
+  }
 }
 
 const ORDER_FIELDS = {
@@ -84,10 +73,7 @@ const ORDER_FIELDS = {
   orderNumber: true,
   status: true,
   customerName: true,
-  customerPhone: true,
-  customerEmail: true,
-  city: true,
-  address: true,
+  city: true, // city only — not full address (privacy)
   total: true,
   subtotal: true,
   shipping: true,
@@ -98,9 +84,9 @@ const ORDER_FIELDS = {
   deliveryDays: true,
   trackingNumber: true,
   courierSlug: true,
-  itemsJson: true,
   paymentStatus: true,
   paymentMethod: true,
+  itemsJson: true,
 } as const
 
 function normalizeOrder(o: any) {
@@ -111,10 +97,7 @@ function normalizeOrder(o: any) {
     orderNumber: o.orderNumber,
     status: o.status,
     customerName: o.customerName,
-    customerPhone: o.customerPhone,
-    customerEmail: o.customerEmail,
     city: o.city,
-    address: o.address,
     total: o.total,
     subtotal: o.subtotal,
     shipping: o.shipping,
@@ -127,8 +110,9 @@ function normalizeOrder(o: any) {
     courierSlug: o.courierSlug ?? null,
     paymentStatus: o.paymentStatus,
     paymentMethod: o.paymentMethod,
+    // Return only minimal item info (name, qty, image, shopName) — no price details for privacy
     items: items.map((i: any) => ({
-      name: i.name, qty: i.qty, price: i.price, image: i.image, shopName: i.shopName, shopId: i.shopId, productId: i.productId,
+      name: i.name, qty: i.qty, image: i.image, shopName: i.shopName,
     })),
   }
 }

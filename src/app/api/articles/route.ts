@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 const normalize = (a: any) => {
   let tags: string[] = []
@@ -29,6 +30,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/articles — create
 export async function POST(req: NextRequest) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const body = await req.json()
   const { title, slug, excerpt, content, coverImage, category, author, tags, status, publishedAt, seoTitle, seoDescription } = body
   if (!title || !slug) return NextResponse.json({ error: 'title and slug are required' }, { status: 400 })

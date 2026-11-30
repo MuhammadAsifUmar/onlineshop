@@ -267,16 +267,15 @@ function CheckoutForm({
         notes: form.notes.trim() || undefined,
         paymentMethod: effectiveMethod || null,
         discountCode: discountInfo?.code || null,
-        discountAmount: discountAmount || 0,
+        // SECURITY: Only send productId + qty. The server loads prices, names,
+        // images, shopIds from the database — never trusts client-side values.
         items: items.map((i) => ({
           productId: i.productId,
-          name: i.name,
-          image: i.image,
-          price: i.price,
           qty: i.qty,
-          shopId: i.shopId,
-          shopName: i.shopName,
         })),
+        // Generate an idempotency key so accidental double-submit doesn't
+        // create duplicate orders.
+        idempotencyKey: `ck-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       },
       {
         onSuccess: (order: any) => {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 const normalize = (s: any) => ({
   ...s,
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/social-links — create
 export async function POST(req: NextRequest) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const body = await req.json()
   const { platform, displayName, url, icon, isActive, sortOrder } = body
   if (!platform || !displayName) {

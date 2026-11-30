@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 const normalize = (d: any) => ({
   ...d,
@@ -19,6 +20,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const body = await req.json()
   const { code, description, type, value, minOrder, maxDiscount, usageLimit, perCustomerLimit, startsAt, endsAt, isActive, appliesTo, shopId, category } = body
   if (!code) return NextResponse.json({ error: 'code is required' }, { status: 400 })

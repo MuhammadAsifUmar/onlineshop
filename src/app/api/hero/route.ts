@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 // GET /api/hero — list hero slides. ?all=true returns all (admin); default returns only active.
 export async function GET(req: NextRequest) {
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/hero — create a hero slide (admin)
 export async function POST(req: NextRequest) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const body = await req.json()
   const { title, subtitle, image, ctaText, ctaLink, order, isActive, bgColor } = body
   if (!title || !image) {

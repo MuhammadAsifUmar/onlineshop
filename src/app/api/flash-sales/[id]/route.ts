@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 function serialize(deal: any) {
   return {
@@ -17,6 +18,7 @@ function serialize(deal: any) {
 
 // PUT /api/flash-sales/[id] — update a flash deal (admin)
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const { id } = await params
   const body = await req.json()
   const existing = await db.flashSale.findUnique({ where: { id } })
@@ -43,6 +45,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 // DELETE /api/flash-sales/[id] — remove a flash deal (admin)
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const { id } = await params
   await db.flashSale.delete({ where: { id } }).catch(() => {})
   return NextResponse.json({ ok: true })

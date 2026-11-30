@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 // POST /api/seed — insert demo orders so the admin dashboard has data to show.
 // This does NOT wipe the shops/products; it only adds sample orders.
 export async function POST() {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const products = await db.product.findMany({ include: { shop: true }, take: 12 })
   if (products.length === 0) {
     return NextResponse.json({ error: 'No products found. Run prisma/seed.js first.' }, { status: 400 })

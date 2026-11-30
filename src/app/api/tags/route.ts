@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 // Default tags — auto-seeded the FIRST time the table is empty so a fresh
 // install instantly has the classic trust strip. Admin can then edit/delete
@@ -85,6 +86,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/tags — create a new tag (admin)
 export async function POST(req: NextRequest) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const body = await req.json()
   const label = String(body.label ?? '').trim()
   if (!label) {

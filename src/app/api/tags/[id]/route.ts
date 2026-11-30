@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 // PUT /api/tags/[id] — update a tag (admin)
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const { id } = await params
   const body = await req.json()
 
@@ -40,6 +42,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
 // DELETE /api/tags/[id] — remove a tag (admin)
 export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const { id } = await params
   const tag = await db.siteTag.delete({ where: { id } }).catch(() => null)
   if (!tag) return NextResponse.json({ error: 'Tag not found' }, { status: 404 })

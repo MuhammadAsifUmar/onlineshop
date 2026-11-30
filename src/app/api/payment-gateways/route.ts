@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { requireSuperAdmin } from '@/lib/auth/session'
 
 function normalize(g: any) {
   let credentials: Record<string, string> = {}
@@ -28,6 +29,7 @@ export async function GET(req: NextRequest) {
 
 // POST /api/payment-gateways — create a new gateway (admin)
 export async function POST(req: NextRequest) {
+  try { await requireSuperAdmin() } catch (e: any) { return NextResponse.json({ error: e.message }, { status: e?.status || 401 }) }
   const body = await req.json()
   const { key, displayName, description, instructions, icon, isActive, isTestMode, sortOrder, credentials } = body
   if (!key || !displayName) {
