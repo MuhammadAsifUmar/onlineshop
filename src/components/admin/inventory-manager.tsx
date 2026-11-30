@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Boxes, Search, AlertTriangle, PackageX, TrendingDown, Save, Loader2 } from 'lucide-react'
+import { Boxes, Search, AlertTriangle, PackageX, TrendingDown, Save, Loader2, Scan } from 'lucide-react'
 import { toast } from 'sonner'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -24,6 +24,7 @@ import {
   TableCell,
 } from '@/components/ui/table'
 import { useProducts, useSaveProduct } from '@/lib/queries'
+import { ProductScanner } from './product-scanner'
 import { formatCurrency } from '@/lib/api'
 import type { Product } from '@/lib/types'
 
@@ -37,6 +38,7 @@ export function InventoryManager() {
   const { data: products, isLoading } = useProducts({ active: 'all', limit: 500 })
   const saveProduct = useSaveProduct()
   const [editingStock, setEditingStock] = useState<Record<string, string>>({})
+  const [scanOpen, setScanOpen] = useState(false)
 
   const categories = useMemo(() => {
     const set = new Set<string>()
@@ -145,6 +147,9 @@ export function InventoryManager() {
             aria-label="Search products"
           />
         </div>
+        <Button variant="outline" size="sm" onClick={() => setScanOpen(true)} className="shrink-0">
+          <Scan className="size-4" /> <span className="hidden sm:inline">Scan to count stock</span><span className="sm:hidden">Scan</span>
+        </Button>
         <Select value={stockFilter} onValueChange={(v) => setStockFilter(v as any)}>
           <SelectTrigger className="w-full sm:w-44" aria-label="Filter by stock">
             <SelectValue />
@@ -285,6 +290,9 @@ export function InventoryManager() {
           </div>
         )}
       </Card>
+
+      {/* Scanner — camera/manual code → instant stock adjust */}
+      <ProductScanner open={scanOpen} onOpenChange={setScanOpen} />
     </div>
   )
 }

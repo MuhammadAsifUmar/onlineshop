@@ -30,6 +30,7 @@ import { ContactInbox } from './contact-inbox'
 import { AuditLogViewer } from './audit-log-viewer'
 import { AnalyticsDashboard } from './analytics-dashboard'
 import { PlatformSettingsManager } from './platform-settings-manager'
+import { BackupManager } from './backup-manager'
 import { AdminLoginCard } from './admin-login-card'
 import { PendingApprovalScreen } from './pending-approval-screen'
 import { useAuth } from '@/lib/queries'
@@ -38,6 +39,7 @@ export type AdminSection =
   | 'dashboard'
   | 'analytics'
   | 'platform'
+  | 'backup'
   | 'shops'
   | 'products'
   | 'orders'
@@ -137,6 +139,7 @@ export function AdminApp() {
           {effectiveSection === 'dashboard' && <Dashboard onNavigate={setSection} />}
           {effectiveSection === 'analytics' && <AnalyticsDashboard />}
           {effectiveSection === 'platform' && <PlatformSettingsManager />}
+          {effectiveSection === 'backup' && <BackupManager />}
           {effectiveSection === 'shops' && <ShopsManager />}
           {effectiveSection === 'products' && <ProductsManager />}
           {effectiveSection === 'orders' && <OrdersManager />}

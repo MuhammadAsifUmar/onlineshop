@@ -36,6 +36,7 @@ import { CategoryTiles } from './category-tiles'
 import { Testimonials } from './testimonials'
 import { Newsletter } from './newsletter'
 import { RecommendationsSection } from './recommendations-section'
+import { ValuePropsSection } from './value-props-section'
 import { ProductFiltersSidebar, EMPTY_FILTERS, countActiveFilters, type FilterState } from './product-filters'
 import { Reveal } from '@/components/shared/reveal'
 
@@ -295,6 +296,9 @@ function HomeView({
 
       {/* Live marketplace stats (animated counters from real data) */}
       <StatsBar />
+
+      {/* Why shop with us — value proposition for first-time visitors */}
+      <ValuePropsSection />
 
       {/* Shops */}
       <section aria-labelledby="shops-heading">

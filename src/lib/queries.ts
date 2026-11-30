@@ -397,6 +397,73 @@ export function useSavePlatformSettings() {
   })
 }
 
+/* ------------------------------ BACKUP / RESTORE ---------------------------- */
+
+export function useExportBackup() {
+  return useMutation({
+    mutationFn: async () => {
+      // Trigger the download in the browser directly (returns a file blob).
+      const res = await fetch('/api/admin/backup')
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        throw new Error(d.error || 'Export failed')
+      }
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')
+      a.href = url
+      a.download = `marketplace-backup-${ts}.json`
+      document.body.appendChild(a)
+      a.click()
+      document.body.removeChild(a)
+      URL.revokeObjectURL(url)
+      return { ok: true }
+    },
+  })
+}
+
+export function useImportBackup() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const text = await file.text()
+      const json = JSON.parse(text) // throws on invalid JSON
+      const res = await fetch('/api/admin/backup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(json),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Import failed')
+      return data
+    },
+    onSuccess: () => qc.invalidateQueries(),
+  })
+}
+
+/* ------------------------------ PRODUCT SCANNER ----------------------------- */
+
+export function useScanProduct() {
+  return useMutation({
+    mutationFn: (code: string) => apiFetch(`/api/products/scan?code=${encodeURIComponent(code)}`),
+  })
+}
+
+export function useScanUpdateProduct() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ code, ...patch }: { code: string; stock?: number; price?: number; compareAtPrice?: number }) => {
+      const qs = new URLSearchParams({ code })
+      return apiFetch(`/api/products/scan?${qs.toString()}`, { method: 'PATCH', body: JSON.stringify(patch) })
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['products'] })
+      qc.invalidateQueries({ queryKey: qk.stats })
+    },
+  })
+}
+
 /* ------------------------------ RECOMMENDATIONS ------------------------------ */
 
 export function useRecommendations(

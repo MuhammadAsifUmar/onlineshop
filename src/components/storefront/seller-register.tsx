@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { Store, User, Mail, Lock, Phone, MapPin, Tag, Palette, Loader2, Sparkles, ArrowRight, CheckCircle2, ShieldCheck } from 'lucide-react'
+import { Store, User, Mail, Lock, Phone, MapPin, Tag, Palette, Loader2, Sparkles, ArrowRight, CheckCircle2, ShieldCheck, Package } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -234,6 +234,48 @@ export function SellerRegister() {
           </div>
         </motion.aside>
       </div>
+
+      {/* How it works — 4 simple steps */}
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        className="mt-12"
+      >
+        <h2 className="text-center text-2xl font-bold tracking-tight mb-2">How it works</h2>
+        <p className="text-center text-sm text-muted-foreground mb-8">From registration to your first sale in 4 simple steps.</p>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { step: 1, icon: User, title: 'Register your shop', desc: 'Fill the form above with your name, phone, and shop details. Takes 2 minutes.' },
+            { step: 2, icon: ShieldCheck, title: 'Get approved', desc: 'The platform owner reviews your application and contacts you on WhatsApp.' },
+            { step: 3, icon: Package, title: 'List your products', desc: 'Upload photos, set prices, manage stock — all from your seller dashboard.' },
+            { step: 4, icon: Store, title: 'Start selling', desc: 'Your shop goes live on the marketplace. Receive orders, ship, and get paid.' },
+          ].map((s, i) => {
+            const Icon = s.icon
+            return (
+              <motion.div
+                key={s.step}
+                initial={{ opacity: 0, y: 8 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1 }}
+                className="relative rounded-xl border bg-card p-5"
+              >
+                <div className="absolute -top-3 -left-3 flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground text-sm font-bold shadow-sm">
+                  {s.step}
+                </div>
+                <div className="mb-3 mt-2">
+                  <div className="flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                    <Icon className="size-5" />
+                  </div>
+                </div>
+                <div className="font-medium">{s.title}</div>
+                <div className="text-sm text-muted-foreground mt-1">{s.desc}</div>
+              </motion.div>
+            )
+          })}
+        </div>
+      </motion.div>
     </div>
   )
 }

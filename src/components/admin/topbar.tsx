@@ -39,6 +39,7 @@ const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
   myshop: { title: 'My Shop', subtitle: 'Customize your storefront, logo and banner' },
   analytics: { title: 'Analytics', subtitle: 'Visitor locations, sales forecast, delivery performance + insights' },
   platform: { title: 'Platform Control', subtitle: 'Maintenance mode, registrations, commission, announcement bar — system-wide' },
+  backup: { title: 'Backup & Restore', subtitle: 'Export/import the full database — safe updates without losing data' },
   approvals: { title: 'Seller Approvals', subtitle: 'Review and approve pending seller applications' },
   inbox: { title: 'Contact Inbox', subtitle: 'Messages from prospective sellers + visitors' },
   audit: { title: 'Audit Log', subtitle: 'Security trail of every privileged action' },

@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { Check, ShoppingBag, Loader2, MessageCircle, ChevronRight, User, Zap, CreditCard, Banknote } from 'lucide-react'
+import { Check, ShoppingBag, Loader2, MessageCircle, ChevronRight, User, Zap, CreditCard, Banknote, Package } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   Dialog,
@@ -695,9 +695,21 @@ function ConfirmedView({
         settings={settings}
       />
 
-      <Button type="button" size="lg" className="w-full" onClick={onContinue}>
-        Continue shopping
-      </Button>
+      <div className="flex flex-col gap-2 w-full">
+        <Button type="button" size="lg" className="w-full" asChild>
+          <a href={`/track?order=${encodeURIComponent(order.number)}`} target="_blank" rel="noopener noreferrer">
+            <Package className="size-4" />
+            Track this order
+          </a>
+        </Button>
+        <Button type="button" size="lg" variant="outline" className="w-full" onClick={onContinue}>
+          <ShoppingBag className="size-4" />
+          Continue shopping
+        </Button>
+      </div>
+      <p className="text-xs text-muted-foreground text-center">
+        Save your order number <span className="font-mono font-semibold">{order.number}</span> — you can track it anytime at <a href="/track" className="text-primary hover:underline">/track</a>.
+      </p>
     </div>
   )
 }

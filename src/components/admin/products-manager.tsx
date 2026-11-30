@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus, Pencil, Trash2, Search, Package, Star, Layers } from 'lucide-react'
+import { Plus, Pencil, Trash2, Search, Package, Star, Layers, Scan } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -48,6 +48,7 @@ import {
 import { useProducts, useShops, useSaveProduct, useDeleteProduct, useBrands, useCities } from '@/lib/queries'
 import { formatCurrency } from '@/lib/api'
 import type { Product } from '@/lib/types'
+import { ProductScanner } from './product-scanner'
 
 type TierForm = { qty: string; price: string }
 
@@ -110,6 +111,7 @@ export function ProductsManager() {
   const [editing, setEditing] = useState<Product | null>(null)
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [deleteTarget, setDeleteTarget] = useState<Product | null>(null)
+  const [scanOpen, setScanOpen] = useState(false)
 
   const { data: shops } = useShops()
   const { data: brands } = useBrands(true)
@@ -277,10 +279,16 @@ export function ProductsManager() {
             </SelectContent>
           </Select>
         </div>
-        <Button onClick={openCreate} className="shrink-0">
-          <Plus className="size-4" />
-          New Product
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <Button variant="outline" onClick={() => setScanOpen(true)}>
+            <Scan className="size-4" />
+            <span className="hidden sm:inline">Scan</span>
+          </Button>
+          <Button onClick={openCreate}>
+            <Plus className="size-4" />
+            New Product
+          </Button>
+        </div>
       </div>
 
       <p className="text-sm text-muted-foreground">
@@ -807,6 +815,9 @@ export function ProductsManager() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Product scanner — camera + manual code → instant stock/price update */}
+      <ProductScanner open={scanOpen} onOpenChange={setScanOpen} />
     </div>
   )
 }
