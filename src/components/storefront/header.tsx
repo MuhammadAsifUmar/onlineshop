@@ -59,6 +59,9 @@ export function Header({
   currentShopSlug,
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false)
+  const [mounted, setMounted] = useState(false)
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => setMounted(true), [])
   const { t } = useT()
   const { data: customPages } = useCustomPages(true)
   const { data: categories } = useCategories()
@@ -117,7 +120,8 @@ export function Header({
 
       <header className="sticky top-0 z-40 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-          {/* Mobile menu */}
+          {/* Mobile menu — only render after mount to avoid Radix ID hydration mismatch */}
+          {mounted && (
           <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
             <SheetTrigger asChild>
               <Button
@@ -261,6 +265,7 @@ export function Header({
               </div>
             </SheetContent>
           </Sheet>
+          )}
 
           {/* Logo — admin-uploaded image via Settings, falls back to the store icon */}
           <button
@@ -306,13 +311,15 @@ export function Header({
             currency={settings?.currency || 'Rs. '}
           />
 
-          {/* Right actions */}
+          {/* Right actions — Radix components gated behind `mounted` to avoid ID mismatch */}
           <div className="ml-auto flex items-center gap-1 md:ml-2">
-            <LocaleSwitcher />
+            {mounted && <LocaleSwitcher />}
             {/* City selector — anonymous, drives "near you" + area filter */}
+            {mounted && (
             <div className="hidden sm:block">
               <CitySelector />
             </div>
+            )}
             {/* Sell on marketplace CTA */}
             <Button asChild variant="outline" size="sm" className="hidden md:inline-flex">
               <a href="/sell">
@@ -336,7 +343,7 @@ export function Header({
               )}
             </Button>
             {/* Customer account (replaces the old Admin button — admin is now only reachable via direct URL /?view=admin) */}
-            {customerProfile?.email ? (
+            {mounted && (customerProfile?.email ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-1.5">
@@ -373,7 +380,7 @@ export function Header({
                   <span className="hidden sm:inline">Sign in</span>
                 </a>
               </Button>
-            )}
+            ))}
             <Button
               variant="ghost"
               size="icon"
