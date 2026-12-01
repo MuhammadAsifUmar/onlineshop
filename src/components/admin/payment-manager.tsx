@@ -41,7 +41,7 @@ const CREDENTIAL_FIELDS: Record<string, { label: string; placeholder: string; se
   cod: [],
   banktransfer: [
     { label: 'Bank Name', placeholder: 'Meezan Bank' },
-    { label: 'Account Title', placeholder: 'Asif Brothers' },
+    { label: 'Account Title', placeholder: 'Your store name' },
     { label: 'Account Number', placeholder: '0123456789012' },
     { label: 'IBAN', placeholder: 'PK36MEZN0000123456789012' },
   ],
@@ -59,7 +59,7 @@ const CREDENTIAL_FIELDS: Record<string, { label: string; placeholder: string; se
   ],
   raast: [
     { label: 'Merchant ID', placeholder: 'RAST-xxxx' },
-    { label: 'Raast ID', placeholder: 'asifbrothers@raast' },
+    { label: 'Raast ID', placeholder: 'yourstore@raast' },
     { label: 'API Key', placeholder: 'xxxxxx', secret: true },
   ],
   stripe: [

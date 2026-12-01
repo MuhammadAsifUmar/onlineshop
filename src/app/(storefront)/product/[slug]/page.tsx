@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await resolveProduct(slug)
   if (!product || !product.isActive) return { title: 'Product not found' }
   return {
-    title: product.seoTitle || `${product.name} — Asif's Brothers Store`,
+    title: product.seoTitle || `${product.name} — Marketplace`,
     description: product.seoDescription || product.description.slice(0, 160),
     openGraph: {
       title: product.seoTitle || product.name,
@@ -69,7 +69,7 @@ function ProductJsonLd({ product }: { product: any }) {
     sku: product.id,
     brand: {
       '@type': 'Brand',
-      name: product.shop?.name || "Asif's Brothers Store",
+      name: product.shop?.name || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace",
     },
     offers: {
       '@type': 'Offer',
@@ -82,7 +82,7 @@ function ProductJsonLd({ product }: { product: any }) {
       itemCondition: 'https://schema.org/NewCondition',
       seller: {
         '@type': 'Organization',
-        name: "Asif's Brothers Store",
+        name: product.shop?.name || process.env.NEXT_PUBLIC_STORE_NAME || 'Marketplace',
       },
     },
     ...(product.reviewsCount > 0 && {
@@ -158,7 +158,7 @@ export default async function ProductPage({ params }: Props) {
       <ProductDetailView
         product={normalize(product)}
         related={related.map(normalize)}
-        storeName={smap.storeName || "Asif's Brothers Store"}
+        storeName={smap.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}
       />
     </>
   )

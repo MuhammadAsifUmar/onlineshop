@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const category = await db.category.findUnique({ where: { slug } })
   if (!category) return { title: 'Category not found' }
   return {
-    title: `${category.name} — Asif's Brothers Store`,
+    title: `${category.name} — Marketplace`,
     description: `Browse our ${category.name} collection — authentic KPK products, sourced directly from Charsadda. COD available nationwide.`,
     alternates: { canonical: `/category/${category.slug}` },
   }
@@ -63,7 +63,7 @@ export default async function CategoryPage({ params }: Props) {
             } : undefined,
           } as any
         })}
-        storeName={smap.storeName || "Asif's Brothers Store"}
+        storeName={smap.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}
       />
     </>
   )

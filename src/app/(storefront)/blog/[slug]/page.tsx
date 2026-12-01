@@ -10,7 +10,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const article = await db.article.findUnique({ where: { slug } })
   if (!article || article.status !== 'published') return { title: 'Article not found' }
   return {
-    title: article.seoTitle || `${article.title} — Asif's Brothers Store`,
+    title: article.seoTitle || `${article.title} — Marketplace`,
     description: article.seoDescription || article.excerpt,
     openGraph: {
       title: article.seoTitle || article.title,
@@ -37,7 +37,7 @@ function ArticleJsonLd({ article }: { article: any }) {
     author: { '@type': 'Organization', name: article.author },
     publisher: {
       '@type': 'Organization',
-      name: "Asif's Brothers Store",
+      name: process.env.NEXT_PUBLIC_STORE_NAME || 'Marketplace',
       url: baseUrl,
     },
     mainEntityOfPage: { '@type': 'WebPage', '@id': `${baseUrl}/blog/${article.slug}` },
@@ -72,7 +72,7 @@ export default async function ArticlePage({ params }: Props) {
                 <path d="M3 9l1-5h16l1 5M3 9v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9h18" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
-            <span className="text-lg font-bold tracking-tight">{smap.storeName || "Asif's Brothers Store"}</span>
+            <span className="text-lg font-bold tracking-tight">{smap.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}</span>
           </a>
           <a href="/blog" className="text-sm font-medium text-muted-foreground hover:text-foreground">
             ← All articles
@@ -152,7 +152,7 @@ export default async function ArticlePage({ params }: Props) {
 
       <footer className="mt-auto border-t bg-card">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 text-center text-sm text-muted-foreground">
-          © {new Date().getFullYear()} {smap.storeName || "Asif's Brothers Store"}. All rights reserved.
+          © {new Date().getFullYear()} {smap.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}. All rights reserved.
         </div>
       </footer>
     </div>

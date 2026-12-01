@@ -16,10 +16,10 @@ const geistMono = Geist_Mono({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  // Title, tagline, logo and favicon all come from admin Settings — nothing hardcoded.
+  // All metadata comes from admin Settings + env vars — nothing hardcoded.
   const site = await getSiteSettings();
-  const storeName = site.storeName || "Asif's Brothers Store";
-  const tagline = site.storeTagline || "Authentic KPK, delivered nationwide.";
+  const storeName = site.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace";
+  const tagline = site.storeTagline || process.env.NEXT_PUBLIC_STORE_TAGLINE || "Your trusted marketplace.";
   const title = `${storeName} — ${tagline}`;
 
   const icons = site.storeLogo
@@ -28,17 +28,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
   return {
     title,
-    description: `${storeName} brings the finest of Khyber Pakhtunkhwa to your doorstep — pure Charsadda honey, traditional Bilona ghee, handcrafted Peshawari chappals, premium dry fruits, and natural herbal remedies. Sourced directly from local farmers and artisans.`,
-    keywords: [
-      "Charsadda honey",
-      "Sidr honey Pakistan",
-      "Palosa honey",
-      "desi ghee",
-      "Peshawari chappal",
-      "KPK products",
-      "Pakistan ecommerce",
-      "dry fruits Pakistan",
-    ],
+    description: site.storeDescription || `${storeName} — ${tagline}`,
+    keywords: site.storeKeywords ? site.storeKeywords.split(',').map((k: string) => k.trim()) : undefined,
     authors: [{ name: storeName }],
     icons,
     openGraph: {
@@ -50,12 +41,10 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-/** Read a site setting on the server (name, logo, tagline) — admin-controlled. */
+/** Read site settings from the DB. Falls back to env vars if DB is unavailable. */
 async function getSiteSettings(): Promise<Record<string, string>> {
   try {
-    const rows = await db.setting.findMany({
-      where: { key: { in: ["storeName", "storeTagline", "storeLogo"] } },
-    });
+    const rows = await db.setting.findMany();
     return Object.fromEntries(rows.map((r) => [r.key, r.value]));
   } catch {
     return {};
@@ -69,23 +58,31 @@ export default async function RootLayout({
 }>) {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
   const site = await getSiteSettings()
-  const storeName = site.storeName || "Asif's Brothers Store"
-  // Organization JSON-LD — gives Google rich metadata about the store (helps SEO + knowledge panel).
-  const orgJsonLd = {
+  const storeName = site.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"
+  const storeCity = site.footerAddress || process.env.NEXT_PUBLIC_STORE_CITY || ""
+  const storeRegion = process.env.NEXT_PUBLIC_STORE_REGION || ""
+  const storeCountry = process.env.NEXT_PUBLIC_STORE_COUNTRY || "PK"
+
+  // Organization JSON-LD — all values from DB settings + env vars, nothing hardcoded.
+  const orgJsonLd: Record<string, any> = {
     '@context': 'https://schema.org',
     '@type': 'Store',
     name: storeName,
     logo: site.storeLogo || undefined,
-    description: 'Authentic KPK products — pure Charsadda honey, Bilona ghee, handcrafted Peshawari chappals, dry fruits, and herbal remedies. Sourced directly from local farmers and artisans in Charsadda, Pakistan.',
+    description: site.storeDescription || site.storeTagline || '',
     url: baseUrl,
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: 'Charsadda',
-      addressRegion: 'Khyber Pakhtunkhwa',
-      addressCountry: 'PK',
-    },
-    knowsAbout: ['Sidr honey', 'Palosa honey', 'Bilona desi ghee', 'Peshawari chappal', 'dry fruits', 'shilajit', 'KPK products'],
   }
+
+  // Only add address if we have city/region
+  if (storeCity || storeRegion || storeCountry) {
+    orgJsonLd.address = {
+      '@type': 'PostalAddress',
+      ...(storeCity && { addressLocality: storeCity }),
+      ...(storeRegion && { addressRegion: storeRegion }),
+      addressCountry: storeCountry,
+    }
+  }
+
   return (
     <html lang="en" suppressHydrationWarning>
       <head>

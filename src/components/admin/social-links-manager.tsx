@@ -55,7 +55,7 @@ const PLATFORM_OPTIONS: { value: string; label: string; emoji: string; placehold
   { value: 'pinterest', label: 'Pinterest', emoji: '📌', placeholder: 'https://pinterest.com/yourhandle' },
   { value: 'snapchat', label: 'Snapchat', emoji: '👻', placeholder: 'https://snapchat.com/add/yourhandle' },
   { value: 'telegram', label: 'Telegram', emoji: '✈️', placeholder: 'https://t.me/yourhandle' },
-  { value: 'email', label: 'Email', emoji: '✉️', placeholder: 'mailto:orders@asifbrothers.com' },
+  { value: 'email', label: 'Email', emoji: '✉️', placeholder: 'mailto:orders@yourstore.com' },
   { value: 'custom', label: 'Custom', emoji: '🔗', placeholder: 'https://your-link.com' },
 ]
 

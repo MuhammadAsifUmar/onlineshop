@@ -69,7 +69,7 @@ export function Header({
   const customerSignOut = useCustomer((s) => s.signOut)
   const wishlistCount = useWishlist((s) => s.items.length)
   const setWishlistOpen = useWishlist((s) => s.setOpen)
-  const storeName = settings?.storeName || "Asif's Brothers Store"
+  const storeName = settings?.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"
   const announcementActive = settings?.announcementActive === 'true'
   const announcement = settings?.announcement
   const { data: announcementTags } = useSiteTags(true, 'announcement')

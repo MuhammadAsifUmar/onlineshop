@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       content: content || '',
       coverImage: coverImage || null,
       category: category || null,
-      author: author || "Asif's Brothers Store",
+      author: author || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace",
       tags: JSON.stringify(Array.isArray(tags) ? tags : []),
       status: status || 'published',
       publishedAt: publishedAt ? new Date(publishedAt) : new Date(),

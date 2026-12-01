@@ -747,7 +747,7 @@ export function ProductsManager() {
                     id="p-seo-title"
                     value={form.seoTitle}
                     onChange={(e) => setForm({ ...form, seoTitle: e.target.value })}
-                    placeholder={`${form.name || 'Product'} — Asif's Brothers Store`}
+                    placeholder={`${form.name || 'Product'} — Your store`}
                   />
                 </div>
                 <div className="space-y-1.5">

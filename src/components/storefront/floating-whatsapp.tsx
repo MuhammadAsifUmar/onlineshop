@@ -66,7 +66,7 @@ export function FloatingWhatsApp() {
               <MessageCircle className="size-5" />
             </div>
             <div className="min-w-0">
-              <div className="text-sm font-medium">{settings?.storeName || "Asif's Brothers Store"}</div>
+              <div className="text-sm font-medium">{settings?.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}</div>
               <p className="text-xs text-muted-foreground mt-0.5">
                 Hi! 👋 Need help choosing, or want to confirm an order? Message us — we usually reply within minutes.
               </p>

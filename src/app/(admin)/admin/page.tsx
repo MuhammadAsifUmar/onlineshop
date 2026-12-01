@@ -11,7 +11,7 @@ import { AdminApp } from '@/components/admin/admin-app'
  * open demo mode (sandbox/preview only).
  */
 export const metadata: Metadata = {
-  title: "Admin — Asif's Brothers Store",
+  title: "Admin — Marketplace",
   description: 'Admin control panel for the marketplace.',
   robots: { index: false, follow: false },
 }

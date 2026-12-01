@@ -65,7 +65,7 @@ export function InvoicePrint({ order, onClose }: { order: Order; onClose: () => 
   const items = parseItems(order)
   const units = items.reduce((n, i) => n + i.qty, 0)
 
-  const storeName = settings?.storeName || "Asif's Brothers Store"
+  const storeName = settings?.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"
   const storeTagline = settings?.storeTagline || 'Authentic KPK, delivered nationwide.'
   const currency = settings?.currency || '$'
   const whatsapp = toWhatsAppUrl(settings?.socialWhatsapp)

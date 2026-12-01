@@ -61,7 +61,7 @@ const EMPTY_FORM = {
   content: '',
   coverImage: '',
   category: '',
-  author: "Asif's Brothers Store",
+  author: process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace",
   tags: '',
   status: 'published' as 'draft' | 'published',
   publishedAt: new Date().toISOString().slice(0, 10),
@@ -338,7 +338,7 @@ export function ArticlesManager() {
 
             <div className="space-y-1.5">
               <Label htmlFor="a-author">Author</Label>
-              <Input id="a-author" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} placeholder="Asif's Brothers Store" />
+              <Input id="a-author" value={form.author} onChange={(e) => setForm({ ...form, author: e.target.value })} placeholder="Your store name" />
             </div>
 
             <div className="space-y-1.5">

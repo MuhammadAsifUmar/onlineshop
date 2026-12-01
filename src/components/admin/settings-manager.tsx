@@ -123,9 +123,9 @@ export function SettingsManager() {
               <Label htmlFor="s-storeName">Store name</Label>
               <Input
                 id="s-storeName"
-                value={val('storeName', "Asif's Brothers Store")}
+                value={val('storeName', process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace")}
                 onChange={(e) => setField('storeName', e.target.value)}
-                placeholder="Asif's Brothers Store"
+                placeholder={process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}
               />
             </div>
             <div className="space-y-1.5">
@@ -248,7 +248,7 @@ export function SettingsManager() {
               value={val('footerAbout')}
               onChange={(e) => setField('footerAbout', e.target.value)}
               rows={3}
-              placeholder="Asif's Brothers Store brings the finest of KPK to your doorstep…"
+              placeholder="Tell shoppers what makes your store special…"
             />
           </div>
           <div className="space-y-1.5 sm:col-span-2">

@@ -107,7 +107,7 @@ export function LoginForm() {
             <Store className="size-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Asif&apos;s Brothers Store</h1>
+            <h1 className="text-2xl font-bold tracking-tight">Marketplace</h1>
             <p className="text-sm text-muted-foreground">Admin Portal</p>
           </div>
         </div>
@@ -159,7 +159,7 @@ export function LoginForm() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="owner@asifbrothers.com"
+                      placeholder="owner@yourstore.com"
                       className="pl-9"
                       required
                       disabled={!configured}
@@ -191,7 +191,7 @@ export function LoginForm() {
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="owner@asifbrothers.com"
+                      placeholder="owner@yourstore.com"
                       className="pl-9"
                       required
                       disabled={!configured}

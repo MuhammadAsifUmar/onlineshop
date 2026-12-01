@@ -9,7 +9,7 @@ export async function generateMetadata({ params }: Props) {
   const page = await db.customPage.findUnique({ where: { slug } })
   if (!page || page.status !== 'published') return { title: 'Page not found' }
   return {
-    title: page.seoTitle || `${page.title} — Asif's Brothers Store`,
+    title: page.seoTitle || `${page.title} — Marketplace`,
     description: page.seoDescription || page.excerpt,
   }
 }
@@ -52,7 +52,7 @@ export default async function CustomPageView({ params }: Props) {
               </svg>
             </span>
             <span className="text-lg font-bold tracking-tight">
-              {smap.storeName || "Asif's Brothers Store"}
+              {smap.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}
             </span>
           </a>
           <a
@@ -98,7 +98,7 @@ export default async function CustomPageView({ params }: Props) {
       <footer className="mt-auto border-t bg-card">
         <div className="mx-auto max-w-3xl px-4 py-6 sm:px-6 text-center text-sm text-muted-foreground">
           <p>
-            © {new Date().getFullYear()} {smap.storeName || "Asif's Brothers Store"}. All rights reserved.
+            © {new Date().getFullYear()} {smap.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"}. All rights reserved.
           </p>
           {smap.footerEmail && (
             <p className="mt-1">

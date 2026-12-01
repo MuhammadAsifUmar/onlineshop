@@ -17,5 +17,5 @@ export default async function BlogPage() {
   const smap: Record<string, string> = {}
   for (const s of settings) smap[s.key] = s.value
 
-  return <BlogList articles={articles} storeName={smap.storeName || "Asif's Brothers Store"} />
+  return <BlogList articles={articles} storeName={smap.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace"} />
 }
