@@ -1,20 +1,12 @@
-import { Suspense } from 'react'
-import { LoginForm } from '@/components/admin/login-form'
+import { redirect } from 'next/navigation'
 
 /**
  * AUTH AREA (`/login`) — staff/admin sign-in.
  * Password or magic-link login, powered by Supabase Auth when configured.
  */
 export default function LoginPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center bg-background">
-          <div className="size-8 rounded-md bg-muted animate-pulse" />
-        </div>
-      }
-    >
-      <LoginForm />
-    </Suspense>
-  )
+  // The marketplace uses the server-side Prisma credential flow in /admin.
+  // Keep /login as a compatibility URL and avoid the obsolete browser-side
+  // Supabase password form, which could receive a misconfigured secret key.
+  redirect('/admin')
 }
