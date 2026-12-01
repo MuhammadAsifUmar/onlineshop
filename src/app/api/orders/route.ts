@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { getCurrentUser, getCurrentShop } from '@/lib/auth/session'
 import { cached } from '@/lib/cache'
+import { validate, checkoutSchema } from '@/lib/validation/schemas'
+import { apiErrorGuard } from '@/lib/api-error'
 
 /**
  * POST /api/orders — create an order (storefront checkout)
  *
  * SECURITY: The server is the ONLY source of truth for prices, stock, discounts,
  * and shipping. The client submits ONLY:
- *   - product IDs + quantities
+ *   - product IDs + quantities (Zod-validated)
  *   - customer info (name, email, phone, address)
  *   - selected payment method
  *   - optional coupon code
@@ -22,39 +24,14 @@ import { cached } from '@/lib/cache'
  * original order instead of creating a new one.
  */
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json()
-
-    // Extract ONLY trusted-safe fields from the client.
+  return apiErrorGuard(async () => {
+    // ── Zod validation ── (replaces manual checks)
+    const body = validate(checkoutSchema, await req.json())
     const {
       customerName, customerEmail, customerPhone,
       address, city, zip, notes,
-      items,           // [{ productId, qty }] — NO price, NO shopId, NO name
-      paymentMethod,
-      discountCode,
+      items, paymentMethod, discountCode,
     } = body
-
-    // ── Validate required fields ──
-    if (!customerName || !customerEmail || !address || !city || !zip) {
-      return NextResponse.json({ error: 'Missing customer information' }, { status: 400 })
-    }
-    if (!Array.isArray(items) || items.length === 0) {
-      return NextResponse.json({ error: 'Cart is empty' }, { status: 400 })
-    }
-    if (items.length > 100) {
-      return NextResponse.json({ error: 'Too many items in cart (max 100)' }, { status: 400 })
-    }
-
-    // ── Validate quantities ──
-    for (const item of items) {
-      const qty = Number(item.qty)
-      if (!Number.isInteger(qty) || qty < 1 || qty > 999) {
-        return NextResponse.json({ error: `Invalid quantity for product ${item.productId}` }, { status: 400 })
-      }
-      if (typeof item.productId !== 'string' || item.productId.length > 100) {
-        return NextResponse.json({ error: 'Invalid product ID' }, { status: 400 })
-      }
-    }
 
     // ── Idempotency check ──
     const idempotencyKey = req.headers.get('Idempotency-Key') || body.idempotencyKey
@@ -267,9 +244,5 @@ export async function POST(req: NextRequest) {
       ...order,
       createdAt: order.createdAt instanceof Date ? order.createdAt.toISOString() : String(order.createdAt),
     }, { status: 201 })
-  } catch (e: any) {
-    // Never expose internal error details to the client.
-    console.error('[orders/POST] error:', e.message)
-    return NextResponse.json({ error: 'Failed to create order. Please try again.' }, { status: 500 })
-  }
+  })
 }
