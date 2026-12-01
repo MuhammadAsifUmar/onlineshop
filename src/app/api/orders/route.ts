@@ -246,3 +246,74 @@ export async function POST(req: NextRequest) {
     }, { status: 201 })
   })
 }
+
+/**
+ * GET /api/orders — list orders (admin/seller).
+ *   super_admin → all orders (with optional status/shopId/search filters).
+ *   shop_admin  → only orders that include products from their own shop.
+ *
+ * Pagination: ?limit=50&offset=0 (default: all, capped at 200).
+ */
+export async function GET(req: NextRequest) {
+  try {
+    const { searchParams } = new URL(req.url)
+    const where: any = {}
+    const status = searchParams.get('status')
+    if (status && status !== 'all') where.status = status
+    const shopId = searchParams.get('shopId')
+    if (shopId) where.shopId = shopId
+    const search = searchParams.get('search')
+    if (search) {
+      where.OR = [
+        { orderNumber: { contains: search } },
+        { customerName: { contains: search } },
+        { customerEmail: { contains: search } },
+      ]
+    }
+
+    // Seller scoping: a shop_admin must only ever see orders touching their shop.
+    const me = await getCurrentUser()
+    const limit = Math.min(Number(searchParams.get('limit') || '0'), 200)
+    const offset = Math.max(0, Number(searchParams.get('offset') || '0'))
+
+    if (me?.role === 'shop_admin') {
+      const shop = await getCurrentShop(me)
+      if (!shop) return NextResponse.json([])
+      // SQLite has no JSON filter, so we fetch orders and filter by itemsJson.
+      const all = await db.order.findMany({ orderBy: { createdAt: 'desc' } })
+      const mine = all.filter((o) => {
+        if (o.shopId === shop.id) return true
+        try {
+          const items = JSON.parse(o.itemsJson || '[]')
+          return Array.isArray(items) && items.some((i: any) => i.shopId === shop.id)
+        } catch {
+          return false
+        }
+      })
+      // Apply status filter post-fetch for sellers
+      const filtered = status && status !== 'all' ? mine.filter(o => o.status === status) : mine
+      const paged = filtered.slice(offset, offset + (limit || filtered.length))
+      return NextResponse.json(paged.map((o) => ({
+        ...o,
+        createdAt: o.createdAt.toISOString(),
+        paymentConfirmedAt: o.paymentConfirmedAt ? o.paymentConfirmedAt.toISOString() : null,
+      })))
+    }
+
+    const orders = await db.order.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      ...(limit ? { take: limit } : {}),
+      ...(offset ? { skip: offset } : {}),
+    })
+    return NextResponse.json(
+      orders.map((o) => ({
+        ...o,
+        createdAt: o.createdAt.toISOString(),
+        paymentConfirmedAt: o.paymentConfirmedAt ? o.paymentConfirmedAt.toISOString() : null,
+      }))
+    )
+  } catch (e: any) {
+    return NextResponse.json({ error: 'Failed to load orders' }, { status: 500 })
+  }
+}

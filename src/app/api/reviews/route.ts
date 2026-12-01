@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
+import { validate, reviewSchema } from '@/lib/validation/schemas'
+import { apiErrorGuard } from '@/lib/api-error'
 
 const normalize = (r: any) => {
   let images: string[] = []
@@ -31,16 +33,15 @@ export async function GET(req: NextRequest) {
  *   `images` is an array of up to 5 photo URLs the customer uploaded (reviewer photos).
  */
 export async function POST(req: NextRequest) {
-  const body = await req.json()
-  const { productId, productName, customerName, customerEmail, rating, title, body: reviewBody, imageUrl, images } = body
-  if (!productId || !customerName || !rating) {
-    return NextResponse.json({ error: 'productId, customerName and rating are required' }, { status: 400 })
-  }
-  // sanitize reviewer photo URLs (max 5)
-  const imgs: string[] = Array.isArray(images)
-    ? images.filter((u: any) => typeof u === 'string' && u.startsWith('/')).slice(0, 5)
-    : []
-  const review = await db.review.create({
+  return apiErrorGuard(async () => {
+    // ── Zod validation ──
+    const body = validate(reviewSchema, await req.json())
+    const { productId, productName, customerName, customerEmail, rating, title, body: reviewBody, imageUrl, images } = body
+    // sanitize reviewer photo URLs (max 5, must be local paths)
+    const imgs: string[] = Array.isArray(images)
+      ? images.filter((u: string) => typeof u === 'string' && u.startsWith('/')).slice(0, 5)
+      : []
+    const review = await db.review.create({
     data: {
       productId,
       productName: productName || '',
@@ -55,4 +56,5 @@ export async function POST(req: NextRequest) {
     },
   })
   return NextResponse.json(normalize(review), { status: 201 })
+  })
 }

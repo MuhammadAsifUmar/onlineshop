@@ -6,6 +6,8 @@ import {
 import {
   isLocked, lockoutRemainingMs, recordFailedLogin, recordSuccessfulLogin, writeAudit,
 } from '@/lib/auth/server-permissions'
+import { validate, loginSchema, ValidationError } from '@/lib/validation/schemas'
+import { apiErrorGuard } from '@/lib/api-error'
 
 /**
  * POST /api/auth/login
@@ -17,13 +19,11 @@ import {
  *     a clear message explaining their status (and how to contact the owner).
  */
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json()
-    const email = String(body.email || '').trim().toLowerCase()
-    const password = String(body.password || '')
-    if (!email || !password) {
-      return NextResponse.json({ error: 'Email and password are required' }, { status: 400 })
-    }
+  return apiErrorGuard(async () => {
+    // ── Zod validation ──
+    const body = validate(loginSchema, await req.json())
+    const email = body.email.toLowerCase()
+    const password = body.password
 
     const user = await db.user.findUnique({ where: { email } })
     // Always return a generic "invalid email or password" so an attacker can't
@@ -89,7 +89,5 @@ export async function POST(req: NextRequest) {
     const res = NextResponse.json({ user: toAuthUser(user, shopId) })
     setSessionCookie(res, user.id)
     return res
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Login failed' }, { status: 500 })
-  }
+  })
 }

@@ -3,6 +3,8 @@ import { db } from '@/lib/db'
 import { hashPassword, setSessionCookie, toAuthUser } from '@/lib/auth/session'
 import { DEFAULT_SELLER_CAPABILITIES } from '@/lib/auth/permissions'
 import { writeAudit } from '@/lib/auth/server-permissions'
+import { validate, registerSchema } from '@/lib/validation/schemas'
+import { apiErrorGuard } from '@/lib/api-error'
 
 /**
  * POST /api/auth/register
@@ -17,30 +19,18 @@ import { writeAudit } from '@/lib/auth/server-permissions'
  *     On approval they get the default seller capabilities and a live shop.
  */
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json()
-    const name = String(body.name || '').trim()
-    const email = String(body.email || '').trim().toLowerCase()
-    const password = String(body.password || '')
-    const phone = String(body.phone || '').trim() || null
-    const shopName = String(body.shopName || '').trim()
-    const shopDescription = String(body.shopDescription || '').trim()
-    const shopColor = String(body.shopColor || '#f59e0b')
-    const shopTagline = String(body.shopTagline || '').trim() || null
-    const cityId = String(body.cityId || '').trim() || null
-
-    if (!name || !email || !password) {
-      return NextResponse.json({ error: 'Name, email and password are required' }, { status: 400 })
-    }
-    if (password.length < 6) {
-      return NextResponse.json({ error: 'Password must be at least 6 characters' }, { status: 400 })
-    }
-    if (!shopName || !shopDescription) {
-      return NextResponse.json(
-        { error: 'Shop name and description are required to open a store' },
-        { status: 400 }
-      )
-    }
+  return apiErrorGuard(async () => {
+    // ── Zod validation ──
+    const body = validate(registerSchema, await req.json())
+    const name = body.name
+    const email = body.email.toLowerCase()
+    const password = body.password
+    const phone = body.phone || null
+    const shopName = body.shopName
+    const shopDescription = body.shopDescription
+    const shopColor = body.shopColor || '#f59e0b'
+    const shopTagline = body.shopTagline || null
+    const cityId = body.cityId || null
 
     // Email uniqueness
     const existing = await db.user.findUnique({ where: { email } })
@@ -151,7 +141,5 @@ export async function POST(req: NextRequest) {
     // Pending sellers should NOT get a session — they can't enter /admin yet.
     if (isFirst) setSessionCookie(res, user.id)
     return res
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Registration failed' }, { status: 500 })
-  }
+  })
 }

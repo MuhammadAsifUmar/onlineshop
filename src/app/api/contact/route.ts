@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { writeAudit } from '@/lib/auth/server-permissions'
+import { validate, contactSchema } from '@/lib/validation/schemas'
+import { apiErrorGuard } from '@/lib/api-error'
 
 /**
  * POST /api/contact — public "Apply to sell" / contact form.
@@ -10,20 +12,18 @@ import { writeAudit } from '@/lib/auth/server-permissions'
  * Body: { name, email, phone, whatsapp?, shopName?, cityId?, message, intent? }
  */
 export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json()
-    const name = String(body.name || '').trim()
-    const email = String(body.email || '').trim().toLowerCase()
-    const phone = String(body.phone || '').trim()
-    const whatsapp = String(body.whatsapp || '').trim() || null
-    const shopName = String(body.shopName || '').trim() || null
-    const cityId = String(body.cityId || '').trim() || null
-    const message = String(body.message || '').trim()
-    const intent = String(body.intent || 'sell')
+  return apiErrorGuard(async () => {
+    // ── Zod validation ──
+    const body = validate(contactSchema, await req.json())
+    const name = body.name
+    const email = body.email.toLowerCase()
+    const phone = body.phone
+    const whatsapp = body.whatsapp || null
+    const shopName = body.shopName || null
+    const cityId = body.cityId || null
+    const message = body.message
+    const intent = body.intent || 'sell'
 
-    if (!name || !email || !phone || !message) {
-      return NextResponse.json({ error: 'Name, email, phone and message are required' }, { status: 400 })
-    }
     if (cityId) {
       const city = await db.city.findUnique({ where: { id: cityId } })
       if (!city) return NextResponse.json({ error: 'Selected city not found' }, { status: 400 })
@@ -44,7 +44,5 @@ export async function POST(req: NextRequest) {
     })
 
     return NextResponse.json({ ok: true, id: cr.id }, { status: 201 })
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Failed to send message' }, { status: 500 })
-  }
+  })
 }
