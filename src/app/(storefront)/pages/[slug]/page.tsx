@@ -65,16 +65,18 @@ export default async function CustomPageView({ params }: Props) {
       </header>
 
       {/* Page content */}
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
-        {page.icon && (
-          <div className="text-4xl mb-3" aria-hidden>{page.icon}</div>
-        )}
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl mb-2">{page.title}</h1>
-        {page.excerpt && (
-          <p className="text-base text-muted-foreground mb-6">{page.excerpt}</p>
-        )}
-        <div className="border-t pt-6" />
-        <article
+      <main className="relative mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6 sm:py-16">
+        <div className="pointer-events-none absolute inset-x-8 top-8 -z-0 h-64 rounded-full bg-primary/10 blur-3xl" />
+        <section className="relative z-10 overflow-hidden rounded-3xl border bg-card/80 p-6 shadow-xl backdrop-blur sm:p-10">
+          {page.icon && (
+            <div className="mb-3 text-5xl drop-shadow-sm" aria-hidden>{page.icon}</div>
+          )}
+          <h1 className="mb-3 text-4xl font-black tracking-tight sm:text-6xl">{page.title}</h1>
+          {page.excerpt && (
+            <p className="max-w-3xl text-lg text-muted-foreground sm:text-xl">{page.excerpt}</p>
+          )}
+          <div className="my-8 h-px bg-gradient-to-r from-primary/60 via-border to-transparent" />
+          <article
           className="prose-content max-w-none text-foreground leading-relaxed
             [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:mt-8 [&_h2]:mb-3
             [&_h3]:text-xl [&_h3]:font-semibold [&_h3]:mt-6 [&_h3]:mb-2
@@ -82,9 +84,12 @@ export default async function CustomPageView({ params }: Props) {
             [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ul]:space-y-1.5
             [&_li]:text-base
             [&_strong]:font-semibold [&_strong]:text-foreground
-            [&_a]:text-primary [&_a]:underline"
+            [&_a]:text-primary [&_a]:underline
+            [&_img]:my-6 [&_img]:w-full [&_img]:rounded-2xl [&_img]:object-cover [&_img]:shadow-lg
+            [&_figure]:my-8 [&_figcaption]:mt-2 [&_figcaption]:text-center [&_figcaption]:text-sm [&_figcaption]:text-muted-foreground"
           dangerouslySetInnerHTML={{ __html: page.content }}
-        />
+          />
+        </section>
 
         {/* Inject live tracking form on the Track Order page */}
         {isTrackOrderPage && (

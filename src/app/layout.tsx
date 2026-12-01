@@ -9,6 +9,18 @@ export async function generateMetadata(): Promise<Metadata> {
   const site = await getSiteSettings();
   const storeName = site.storeName || process.env.NEXT_PUBLIC_STORE_NAME || "Marketplace";
   const tagline = site.storeTagline || process.env.NEXT_PUBLIC_STORE_TAGLINE || "Your trusted marketplace.";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://onlineshop.asifumar.dev'
+  const keywords = site.storeKeywords
+    ? site.storeKeywords.split(',').map((k: string) => k.trim()).filter(Boolean)
+    : [
+        'online shopping Pakistan',
+        'Pakistani online marketplace',
+        'honey online',
+        'desi ghee',
+        'Peshawari chappal',
+        'KPK products',
+        'local shops Pakistan',
+      ]
   const title = `${storeName} — ${tagline}`;
 
   const icons = site.storeLogo
@@ -16,17 +28,22 @@ export async function generateMetadata(): Promise<Metadata> {
     : undefined;
 
   return {
+    metadataBase: new URL(siteUrl),
     title,
     description: site.storeDescription || `${storeName} — ${tagline}`,
-    keywords: site.storeKeywords ? site.storeKeywords.split(',').map((k: string) => k.trim()) : undefined,
+    keywords,
     authors: [{ name: storeName }],
     icons,
+    alternates: { canonical: '/' },
+    robots: { index: true, follow: true, 'max-image-preview': 'large' },
     openGraph: {
       title,
       description: tagline,
       siteName: storeName,
       type: "website",
+      url: siteUrl,
     },
+    twitter: { card: 'summary_large_image', title, description: tagline },
   };
 }
 
@@ -80,6 +97,7 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
         />
         <link rel="sitemap" href="/sitemap.xml" />
+        <link rel="alternate" type="application/rss+xml" title="Marketplace blog" href="/blog/rss.xml" />
       </head>
       <body
         suppressHydrationWarning

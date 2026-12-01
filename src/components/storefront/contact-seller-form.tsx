@@ -13,6 +13,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { useSendContact, useCities, useSettings } from '@/lib/queries'
+import { toWhatsAppUrl } from '@/lib/settings'
 
 /**
  * ContactSellerForm — a public "Apply to sell" / general contact form.
@@ -24,8 +25,9 @@ export function ContactSellerForm() {
   const send = useSendContact()
   const { data: cities } = useCities(true)
   const { data: settings } = useSettings()
-  const adminWhatsapp = settings?.adminWhatsapp || settings?.whatsappNumber || ''
+  const adminWhatsapp = settings?.adminWhatsapp || settings?.whatsappNumber || settings?.socialWhatsapp || ''
   const adminEmail = settings?.footerEmail || ''
+  const adminPhone = settings?.footerPhone || settings?.footerPhone2 || ''
 
   const [form, setForm] = useState({
     name: '', email: '', phone: '', whatsapp: '', shopName: '', cityId: '', message: '', intent: 'sell',
@@ -34,8 +36,9 @@ export function ContactSellerForm() {
 
   // Build the WhatsApp deep link inline from the current form state — no effect,
   // no setState-in-effect lint warning. Updates instantly as the form changes.
-  const whatsappLink = adminWhatsapp
-    ? `https://wa.me/${adminWhatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
+  const whatsappLink = toWhatsAppUrl(adminWhatsapp)
+  const whatsappMessageLink = whatsappLink
+    ? `${whatsappLink}?text=${encodeURIComponent(
         `Hi, I'm ${form.name || '...'} (${form.email || '...'}). I'd like to apply to sell on the marketplace.` +
         (form.shopName ? ` Shop: ${form.shopName}.` : '') +
         (form.message ? ` Message: ${form.message}` : '')
@@ -77,9 +80,9 @@ export function ContactSellerForm() {
               <p className="text-sm text-muted-foreground">
                 Your message is in the admin inbox. To speed things up, message the platform owner directly on WhatsApp — they can negotiate with you in real time.
               </p>
-              {whatsappLink && (
+              {whatsappMessageLink && (
                 <Button asChild className="w-full bg-emerald-600 hover:bg-emerald-700 text-white">
-                  <a href={whatsappLink} target="_blank" rel="noopener noreferrer">
+                  <a href={whatsappMessageLink} target="_blank" rel="noopener noreferrer">
                     <MessageCircle className="size-4" /> Chat with the owner on WhatsApp <ArrowRight className="size-4" />
                   </a>
                 </Button>
@@ -87,6 +90,11 @@ export function ContactSellerForm() {
               {adminEmail && (
                 <Button asChild variant="outline" className="w-full">
                   <a href={`mailto:${adminEmail}`}><Mail className="size-4" /> Or email: {adminEmail}</a>
+                </Button>
+              )}
+              {adminPhone && (
+                <Button asChild variant="outline" className="w-full">
+                  <a href={`tel:${adminPhone.replace(/[^+\d]/g, '')}`}><Phone className="size-4" /> Call: {adminPhone}</a>
                 </Button>
               )}
               <Button asChild variant="ghost" className="w-full">
@@ -169,9 +177,9 @@ export function ContactSellerForm() {
             <h2 className="text-3xl font-bold leading-tight tracking-tight">Prefer to chat first?</h2>
             <p className="mt-2 text-muted-foreground">If you'd rather negotiate before filling the form, reach the platform owner directly:</p>
           </div>
-          {whatsappLink && (
+          {whatsappMessageLink && (
             <Button asChild size="lg" className="bg-emerald-600 hover:bg-emerald-700 text-white">
-              <a href={whatsappLink} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-5" /> WhatsApp the owner</a>
+              <a href={whatsappMessageLink} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-5" /> WhatsApp the owner</a>
             </Button>
           )}
           {adminEmail && (
@@ -179,7 +187,12 @@ export function ContactSellerForm() {
               <a href={`mailto:${adminEmail}`}><Mail className="size-5" /> {adminEmail}</a>
             </Button>
           )}
-          {!adminWhatsapp && !adminEmail && (
+          {adminPhone && (
+            <Button asChild size="lg" variant="outline">
+              <a href={`tel:${adminPhone.replace(/[^+\d]/g, '')}`}><Phone className="size-5" /> Call {adminPhone}</a>
+            </Button>
+          )}
+          {!adminWhatsapp && !adminEmail && !adminPhone && (
             <div className="rounded-xl border bg-amber-50 p-4 text-sm text-amber-800">
               The platform owner hasn't published their contact details yet — use the form above and they'll reply.
             </div>

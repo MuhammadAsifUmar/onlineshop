@@ -3,6 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { getCurrentUser } from '@/lib/auth/session'
+import { createAdminClient } from '@/lib/auth/supabase-server'
 
 export const runtime = 'nodejs'
 
@@ -130,10 +131,59 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'SVG uploads are not allowed for security. Use PNG, JPG, or WebP.' }, { status: 415 })
     }
 
+    const name = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`
+
+    // Vercel's filesystem is read-only/ephemeral. In production, persist
+    // uploads in Supabase Storage and return a durable public URL. Keep the
+    // local filesystem fallback for local development without Supabase.
+    const storage = createAdminClient()
+    if (storage) {
+      const bucket = process.env.SUPABASE_STORAGE_BUCKET || 'uploads'
+      const objectPath = `${me.id}/${name}`
+      const client = storage.storage.from(bucket)
+
+      let upload = await client.upload(objectPath, buffer, {
+        contentType: file.type,
+        cacheControl: '31536000',
+        upsert: false,
+      })
+
+      // Create the bucket automatically on first use. This requires the
+      // server-only service-role key and is safe to race: a second request
+      // simply retries against the bucket after creation is attempted.
+      if (upload.error && /bucket|not found/i.test(upload.error.message)) {
+        await storage.storage.createBucket(bucket, {
+          public: true,
+          fileSizeLimit: `${MAX_VIDEO_SIZE}B`,
+          allowedMimeTypes: [...Object.keys(ALLOWED_IMAGES), ...Object.keys(ALLOWED_VIDEOS)],
+        })
+        upload = await client.upload(objectPath, buffer, {
+          contentType: file.type,
+          cacheControl: '31536000',
+          upsert: false,
+        })
+      }
+
+      if (upload.error) throw new Error(`Storage upload failed: ${upload.error.message}`)
+      const { data } = client.getPublicUrl(objectPath)
+      return NextResponse.json({
+        url: data.publicUrl,
+        fileName: name,
+        size: file.size,
+        kind: isImage ? 'image' : 'video',
+      })
+    }
+
+    if (process.env.NODE_ENV === 'production') {
+      return NextResponse.json(
+        { error: 'Production uploads require Supabase Storage. Configure SUPABASE_SERVICE_ROLE_KEY and try again.' },
+        { status: 503 }
+      )
+    }
+
+    // Local development fallback only.
     const dir = path.join(process.cwd(), 'public', 'uploads')
     await mkdir(dir, { recursive: true })
-
-    const name = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`
     await writeFile(path.join(dir, name), buffer)
 
     return NextResponse.json({ url: `/uploads/${name}`, fileName: name, size: file.size, kind: isImage ? 'image' : 'video' })

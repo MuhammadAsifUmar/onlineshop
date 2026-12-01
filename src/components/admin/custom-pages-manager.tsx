@@ -42,6 +42,7 @@ import {
   useDeleteCustomPage,
 } from '@/lib/queries'
 import type { CustomPage } from '@/lib/types'
+import { ImageUpload } from './image-upload'
 
 type FormState = {
   id?: string
@@ -95,11 +96,13 @@ export function CustomPagesManager() {
   const [form, setForm] = useState<FormState>(EMPTY_FORM)
   const [deleteTarget, setDeleteTarget] = useState<CustomPage | null>(null)
   const [showPreview, setShowPreview] = useState(false)
+  const [pageImage, setPageImage] = useState('')
 
   const openCreate = () => {
     setEditing(null)
     setForm({ ...EMPTY_FORM, sortOrder: String((pages?.length ?? 0) + 1) })
     setShowPreview(false)
+    setPageImage('')
     setDialogOpen(true)
   }
 
@@ -121,6 +124,7 @@ export function CustomPagesManager() {
       status: p.status as 'draft' | 'published',
     })
     setShowPreview(false)
+    setPageImage('')
     setDialogOpen(true)
   }
 
@@ -436,6 +440,20 @@ export function CustomPagesManager() {
                 Use HTML tags (h2, h3, p, ul, ol, strong, em, a). The toolbar inserts snippets —
                 edit them as needed.
               </p>
+              <div className="rounded-lg border bg-muted/20 p-3">
+                <ImageUpload
+                  label="Add a team/CEO/story image"
+                  value={pageImage}
+                  onChange={(url) => {
+                    setPageImage(url)
+                    if (url) {
+                      insertHtml(`<figure><img src="${url}" alt="Team or company story" /><figcaption>Write a caption here</figcaption></figure>`)
+                    }
+                  }}
+                  size="sm"
+                  hint="Upload a photo, then edit the generated HTML caption and alt text in the editor."
+                />
+              </div>
             </div>
 
             {/* Visibility */}
