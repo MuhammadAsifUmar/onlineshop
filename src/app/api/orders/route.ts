@@ -4,6 +4,7 @@ import { getCurrentUser, getCurrentShop } from '@/lib/auth/session'
 import { cached } from '@/lib/cache'
 import { validate, checkoutSchema } from '@/lib/validation/schemas'
 import { apiErrorGuard } from '@/lib/api-error'
+import crypto from 'crypto'
 
 /**
  * POST /api/orders — create an order (storefront checkout)
@@ -168,21 +169,34 @@ export async function POST(req: NextRequest) {
     const shopIds = new Set(trustedItems.map((i) => i.shopId))
     const primaryShopId = shopIds.size === 1 ? trustedItems[0].shopId : null
 
-    // ── Generate order number ──
+    // ── Generate order number + tracking token ──
     const orderNumber = `MM-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000)}`
+    // Cryptographically random tracking token for secure guest order lookup.
+    // The order number is predictable (timestamp-based) so it can't serve as
+    // an auth secret. The tracking token is 32 hex chars = 128 bits of entropy.
+    const trackingToken = crypto.randomBytes(16).toString('hex')
 
     // ── Link to logged-in customer if available ──
     const me = await getCurrentUser()
     const userId = me?.id || null
 
+    // ── Aggregate duplicate product IDs ──
+    // If the same product appears multiple times in the cart (e.g. added
+    // twice with different bulk tiers), merge them before stock decrement.
+    const aggregated = new Map<string, number>()
+    for (const item of trustedItems) {
+      aggregated.set(item.productId, (aggregated.get(item.productId) || 0) + item.qty)
+    }
+
     // ── ATOMIC ORDER CREATION + STOCK DECREMENT + COUPON USAGE ──
     // Uses a Prisma transaction so that if any step fails, the entire operation
     // rolls back — no overselling, no duplicate coupon usage, no orphan orders.
     const order = await db.$transaction(async (tx) => {
-      // 1. Create the order
+      // 1. Create the order (with tracking token)
       const newOrder = await tx.order.create({
         data: {
           orderNumber,
+          trackingToken,
           customerName,
           customerEmail,
           customerPhone: customerPhone || '',
@@ -205,43 +219,72 @@ export async function POST(req: NextRequest) {
         },
       })
 
-      // 2. Decrement stock for each product (verified within the transaction)
-      for (const item of trustedItems) {
-        const product = await tx.product.findUnique({
-          where: { id: item.productId },
-          select: { stock: true },
+      // 2. CONDITIONAL ATOMIC STOCK DECREMENT — prevents overselling.
+      // Instead of read-then-decrement, we use a conditional update:
+      //   UPDATE product SET stock = stock - qty WHERE id = ? AND stock >= qty
+      // If the affected row count is 0, the stock was insufficient (someone else
+      // bought it between our initial check and now). The transaction rolls back.
+      for (const [productId, qty] of aggregated) {
+        const result = await tx.product.updateMany({
+          where: { id: productId, stock: { gte: qty }, isActive: true, blocked: false },
+          data: { stock: { decrement: qty } },
         })
-        if (!product || product.stock < item.qty) {
-          throw new Error(`Insufficient stock for "${item.name}" — someone else may have just bought it`)
+        if (result.count === 0) {
+          throw new Error(`Insufficient stock for product ${productId} — someone else may have just bought it`)
         }
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { decrement: item.qty } },
-        })
       }
 
-      // 3. Increment coupon usage (if applicable)
+      // 3. CONDITIONAL ATOMIC COUPON USAGE — prevents coupon race conditions.
+      //   UPDATE discount SET usedCount = usedCount + 1
+      //   WHERE id = ? AND (usageLimit IS NULL OR usedCount < usageLimit)
+      // Also create a CouponUsage record (unique on couponId + customerEmail).
       if (discountId) {
-        await tx.discount.update({
-          where: { id: discountId },
+        const couponResult = await tx.discount.updateMany({
+          where: {
+            id: discountId,
+            isActive: true,
+            OR: [{ usageLimit: null }, { usedCount: { lt: db.discount.fields.usageLimit } }],
+          },
           data: { usedCount: { increment: 1 } },
         })
+        if (couponResult.count === 0) {
+          throw new Error('Coupon usage limit reached — someone else just used it')
+        }
+        // Create a CouponUsage record (unique constraint prevents duplicates).
+        try {
+          await tx.couponUsage.create({
+            data: {
+              couponId: discountId!,
+              orderId: newOrder.id,
+              customerEmail: String(customerEmail).toLowerCase(),
+            },
+          })
+        } catch {
+          // Unique constraint violation = customer already used this coupon.
+          throw new Error('You have already used this coupon')
+        }
       }
 
       return newOrder
     }).catch((e: any) => {
-      // If the transaction failed due to stock, return a clear error.
       if (e.message?.includes('Insufficient stock')) {
+        return NextResponse.json({ error: e.message }, { status: 409 })
+      }
+      if (e.message?.includes('Coupon usage limit reached')) {
+        return NextResponse.json({ error: e.message }, { status: 409 })
+      }
+      if (e.message?.includes('already used this coupon')) {
         return NextResponse.json({ error: e.message }, { status: 409 })
       }
       throw e
     })
 
-    // If the transaction returned a 409 response (stock conflict), return it.
+    // If the transaction returned an error response, return it.
     if (order instanceof NextResponse) return order
 
     return NextResponse.json({
       ...order,
+      trackingToken, // ← include the tracking token in the response (shown once)
       createdAt: order.createdAt instanceof Date ? order.createdAt.toISOString() : String(order.createdAt),
     }, { status: 201 })
   })

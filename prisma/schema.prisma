@@ -319,11 +319,19 @@ model Order {
   deliveryDays   Float?
   courierSlug    String? // which courier was used (denormalized from ShippingCourier)
   trackingNumber String? // per-order tracking number (filled when shipped)
+  // Cryptographically random tracking token for secure guest order lookup.
+  // Generated at checkout with crypto.randomBytes(16). Shown only in the
+  // confirmation flow. Guests need this token (NOT the predictable order
+  // number) to view their order — prevents IDOR/guessing attacks.
+  trackingToken String? @unique
   // Idempotency key for safe checkout retries (prevents duplicate orders).
   idempotencyKey String? @unique
   // Buyer account link — set when a logged-in customer places the order.
   userId        String?
   user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Relations for status history + coupon usage tracking
+  statusHistory OrderStatusHistory[]
+  couponUsages  CouponUsage[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
@@ -334,6 +342,43 @@ model Order {
   @@index([userId])
   @@index([courierSlug])
   @@index([deliveredAt])
+  @@index([trackingToken])
+}
+
+// Order status history — every order status + payment status change is
+// recorded with the actor, previous status, new status, timestamp, and IP.
+// Provides a full audit trail for disputes, refunds, and compliance.
+model OrderStatusHistory {
+  id           String   @id @default(cuid())
+  orderId      String
+  order        Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actorId      String?  // user who made the change (null = system)
+  actorEmail   String   @default("")
+  field        String   @default("status") // status | paymentStatus
+  oldValue     String   @default("")
+  newValue     String   @default("")
+  ip           String?
+  createdAt    DateTime @default(now())
+
+  @@index([orderId])
+  @@index([createdAt])
+}
+
+// Coupon usage tracking — one row per coupon redemption. The unique constraint
+// on (couponId, customerEmail) prevents a customer from using the same coupon
+// twice (enforced at the DB level, not just app logic).
+model CouponUsage {
+  id           String   @id @default(cuid())
+  couponId     String
+  coupon       Discount @relation(fields: [couponId], references: [id], onDelete: Cascade)
+  orderId      String?
+  order        Order?   @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  customerEmail String
+  createdAt    DateTime @default(now())
+
+  @@unique([couponId, customerEmail])
+  @@index([couponId])
+  @@index([customerEmail])
 }
 
 // Flash deals / lightning deals (Daraz-style) — limited-time discounted products
@@ -464,6 +509,8 @@ model Discount {
   appliesTo  String   @default("all") // all | shop | category | product
   shopId     String?
   category   String?
+  // Relation for coupon usage tracking
+  couponUsages CouponUsage[]
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 }

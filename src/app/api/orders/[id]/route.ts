@@ -148,6 +148,33 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     }
 
     const updated = await db.order.update({ where: { id }, data })
+
+    // ── Record status history (audit trail) ──
+    if (body.status && body.status !== existing.status) {
+      await db.orderStatusHistory.create({
+        data: {
+          orderId: id,
+          actorId: me?.id || null,
+          actorEmail: me?.email || 'system',
+          field: 'status',
+          oldValue: existing.status,
+          newValue: body.status,
+        },
+      })
+    }
+    if (body.paymentStatus && body.paymentStatus !== existing.paymentStatus) {
+      await db.orderStatusHistory.create({
+        data: {
+          orderId: id,
+          actorId: me?.id || null,
+          actorEmail: me?.email || 'system',
+          field: 'paymentStatus',
+          oldValue: existing.paymentStatus,
+          newValue: body.paymentStatus,
+        },
+      })
+    }
+
     return NextResponse.json({
       ...updated,
       createdAt: updated.createdAt.toISOString(),
