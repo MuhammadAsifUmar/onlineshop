@@ -56,7 +56,7 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
   const createOrder = useCreateOrder()
   const customerProfile = useCustomer((s) => s.profile)
   const customerSignIn = useCustomer((s) => s.signIn)
-  const [confirmedOrder, setConfirmedOrder] = useState<{ number: string; total: number; paymentLabel?: string } | null>(null)
+  const [confirmedOrder, setConfirmedOrder] = useState<{ number: string; trackingToken?: string; total: number; paymentLabel?: string } | null>(null)
 
   const flatRate = parseFloat(settings?.shippingFlatRate ?? '5') || 0
   const freeThreshold = parseFloat(settings?.shippingFreeThreshold ?? '50') || 0
@@ -108,7 +108,7 @@ export function CheckoutModal({ open, onOpenChange, currency = '$', settings }: 
             total={total}
             createOrder={createOrder}
             clearCart={clearCart}
-            onConfirmed={(number, total, paymentLabel) => setConfirmedOrder({ number, total, paymentLabel })}
+            onConfirmed={(number, trackingToken, total, paymentLabel) => setConfirmedOrder({ number, trackingToken, total, paymentLabel })}
           />
         )}
       </DialogContent>
@@ -137,7 +137,7 @@ function CheckoutForm({
   total: number
   createOrder: any
   clearCart: () => void
-  onConfirmed: (number: string, total: number, paymentLabel?: string) => void
+  onConfirmed: (number: string, trackingToken: string, total: number, paymentLabel?: string) => void
 }) {
   const [form, setForm] = useState<FormState>(() => ({
     customerName: customerProfile?.name ?? '',
@@ -284,7 +284,7 @@ function CheckoutForm({
             description: `Order ${number} confirmed. Thank you!`,
           })
           clearCart()
-          onConfirmed(number, finalTotal, selectedGateway?.displayName)
+          onConfirmed(number, order?.trackingToken ?? '', finalTotal, selectedGateway?.displayName)
         },
         onError: (err: any) => {
           toast.error('Failed to place order', {
@@ -653,7 +653,7 @@ function ConfirmedView({
   settings,
   onContinue,
 }: {
-  order: { number: string; total: number; paymentLabel?: string }
+  order: { number: string; trackingToken?: string; total: number; paymentLabel?: string }
   customerName: string
   currency: string
   settings?: SettingsMap
@@ -685,6 +685,12 @@ function ConfirmedView({
             <span className="font-semibold">{order.paymentLabel}</span>
           </div>
         )}
+        {order.trackingToken && (
+          <div className="mt-2 border-t pt-2">
+            <div className="text-left text-muted-foreground">Secure tracking token</div>
+            <div className="mt-1 break-all text-left font-mono text-xs font-semibold text-foreground">{order.trackingToken}</div>
+          </div>
+        )}
       </div>
 
       <WhatsAppConfirmCard
@@ -696,7 +702,7 @@ function ConfirmedView({
 
       <div className="flex flex-col gap-2 w-full">
         <Button type="button" size="lg" className="w-full" asChild>
-          <a href={`/track?order=${encodeURIComponent(order.number)}`} target="_blank" rel="noopener noreferrer">
+          <a href="/track" target="_blank" rel="noopener noreferrer">
             <Package className="size-4" />
             Track this order
           </a>
@@ -707,7 +713,7 @@ function ConfirmedView({
         </Button>
       </div>
       <p className="text-xs text-muted-foreground text-center">
-        Save your order number <span className="font-mono font-semibold">{order.number}</span> — you can track it anytime at <a href="/track" className="text-primary hover:underline">/track</a>.
+        Save your order number <span className="font-mono font-semibold">{order.number}</span> and secure tracking token — you can track it anytime at <a href="/track" className="text-primary hover:underline">/track</a>.
       </p>
     </div>
   )

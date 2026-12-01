@@ -195,7 +195,7 @@ export async function requireCustomerOrOwner(orderEmail?: string, orderPhone?: s
  * anonymous access in demo mode must call this first.
  */
 export function assertNotDemoMode() {
-  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
+  if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE === 'true') {
     throw new AuthError('Authentication required', 401)
   }
 }

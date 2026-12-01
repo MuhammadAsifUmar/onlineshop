@@ -195,7 +195,8 @@ describe('P0: Product mutation authorization', () => {
 
   it('rejects anonymous in production even with demo flag', () => {
     const result = canMutateProduct(null, true, true)
-    expect(result.allowed).toBe(true) // demo flag is explicitly set
+    expect(result.allowed).toBe(false)
+    expect(result.status).toBe(401)
   })
 
   it('rejects customers (403)', () => {

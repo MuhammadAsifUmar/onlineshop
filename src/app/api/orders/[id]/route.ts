@@ -134,46 +134,58 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       }
     }
 
-    // ── STOCK RESTORATION on cancellation ──
-    if (body.status === 'cancelled' && existing.status !== 'cancelled') {
-      // Restore stock for each item in the order.
-      let items: any[] = []
-      try { items = JSON.parse(existing.itemsJson || '[]') } catch { items = [] }
-      for (const item of items) {
-        await db.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.qty } },
-        }).catch(() => {})
+    // ── ATOMIC order update + inventory restoration + audit history ──
+    // The conditional order update makes cancellation idempotent under
+    // concurrent requests: only the request that wins the status transition
+    // restores inventory.
+    const updated = await db.$transaction(async (tx) => {
+      const changed = await tx.order.updateMany({
+        where: { id, status: existing.status },
+        data,
+      })
+      if (changed.count !== 1) {
+        throw new AuthError('Order was changed by another request. Please refresh and retry.', 409)
       }
-    }
 
-    const updated = await db.order.update({ where: { id }, data })
+      if (body.status === 'cancelled' && existing.status !== 'cancelled') {
+        let items: any[] = []
+        try { items = JSON.parse(existing.itemsJson || '[]') } catch { items = [] }
+        for (const item of items) {
+          if (!item?.productId || !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0) continue
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: Math.round(Number(item.qty)) } },
+          })
+        }
+      }
 
-    // ── Record status history (audit trail) ──
-    if (body.status && body.status !== existing.status) {
-      await db.orderStatusHistory.create({
-        data: {
-          orderId: id,
-          actorId: me?.id || null,
-          actorEmail: me?.email || 'system',
-          field: 'status',
-          oldValue: existing.status,
-          newValue: body.status,
-        },
-      })
-    }
-    if (body.paymentStatus && body.paymentStatus !== existing.paymentStatus) {
-      await db.orderStatusHistory.create({
-        data: {
-          orderId: id,
-          actorId: me?.id || null,
-          actorEmail: me?.email || 'system',
-          field: 'paymentStatus',
-          oldValue: existing.paymentStatus,
-          newValue: body.paymentStatus,
-        },
-      })
-    }
+      if (body.status && body.status !== existing.status) {
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: id,
+            actorId: me.id,
+            actorEmail: me.email,
+            field: 'status',
+            oldValue: existing.status,
+            newValue: body.status,
+          },
+        })
+      }
+      if (body.paymentStatus && body.paymentStatus !== existing.paymentStatus) {
+        await tx.orderStatusHistory.create({
+          data: {
+            orderId: id,
+            actorId: me.id,
+            actorEmail: me.email,
+            field: 'paymentStatus',
+            oldValue: existing.paymentStatus,
+            newValue: body.paymentStatus,
+          },
+        })
+      }
+
+      return tx.order.findUniqueOrThrow({ where: { id } })
+    })
 
     return NextResponse.json({
       ...updated,
@@ -196,21 +208,22 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
     const { id } = await params
 
-    // ── STOCK RESTORATION before deletion ──
-    const existing = await db.order.findUnique({ where: { id } })
-    if (!existing) return NextResponse.json({ error: 'Order not found' }, { status: 404 })
-    if (existing.status !== 'cancelled' && existing.status !== 'delivered') {
-      let items: any[] = []
-      try { items = JSON.parse(existing.itemsJson || '[]') } catch { items = [] }
-      for (const item of items) {
-        await db.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.qty } },
-        }).catch(() => {})
+    await db.$transaction(async (tx) => {
+      const existing = await tx.order.findUnique({ where: { id } })
+      if (!existing) throw new AuthError('Order not found', 404)
+      if (existing.status !== 'cancelled' && existing.status !== 'delivered') {
+        let items: any[] = []
+        try { items = JSON.parse(existing.itemsJson || '[]') } catch { items = [] }
+        for (const item of items) {
+          if (!item?.productId || !Number.isFinite(Number(item.qty)) || Number(item.qty) <= 0) continue
+          await tx.product.update({
+            where: { id: item.productId },
+            data: { stock: { increment: Math.round(Number(item.qty)) } },
+          })
+        }
       }
-    }
-
-    await db.order.delete({ where: { id } })
+      await tx.order.delete({ where: { id } })
+    })
     return NextResponse.json({ ok: true })
   })
 }

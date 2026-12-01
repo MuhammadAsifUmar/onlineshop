@@ -55,7 +55,7 @@ type TrackedOrder = {
  * TrackOrderPage — unified, easy order tracking.
  *
  *   - Signed-in customers: their orders load automatically (by phone/email).
- *   - Guests: type order number OR phone OR email — any one works.
+ *   - Guests: enter the secure tracking token from checkout.
  *   - Results: rich order cards with status timeline, items, courier, WhatsApp confirm.
  */
 export function TrackOrderPage() {
@@ -65,7 +65,7 @@ export function TrackOrderPage() {
   const signOut = useCustomer((s) => s.signOut)
 
   const [query, setQuery] = useState('')
-  const [mode, setMode] = useState<'order' | 'phone' | 'email'>('order')
+  const [mode, setMode] = useState<'token' | 'phone' | 'email'>('token')
   const [loading, setLoading] = useState(false)
   const [orders, setOrders] = useState<TrackedOrder[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -86,23 +86,21 @@ export function TrackOrderPage() {
   }, [customer, autoLoaded])
 
   // Auto-detect the mode from what the user typed.
-  const detectMode = (val: string): 'order' | 'phone' | 'email' => {
+  const detectMode = (val: string): 'token' | 'phone' | 'email' => {
     const v = val.trim()
-    if (!v) return 'order'
-    // Order numbers contain letters (e.g. MM-XXX) or are very short
-    if (/^[a-z]{2,4}[-_]/i.test(v) || (v.length < 30 && /[a-z]/i.test(v) && !v.includes('@'))) return 'order'
+    if (!v) return 'token'
     if (v.includes('@')) return 'email'
-    return 'phone'
+    return /^[a-f0-9]{32}$/i.test(v) ? 'token' : 'phone'
   }
 
-  const lookup = async (kind: 'order' | 'phone' | 'email', value: string) => {
+  const lookup = async (kind: 'token' | 'phone' | 'email', value: string) => {
     setLoading(true)
     setError(null)
     setOrders(null)
     try {
       const v = value.trim()
       const qs = new URLSearchParams()
-      qs.set(kind, v)
+      qs.set(kind === 'token' ? 'trackingToken' : kind, v)
       const res = await fetch(`/api/orders/by-customer?${qs.toString()}`)
       const data = await res.json()
       if (!res.ok) {
@@ -123,7 +121,7 @@ export function TrackOrderPage() {
     e.preventDefault()
     const v = query.trim()
     if (!v) {
-      setError('Please enter your order number, phone, or email.')
+      setError('Please enter your tracking token, or sign in to view your orders.')
       return
     }
     const kind = detectMode(v)
@@ -168,7 +166,7 @@ export function TrackOrderPage() {
           </div>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Track your order</h1>
           <p className="text-sm text-muted-foreground max-w-md mx-auto">
-            Enter your <strong>order number</strong>, <strong>phone number</strong>, or <strong>email</strong> — any one works. We&apos;ll find your orders instantly.
+            Enter your <strong>tracking token</strong>, or sign in to view your orders.
           </p>
         </div>
 
@@ -191,7 +189,7 @@ export function TrackOrderPage() {
                 type="text"
                 value={query}
                 onChange={(e) => { setQuery(e.target.value); setMode(detectMode(e.target.value)) }}
-                placeholder="Order number, phone, or email…"
+                placeholder="Tracking token, phone, or email…"
                 className="pl-9 h-12 text-base"
                 autoComplete="off"
                 autoFocus
@@ -204,7 +202,7 @@ export function TrackOrderPage() {
           </div>
           {/* Mode hint */}
           <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground">
-            {mode === 'order' && <><Hash className="size-3" /> Looking up by order number</>}
+            {mode === 'token' && <><Hash className="size-3" /> Looking up by secure tracking token</>}
             {mode === 'phone' && <><Phone className="size-3" /> Looking up by phone number</>}
             {mode === 'email' && <><Mail className="size-3" /> Looking up by email</>}
           </div>
@@ -213,7 +211,7 @@ export function TrackOrderPage() {
             <div className="flex flex-wrap items-center justify-center gap-2 text-xs">
               <span className="text-muted-foreground">Try:</span>
               <button type="button" onClick={() => { setQuery('03XX-XXXXXXX'); setMode('phone') }} className="rounded-full border px-2 py-0.5 hover:bg-accent">phone</button>
-              <button type="button" onClick={() => { setQuery('MM-XXXX-XXX'); setMode('order') }} className="rounded-full border px-2 py-0.5 hover:bg-accent">order number</button>
+              <button type="button" onClick={() => { setQuery('0123456789abcdef0123456789abcdef'); setMode('token') }} className="rounded-full border px-2 py-0.5 hover:bg-accent">tracking token</button>
               <button type="button" onClick={() => { setQuery('you@email.com'); setMode('email') }} className="rounded-full border px-2 py-0.5 hover:bg-accent">email</button>
             </div>
           )}

@@ -40,7 +40,7 @@ export async function POST(req: NextRequest) {
     if (idempotencyKey) {
       const existing = await db.order.findFirst({
         where: { idempotencyKey },
-        select: { id: true, orderNumber: true, total: true, status: true, createdAt: true },
+        select: { id: true, orderNumber: true, trackingToken: true, total: true, status: true, createdAt: true },
       })
       if (existing) {
         return NextResponse.json({

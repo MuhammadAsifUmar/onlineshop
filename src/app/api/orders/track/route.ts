@@ -2,20 +2,21 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 
 /**
- * GET /api/orders/track?orderNumber=MM-XXX
- * Public endpoint (no auth) — customers look up their order by number.
+ * GET /api/orders/track?trackingToken=<secret>
+ * Public endpoint (no auth) — guests look up an order with the
+ * cryptographically random token returned once at checkout.
  * Returns limited public info: orderNumber, status, items (name/qty/image/shopName),
  * createdAt, and shipping address (city only for privacy).
  */
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
-  const orderNumber = searchParams.get('orderNumber')?.trim()
-  if (!orderNumber) {
-    return NextResponse.json({ error: 'orderNumber is required' }, { status: 400 })
+  const trackingToken = searchParams.get('trackingToken')?.trim()
+  if (!trackingToken || !/^[a-f0-9]{32}$/i.test(trackingToken)) {
+    return NextResponse.json({ error: 'A valid tracking token is required' }, { status: 400 })
   }
 
   const order = await db.order.findUnique({
-    where: { orderNumber },
+    where: { trackingToken },
     select: {
       orderNumber: true,
       status: true,

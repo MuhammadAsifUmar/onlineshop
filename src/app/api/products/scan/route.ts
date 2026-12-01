@@ -64,11 +64,7 @@ export async function PATCH(req: NextRequest) {
 
     // ── AUTH: require authentication — no anonymous stock/price updates ──
     const me = await getCurrentUser()
-    if (!me) {
-      if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
-        return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
-      }
-    }
+    if (!me) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     // Customers cannot use the scanner.
     if (me && me.role !== 'super_admin' && me.role !== 'shop_admin') {
       return NextResponse.json({ error: 'Only sellers and admins can update products' }, { status: 403 })

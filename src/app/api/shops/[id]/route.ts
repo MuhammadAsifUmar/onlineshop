@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { normalizeShop } from '@/lib/api'
 import { getCurrentUser } from '@/lib/auth/session'
+import { invalidateCachePrefix } from '@/lib/cache'
 
 // Resolve shop by id OR slug
 async function resolve(idOrSlug: string) {
@@ -15,7 +16,7 @@ async function resolve(idOrSlug: string) {
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const shop = await resolve(id)
-  if (!shop) return NextResponse.json({ error: 'Shop not found' }, { status: 404 })
+  if (!shop || !shop.isActive || shop.status !== 'approved') return NextResponse.json({ error: 'Shop not found' }, { status: 404 })
   const count = await db.product.count({ where: { shopId: shop.id, isActive: true } })
   return NextResponse.json(normalizeShop({ ...shop, productCount: count }))
 }
@@ -32,11 +33,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
 
     // ── AUTH: require authentication ──
     const me = await getCurrentUser()
-    if (!me) {
-      if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
-        return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
-      }
-    }
+    if (!me) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
     if (me?.role === 'shop_admin') {
       // Must be the owner.
       if (existing.ownerId !== me.id)
@@ -58,6 +55,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       if (!conflict) data.slug = slug
     }
     const updated = await db.shop.update({ where: { id: existing.id }, data })
+    invalidateCachePrefix('shops')
     return NextResponse.json(normalizeShop(updated))
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Failed to update shop' }, { status: 500 })
@@ -77,6 +75,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const existing = await resolve(id)
     if (!existing) return NextResponse.json({ error: 'Shop not found' }, { status: 404 })
     await db.shop.delete({ where: { id: existing.id } })
+    invalidateCachePrefix('shops')
     return NextResponse.json({ ok: true })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Failed to delete shop' }, { status: 500 })

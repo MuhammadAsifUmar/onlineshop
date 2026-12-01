@@ -38,16 +38,16 @@ export function TrackOrderForm({ settings }: { settings?: SettingsMap }) {
 
   const handleTrack = async (e: React.FormEvent) => {
     e.preventDefault()
-    const num = query.trim()
-    if (!num) {
-      setError('Please enter your order number.')
+    const token = query.trim()
+    if (!token) {
+      setError('Please enter your tracking token.')
       return
     }
     setLoading(true)
     setError(null)
     setOrder(null)
     try {
-      const res = await fetch(`/api/orders/track?orderNumber=${encodeURIComponent(num)}`)
+      const res = await fetch(`/api/orders/track?trackingToken=${encodeURIComponent(token)}`)
       const data = await res.json()
       if (!res.ok) {
         setError(data.error || 'Order not found.')
@@ -71,7 +71,7 @@ export function TrackOrderForm({ settings }: { settings?: SettingsMap }) {
       {/* Search form */}
       <form onSubmit={handleTrack} className="space-y-2">
         <label htmlFor="track-input" className="text-sm font-medium">
-          Enter your order number
+          Enter your secure tracking token
         </label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="relative flex-1">
@@ -81,7 +81,7 @@ export function TrackOrderForm({ settings }: { settings?: SettingsMap }) {
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="e.g. MM-ABCD1234-567"
+              placeholder="32-character token from checkout"
               className="pl-9"
               autoComplete="off"
             />
@@ -92,7 +92,7 @@ export function TrackOrderForm({ settings }: { settings?: SettingsMap }) {
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
-          Your order number was sent to your email + WhatsApp when you placed the order.
+          Your tracking token is shown once after checkout. Keep it private.
         </p>
       </form>
 

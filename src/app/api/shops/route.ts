@@ -35,6 +35,7 @@ export async function GET(req: NextRequest) {
   // Cached for 15s to avoid repeated DB queries on every page load.
   const shops = await cached('shops-storefront', 15_000, async () => {
     const rows = await db.shop.findMany({
+      where: { isActive: true, status: 'approved' },
       orderBy: { createdAt: 'asc' },
       include: { _count: { select: { products: true } } },
     })
@@ -50,6 +51,10 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const me = await getCurrentUser()
+    if (!me) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+    if (me.role !== 'super_admin' && me.role !== 'shop_admin') {
+      return NextResponse.json({ error: 'Only sellers and admins can create shops' }, { status: 403 })
+    }
     if (me && me.role === 'shop_admin') {
       const existing = await getCurrentShop(me)
       if (existing)
@@ -80,14 +85,9 @@ export async function POST(req: NextRequest) {
         ownerId: me?.id || null,
       },
     })
+    invalidateCachePrefix('shops')
     return NextResponse.json(normalizeShop(shop), { status: 201 })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
   }
-}
-
-// Invalidate the storefront shops cache after any mutation (create/update/delete).
-// Called from the POST route above + the [id] PUT/DELETE routes via a shared helper.
-export function invalidateShopsCache() {
-  invalidateCachePrefix('shops')
 }

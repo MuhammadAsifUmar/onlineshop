@@ -10,10 +10,8 @@ import { getCurrentUser } from '@/lib/auth/session'
  * Allowed combinations:
  *   1. Signed-in user → return ALL their orders (matched by email or phone).
  *      No additional identifier needed — the session IS the auth.
- *   2. Guest with order number → return that ONE order. The order number is
- *      a long random string (MM-XXXX-YYY) that serves as a secret token.
- *      Phone/email is NOT required for single-order lookup (the order number
- *      is unguessable).
+ *   2. Guest with tracking token → return that ONE order. The token is
+ *      cryptographically random and must be supplied for guest lookup.
  *   3. Guest with phone or email alone → REJECTED. This was the old IDOR
  *      vulnerability. Phone/email alone returns "no orders found" to prevent
  *      enumeration attacks.
@@ -26,6 +24,7 @@ export async function GET(req: NextRequest) {
     const phone = searchParams.get('phone')?.trim()
     const email = searchParams.get('email')?.trim().toLowerCase()
     const orderNumber = searchParams.get('orderNumber')?.trim()
+    const trackingToken = searchParams.get('trackingToken')?.trim()
 
     // ── Case 1: Signed-in user → return their orders (by matching email/phone) ──
     const me = await getCurrentUser()
@@ -44,14 +43,19 @@ export async function GET(req: NextRequest) {
       return NextResponse.json(orders.map(normalizeOrder))
     }
 
-    // ── Case 2: Guest with order number → single order lookup (safe) ──
-    if (orderNumber) {
+    // ── Case 2: Guest with tracking token → single order lookup ──
+    if (trackingToken) {
       const o = await db.order.findUnique({
-        where: { orderNumber },
+        where: { trackingToken },
         select: ORDER_FIELDS,
       })
       if (!o) return NextResponse.json({ error: 'Order not found.' }, { status: 404 })
       return NextResponse.json([normalizeOrder(o)])
+    }
+
+    // Order numbers are intentionally not authentication secrets.
+    if (orderNumber) {
+      return NextResponse.json({ error: 'A tracking token is required for guest lookup.' }, { status: 403 })
     }
 
     // ── Case 3: Guest with phone or email alone → REJECTED (IDOR protection) ──

@@ -23,13 +23,7 @@ async function resolve(idOrSlug: string) {
  */
 async function authorizeMutation(existing: { shopId: string }) {
   const me = await getCurrentUser()
-  if (!me) {
-    // In production: deny. In dev with ENABLE_DEMO_MODE: allow.
-    if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
-      throw new AuthError('Authentication required', 401)
-    }
-    return { me: null, authorized: true }
-  }
+  if (!me) throw new AuthError('Authentication required', 401)
   if (me.role === 'super_admin') return { me, authorized: true }
   if (me.role === 'shop_admin') {
     const shop = await db.shop.findFirst({ where: { ownerId: me.id, id: existing.shopId } })

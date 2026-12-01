@@ -187,12 +187,7 @@ export async function POST(req: NextRequest) {
     let shopId: string | undefined
 
     // ── AUTH: require authenticated seller or super admin ──
-    if (!me) {
-      // In production: deny. In dev with ENABLE_DEMO_MODE: allow.
-      if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
-        return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
-      }
-    }
+    if (!me) return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
 
     if (me?.role === 'shop_admin') {
       const shop = await getCurrentShop(me)

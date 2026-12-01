@@ -43,8 +43,9 @@ export async function POST(req: NextRequest) {
   try {
     // Require authentication — no anonymous uploads in production.
     const me = await getCurrentUser()
-    if (!me && process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
-      return NextResponse.json({ error: 'Authentication required to upload files' }, { status: 401 })
+    if (!me) return NextResponse.json({ error: 'Authentication required to upload files' }, { status: 401 })
+    if (me.role !== 'super_admin' && me.role !== 'shop_admin') {
+      return NextResponse.json({ error: 'Only sellers and admins can upload files' }, { status: 403 })
     }
 
     // Rate limiting: max 20 uploads per minute per user (or per IP for anon).
