@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 
+export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
+
 /**
  * GET /api/health — health check + readiness probe.
  * Returns 200 if the app is healthy (DB reachable), 503 otherwise.
