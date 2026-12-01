@@ -186,6 +186,14 @@ export async function POST(req: NextRequest) {
     const me = await getCurrentUser()
     let shopId: string | undefined
 
+    // ── AUTH: require authenticated seller or super admin ──
+    if (!me) {
+      // In production: deny. In dev with ENABLE_DEMO_MODE: allow.
+      if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
+        return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+      }
+    }
+
     if (me?.role === 'shop_admin') {
       const shop = await getCurrentShop(me)
       if (!shop) return NextResponse.json({ error: 'You do not own a shop yet' }, { status: 403 })
@@ -194,12 +202,11 @@ export async function POST(req: NextRequest) {
       shopId = String((await req.clone().json()).shopId || '')
       if (!shopId)
         return NextResponse.json({ error: 'shopId is required' }, { status: 400 })
-    } else {
-      // No auth configured (demo) OR anonymous → allow for backward-compat but
-      // require shopId in the body (keeps the existing admin demo flow working).
-      const body = await req.json()
-      shopId = body.shopId
+    } else if (me) {
+      // Authenticated customer or other role → denied
+      return NextResponse.json({ error: 'Only sellers and admins can create products' }, { status: 403 })
     }
+    // If me is null (dev/demo mode), shopId comes from the body below.
 
     const body = await req.json()
     const { name, description, price } = body

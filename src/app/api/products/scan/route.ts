@@ -62,6 +62,18 @@ export async function PATCH(req: NextRequest) {
     const code = new URL(req.url).searchParams.get('code')?.trim()
     if (!code) return NextResponse.json({ error: 'code is required' }, { status: 400 })
 
+    // ── AUTH: require authentication — no anonymous stock/price updates ──
+    const me = await getCurrentUser()
+    if (!me) {
+      if (process.env.NODE_ENV === 'production' && process.env.ENABLE_DEMO_MODE !== 'true') {
+        return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+      }
+    }
+    // Customers cannot use the scanner.
+    if (me && me.role !== 'super_admin' && me.role !== 'shop_admin') {
+      return NextResponse.json({ error: 'Only sellers and admins can update products' }, { status: 403 })
+    }
+
     let product = await db.product.findUnique({
       where: { id: code },
       include: { shop: true },
@@ -69,8 +81,7 @@ export async function PATCH(req: NextRequest) {
     if (!product) product = await db.product.findUnique({ where: { slug: code }, include: { shop: true } })
     if (!product) return NextResponse.json({ error: 'No product found' }, { status: 404 })
 
-    // Scope check.
-    const me = await getCurrentUser()
+    // Scope check: sellers can only patch their own products.
     if (me?.role === 'shop_admin') {
       const shop = await getCurrentShop(me)
       if (shop && product.shopId !== shop.id) {

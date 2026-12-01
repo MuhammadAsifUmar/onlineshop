@@ -248,9 +248,10 @@ export async function POST(req: NextRequest) {
 }
 
 /**
- * GET /api/orders — list orders (admin/seller).
+ * GET /api/orders — list orders (admin/seller only, NEVER anonymous).
  *   super_admin → all orders (with optional status/shopId/search filters).
  *   shop_admin  → only orders that include products from their own shop.
+ *   Anonymous   → 401 (never expose admin order data publicly).
  *
  * Pagination: ?limit=50&offset=0 (default: all, capped at 200).
  */
@@ -271,12 +272,20 @@ export async function GET(req: NextRequest) {
       ]
     }
 
-    // Seller scoping: a shop_admin must only ever see orders touching their shop.
+    // ── AUTH: require authentication — anonymous users get 401 ──
     const me = await getCurrentUser()
+    if (!me) {
+      return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+    }
+    // Customers (role !== super_admin/shop_admin) cannot list all orders.
+    if (me.role !== 'super_admin' && me.role !== 'shop_admin') {
+      return NextResponse.json({ error: 'Access denied' }, { status: 403 })
+    }
+
     const limit = Math.min(Number(searchParams.get('limit') || '0'), 200)
     const offset = Math.max(0, Number(searchParams.get('offset') || '0'))
 
-    if (me?.role === 'shop_admin') {
+    if (me.role === 'shop_admin') {
       const shop = await getCurrentShop(me)
       if (!shop) return NextResponse.json([])
       // SQLite has no JSON filter, so we fetch orders and filter by itemsJson.
