@@ -3,6 +3,7 @@ import { db } from '@/lib/db'
 import { writeAudit } from '@/lib/auth/server-permissions'
 import { validate, contactSchema } from '@/lib/validation/schemas'
 import { apiErrorGuard } from '@/lib/api-error'
+import { notify } from '@/lib/notify'
 
 /**
  * POST /api/contact — public "Apply to sell" / contact form.
@@ -41,6 +42,15 @@ export async function POST(req: NextRequest) {
       summary: `New contact request from ${name} (${email}) — intent: ${intent}`,
       metadata: { name, email, phone, shopName, intent },
       req,
+    })
+
+    // Notify the super admin about the new contact request
+    await notify({
+      role: 'super_admin',
+      type: 'contact.new',
+      title: `New ${intent === 'sell' ? 'seller application' : 'message'}`,
+      message: `${name} (${email}) — ${message.slice(0, 80)}${message.length > 80 ? '…' : ''}`,
+      link: '/admin/inbox',
     })
 
     return NextResponse.json({ ok: true, id: cr.id }, { status: 201 })

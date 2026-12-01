@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { db } from '@/lib/db'
 import { requireSuperAdmin } from '@/lib/auth/session'
 import { writeAudit } from '@/lib/auth/server-permissions'
+import { notify } from '@/lib/notify'
 
 /**
  * POST /api/admin/approve-seller
@@ -51,6 +52,14 @@ export async function POST(req: NextRequest) {
         summary: `Approved seller ${user.email}`,
         metadata: { shopId: shop?.id, shopName: shop?.name },
         req,
+      })
+      await notify({
+        userId,
+        role: 'shop_admin',
+        type: 'seller.approved',
+        title: 'Your shop has been approved!',
+        message: 'Your seller account is now active. You can start listing products.',
+        link: '/admin',
       })
       return NextResponse.json({ ok: true, status: 'approved' })
     } else {

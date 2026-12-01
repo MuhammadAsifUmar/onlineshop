@@ -32,6 +32,7 @@ import { formatCurrency } from '@/lib/api'
 import { CategoriesMegaMenu } from './categories-mega-menu'
 import { CitySelector } from './city-selector'
 import { resolveTagIcon } from '@/lib/tag-icons'
+import { NotificationBell } from '@/components/shared/notification-bell'
 import { User, Package, LogOut } from 'lucide-react'
 import type { Shop, SettingsMap, Product } from '@/lib/types'
 
@@ -327,6 +328,8 @@ export function Header({
                 Sell
               </a>
             </Button>
+            {/* Notification bell (only when signed in) */}
+            {mounted && customerProfile?.email && <NotificationBell compact />}
             {/* Wishlist (Amazon/AliExpress-style) */}
             <Button
               variant="ghost"

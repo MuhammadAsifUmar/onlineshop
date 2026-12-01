@@ -5,6 +5,7 @@ import { cached } from '@/lib/cache'
 import { validate, checkoutSchema } from '@/lib/validation/schemas'
 import { apiErrorGuard } from '@/lib/api-error'
 import crypto from 'crypto'
+import { notify } from '@/lib/notify'
 
 /**
  * POST /api/orders — create an order (storefront checkout)
@@ -281,6 +282,29 @@ export async function POST(req: NextRequest) {
 
     // If the transaction returned an error response, return it.
     if (order instanceof NextResponse) return order
+
+    // ── Create notifications ──
+    await notify({
+      role: 'super_admin',
+      type: 'order.new',
+      title: 'New order received',
+      message: `Order ${orderNumber} — Rs. ${total.toLocaleString()} from ${customerName}`,
+      link: '/admin/orders',
+    })
+    // Notify each shop that has items in this order
+    for (const shopId of shopIds) {
+      const shop = await db.shop.findUnique({ where: { id: shopId }, select: { ownerId: true, name: true } })
+      if (shop?.ownerId) {
+        await notify({
+          userId: shop.ownerId,
+          role: 'shop_admin',
+          type: 'order.new',
+          title: `New order for ${shop.name}`,
+          message: `Order ${orderNumber} includes items from your shop — Rs. ${total.toLocaleString()}`,
+          link: '/admin/orders',
+        })
+      }
+    }
 
     return NextResponse.json({
       ...order,

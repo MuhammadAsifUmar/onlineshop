@@ -464,6 +464,26 @@ export function useScanUpdateProduct() {
   })
 }
 
+/* ------------------------------ NOTIFICATIONS ------------------------------- */
+
+export function useNotifications(unreadOnly = false) {
+  return useQuery<{ notifications: any[]; unreadCount: number }>({
+    queryKey: ['notifications', unreadOnly],
+    queryFn: () => apiFetch(`/api/notifications${unreadOnly ? '?unreadOnly=true' : ''}`),
+    staleTime: 15 * 1000,
+    refetchInterval: 30 * 1000, // poll every 30s for new notifications
+  })
+}
+
+export function useMarkNotificationRead() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (data: { id?: string; all?: boolean }) =>
+      apiFetch('/api/notifications', { method: 'PUT', body: JSON.stringify(data) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
+  })
+}
+
 /* ------------------------------ RECOMMENDATIONS ------------------------------ */
 
 export function useRecommendations(

@@ -14,6 +14,7 @@ import {
 import { toast } from 'sonner'
 import { useLogout } from '@/lib/queries'
 import { useAuthStore } from '@/lib/auth-store'
+import { NotificationBell } from '@/components/shared/notification-bell'
 import type { AdminSection } from './admin-app'
 
 const TITLES: Record<AdminSection, { title: string; subtitle: string }> = {
@@ -85,6 +86,9 @@ export function Topbar({
       </div>
 
       <LocaleSwitcher compact />
+
+      {/* Notification bell */}
+      <NotificationBell compact />
 
       <Button asChild variant="outline" size="sm">
         <a href="/" aria-label="Open the storefront in a new tab">

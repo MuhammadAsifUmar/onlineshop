@@ -632,3 +632,23 @@ model Article {
   @@index([status])
   @@index([category])
 }
+
+// Notifications — in-app notification system for admin + sellers + customers.
+// Powers the bell icon in the admin sidebar and storefront header.
+// Created by: order events, seller approvals, contact requests, stock alerts, etc.
+model Notification {
+  id          String   @id @default(cuid())
+  userId      String?  // target user (null = broadcast to all admins)
+  role        String   @default("super_admin") // super_admin | shop_admin | customer | all
+  type        String   // order.new | seller.approved | contact.new | stock.low | review.new | payment.received | system
+  title       String
+  message     String
+  link        String?  // URL to navigate to when clicked (e.g. /admin/orders)
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([role])
+  @@index([isRead])
+  @@index([createdAt])
+}
