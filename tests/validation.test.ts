@@ -24,6 +24,16 @@ describe('Checkout schema', () => {
     expect(result.items).toHaveLength(1)
   })
 
+  it('accepts an unset optional coupon and payment method', () => {
+    const result = validate(checkoutSchema, {
+      ...validCheckout,
+      paymentMethod: null,
+      discountCode: null,
+    })
+    expect(result.discountCode).toBeNull()
+    expect(result.paymentMethod).toBeNull()
+  })
+
   it('rejects missing customer name', () => {
     expect(() => validate(checkoutSchema, { ...validCheckout, customerName: '' })).toThrow(ValidationError)
   })

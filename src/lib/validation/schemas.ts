@@ -37,8 +37,10 @@ export const checkoutSchema = z.object({
   city: z.string().trim().min(2).max(100),
   zip: z.string().trim().max(20),
   notes: z.string().max(1000).optional(),
-  paymentMethod: z.string().max(50).optional(),
-  discountCode: z.string().max(50).optional(),
+  // Accept null for backwards compatibility with older clients, while the
+  // current checkout client omits unset optional values.
+  paymentMethod: z.string().max(50).nullable().optional(),
+  discountCode: z.string().max(50).nullable().optional(),
   idempotencyKey: z.string().max(100).optional(),
   // Only productId + qty — no price, no shopId, no name (server loads these)
   items: z.array(

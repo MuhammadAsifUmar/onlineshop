@@ -265,8 +265,10 @@ function CheckoutForm({
         city: form.city.trim(),
         zip: form.zip.trim(),
         notes: form.notes.trim() || undefined,
-        paymentMethod: effectiveMethod || null,
-        discountCode: discountInfo?.code || null,
+        // Optional checkout values must be omitted when they are not set.
+        // Sending null makes the request fail the Zod string validation.
+        paymentMethod: effectiveMethod || undefined,
+        discountCode: discountInfo?.code || undefined,
         // SECURITY: Only send productId + qty. The server loads prices, names,
         // images, shopIds from the database — never trusts client-side values.
         items: items.map((i) => ({
